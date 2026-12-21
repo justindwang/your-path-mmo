@@ -25,11 +25,15 @@ if (process.env.NODE_ENV === 'development') {
   app.use(express.static(path.join(__dirname, '../../dist')));
 }
 
+// Each player gets the map around them 30 times a second, and most of it is the same as last time,
+// so squeezing it before it goes out saves nearly all of the traffic
+const SOCKET_OPTIONS = { perMessageDeflate: { threshold: 1024 } };
+
 // listen on 3000
 if (process.env.NODE_ENV === 'development') {
   const server = app.listen(3000);
   console.log('Server listening on port 3000');
-  var io = socketio(server);
+  var io = socketio(server, SOCKET_OPTIONS);
 } else {
   // Listen on http
   // const httpPort = process.env.HTTP_PORT || 80;
@@ -45,7 +49,7 @@ if (process.env.NODE_ENV === 'development') {
   // const httpsServer = https.createServer(credentials, app);
   const server = app.listen(3000);
   console.log('Server listening on port 3000');
-  var io = socketio(server);
+  var io = socketio(server, SOCKET_OPTIONS);
 }
 
 // Setup socket.io
