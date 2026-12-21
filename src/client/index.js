@@ -23,6 +23,44 @@ export var intervalId = null;
 let job = '';
 let discordId = null;
 
+// Logging in with Discord while the game is inside another page (the Low-Key Cafe in PokeLabyrinth).
+// Discord won't open inside a frame, so it gets a window of its own. That window comes back here with
+// a code, hands it to the game that opened it, and closes.
+const HOMES = ['https://www.yourpathmmo.com', 'https://yourpathmmo.com', window.location.origin];
+const framed = window.self !== window.top;
+const arrived = new URLSearchParams(window.location.search);
+const handedOver = !framed && window.opener && arrived.get('code') && (arrived.get('state') || '').startsWith('frame-');
+if (handedOver) {
+  // only a page of ours ever gets the code, whoever opened this window
+  HOMES.forEach((home) => {
+    try {
+      window.opener.postMessage({ type: 'yourpath-login', code: arrived.get('code'), state: arrived.get('state') }, home);
+    } catch (error) {
+      // not that one
+    }
+  });
+  window.close();
+}
+if (framed) {
+  let waitingFor = null;
+  loginButton.addEventListener('click', (event) => {
+    event.preventDefault();
+    waitingFor = 'frame-' + Array.from(window.crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    window.open(loginButton.href + '&state=' + waitingFor, 'yourpath-login', 'popup,width=520,height=780');
+  });
+  window.addEventListener('message', (event) => {
+    const data = event.data || {};
+    if (!waitingFor || !HOMES.includes(event.origin) || data.type !== 'yourpath-login' || data.state !== waitingFor || !data.code) return;
+    waitingFor = null; // one login for each press of the button
+    authenticate(data.code);
+  });
+}
+
+// tells the page the game is in that somebody's playing now, so it can show its how to play
+function announcePlaying() {
+  if (framed) window.parent.postMessage({ type: 'yourpath-playing' }, '*');
+}
+
 Promise.all([
   connect(stopGame),
   downloadAssets(),
@@ -30,6 +68,7 @@ Promise.all([
 
   const fragment = new URLSearchParams(window.location.search);
   const code = fragment.get('code');
+  if(handedOver) return; // the game that opened this window has it
   if(code) {
     console.log('code sending');
     authenticate(code);
@@ -96,6 +135,7 @@ function startGame() {
     discordId: discordId,
   }
   newPlayer(player);
+  announcePlaying();
   initState();
   startCapturingInput();
   startRendering();
@@ -113,6 +153,7 @@ export function manageLogin(obj){
   }
   else{
     // returning player
+    announcePlaying();
     initState();
     startCapturingInput();
     startRendering();

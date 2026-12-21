@@ -4,11 +4,27 @@ const express = require('express');
 const webpack = require('webpack');
 const webpackDevMiddleware = require('webpack-dev-middleware');
 const socketio = require('socket.io');
+const fs = require('fs');
 const path = require('path');
 
 const Constants = require('../shared/constants');
 const Game = require('./game');
 const webpackConfig = require('../../webpack.dev.js');
+
+// The Discord app's client secret is never in the code. It comes from the environment, or from a file called .env
+// in the project folder (one line, DISCORD_CLIENT_SECRET=...), which git ignores
+function readSecret(name) {
+  if (process.env[name]) return process.env[name].trim();
+  try {
+    const lines = fs.readFileSync(path.join(__dirname, '../../.env'), 'utf8').split(/\r?\n/);
+    const line = lines.filter((l) => l.startsWith(`${name}=`)).pop();
+    return line ? line.slice(name.length + 1).trim() : '';
+  } catch (error) {
+    return '';
+  }
+}
+const DISCORD_CLIENT_SECRET = readSecret('DISCORD_CLIENT_SECRET');
+console.log(DISCORD_CLIENT_SECRET ? 'Discord secret found' : 'No DISCORD_CLIENT_SECRET, so Discord login is off');
 
 // Setup an Express server
 const app = express();
@@ -192,7 +208,7 @@ async function authenticate(code){
       method: 'POST',
       body: new URLSearchParams({
         client_id: '1125383741884342312',
-        client_secret: '928btvVzYIuQ3aE0JRXeedXU4GwDfKeB',
+        client_secret: DISCORD_CLIENT_SECRET,
         code,
         grant_type: 'authorization_code',
         redirect_uri: `https://www.yourpathmmo.com`,
@@ -204,6 +220,11 @@ async function authenticate(code){
     });
 
     const oauthData = await tokenResponseData.body.json();
+    if (!oauthData.access_token) {
+      // a wrong secret or an old code. Going on would treat somebody with a character as brand new
+      console.error('Discord login refused:', oauthData.error);
+      return;
+    }
     const userResult = await request('https://discord.com/api/users/@me', {
 	    headers: {
 		    authorization: `${oauthData.token_type} ${oauthData.access_token}`,

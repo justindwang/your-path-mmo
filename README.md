@@ -26,6 +26,9 @@ $ npm run build
 $ npm start
 ```
 
+Discord login needs the app's client secret in the environment as `DISCORD_CLIENT_SECRET`, or in a file called `.env` in this
+folder with the line `DISCORD_CLIENT_SECRET=...`. Never commit it.
+
 ## Tests
 
 To run the tests for this this project, simply
