@@ -21,7 +21,8 @@ class Player{
     this.outfits = [new Outfit('casual_hoodie'), new Outfit('casual_blouse')];
     this.stats = this.initializeStats();
 
-    this.name = name;
+    // other players' pages put it in their HTML
+    this.name = String(name).replace(/[<>]/g, '').slice(0, 30);
     this.job = new Job(job);
     this.outfit = new Outfit(this.job.outfit);
     this.title = 'none';

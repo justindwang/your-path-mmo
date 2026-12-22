@@ -8,6 +8,18 @@ const Floor = require('./floor');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
 const { FLOOR_DATA } = require('../shared/constants');
 
+const STARTING_JOBS = ['knight', 'knightess', 'warrior', 'warrioress', 'ranger', 'archeress', 'mage', 'sorceress', 'ninja', 'kunoichi'];
+
+// Anything can be sent by a page, and an error nobody catches stops the game for everyone. So what comes in is checked,
+// and if something still goes wrong it's logged and only that one message is lost
+function safely(what, task) {
+  try {
+    return task();
+  } catch (error) {
+    console.error(what + ' failed:', error);
+  }
+}
+
 class Game {
   constructor() {
     this.sockets = {};
@@ -564,6 +576,8 @@ class Game {
     // making sure the same socket doesnt request more players
     if(this.sockets[socket.id])
       return;
+    if(typeof name != 'string' || STARTING_JOBS.indexOf(job) === -1)
+      return;
     this.sockets[socket.id] = socket;
     // Generate a position to start this player at.
     let pos = this.generatePlayerStartPosition(1);
@@ -654,6 +668,10 @@ class Game {
   }
 
   handleInput(socket, action) {
+    safely('Input', () => this.onInput(socket, action));
+  }
+
+  onInput(socket, action) {
     var player = this.players[socket.id];
     if (player) {
       if(player.dead)
@@ -664,6 +682,10 @@ class Game {
   }
 
   handleSkillInput(socket, coords) {
+    safely('SkillInput', () => this.onSkillInput(socket, coords));
+  }
+
+  onSkillInput(socket, coords) {
     var player = this.players[socket.id];
     if (player) {
       if(player.dead)
@@ -676,6 +698,12 @@ class Game {
   }
 
   handleMouseMapInput(socket, coords) {
+    safely('MouseMapInput', () => this.onMouseMapInput(socket, coords));
+  }
+
+  onMouseMapInput(socket, coords) {
+    if(!Number.isFinite(coords.x) || !Number.isFinite(coords.y))
+      return;
     var player = this.players[socket.id];
     if(player){
       if (player.dead)
@@ -716,9 +744,24 @@ class Game {
     }
   }
 
-  handleMenuInput(socket, input){
+  handleMenuInput(socket, input) {
+    safely('MenuInput', () => this.onMenuInput(socket, input));
+  }
+
+  onMenuInput(socket, input) {
     var player = this.players[socket.id];
     if(player){
+      // a slot that isn't there, like the last of an item clicked twice
+      var slots = {
+        'use-inventory': player.inventory,
+        'use-sell': player.inventory,
+        'use-shop': this.shop,
+        'fuse-skills': player.skills,
+        'use-job': player.jobs,
+        'use-outfit': player.outfits,
+      }[input.type];
+      if(slots && !(Number.isInteger(input.index) && slots[input.index]))
+        return;
       switch(input.type){
         case 'sort-inventory-type': player.inventory = this.sortInventoryByKey(player.inventory, 'group');return;
         case 'sort-inventory-name': player.inventory = this.sortInventoryByKey(player.inventory, 'name'); return;

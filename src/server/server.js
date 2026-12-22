@@ -71,6 +71,14 @@ if (process.env.NODE_ENV === 'development') {
 // Setup socket.io
 // const io = socketio(httpsServer);
 
+// Every message a page sends has something in it. One that doesn't is dropped here
+io.use((socket, next) => {
+  socket.use(([, data], pass) => {
+    if (data !== undefined && data !== null) pass();
+  });
+  next();
+});
+
 // Listen for socket.io connections
 io.on('connection', socket => {
   console.log('Player connected!', socket.id);
