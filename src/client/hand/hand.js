@@ -136,6 +136,9 @@ const start = byId('start-menu');
 const starting = () => start.style.display !== 'none';
 const naming = () => starting() && nameBox.style.visibility === 'visible';
 const named = () => nameBox.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+Object.assign(nameBox, { autocomplete: 'off', spellcheck: false, enterKeyHint: 'next' });
+// the keyboard goes away with the name box, and the page goes back to where it was if the browser moved it
+nameBox.addEventListener('keyup', ({ key }) => { if (key === 'Enter' && isTouch) { nameBox.blur(); window.scrollTo(0, 0); } });
 next.addEventListener('click', named);
 keys.addEventListener('click', (event) => {
   const { key } = event.target.dataset;
@@ -221,6 +224,7 @@ function frame() {
   requestAnimationFrame(frame);
   if (!body.classList.contains('hand')) return;
   put('naming', naming(), on => body.classList.toggle('h-naming', on));
+  put('typing', naming() && body.classList.contains('touch'), (on) => { nameBox.placeholder = on ? 'Enter a name' : ''; });
   put('playing', playing(), on => body.classList.toggle('h-playing', on));
   if (body.classList.contains('pad')) {
     if (wantsHighlight()) nav.keep(highlightable());

@@ -187,6 +187,13 @@ body.hand.h-naming #name-input { display: block; }
 body.hand.h-naming #h-next { display: block; min-width: calc(140px * var(--s)); height: calc(48px * var(--s)); border-width: 2px; background: #4a2f1f; font-size: calc(20px * var(--s)); }
 body.hand.pad.h-naming #h-next { display: none; }
 body.hand.h-naming #start-menu { gap: calc(8px * var(--s)); }
+/* typing on a phone: the name box sits at the very top, clear of the keyboard, so the browser never has to push the page up to show it */
+body.hand.touch.h-naming #start-menu { flex-flow: row wrap; align-content: flex-start; overflow: hidden; padding-top: calc(var(--t) + 10px); }
+body.hand.touch.h-naming #start-menu h1 { flex: 0 0 100%; text-align: center; font-size: calc(48px * var(--s)); }
+body.hand.touch.h-naming .start-button { display: none; }
+body.hand.touch.h-naming #name-input { color: #1c2540; flex: 0 1 calc(290px * var(--s)); min-width: 0; width: auto; }
+body.hand.touch.h-naming #h-next { min-width: calc(90px * var(--s)); }
+@media (orientation: landscape) and (max-height: 520px) { body.hand.touch.h-naming #start-menu h1 { display: none; } }
 body.hand #class-select[style*="visible"] { display: block; }
 body.hand #class-select { display: none; }
 body.hand :is(#class-row-1, #class-row-2) { position: static; display: flex; gap: calc(8px * var(--s)); justify-content: center; }
