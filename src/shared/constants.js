@@ -1,5 +1,5 @@
 const { COLORS, findNthTile } = require('./util');
-const { power, healing, killGold } = require('./power');
+const { power, healing } = require('./power');
 
 const { TICK_RATE } = require('./tick');
 
@@ -974,7 +974,7 @@ module.exports = Object.freeze({
         noun: 'Light',
         sprite: 'skills/photosynthesis.png',
         rank: 'A',
-        description: 'Heals up to {healing} of your HP, more in the light',
+        description: 'Heals up to {healing} HP by light',
         maxCd: TICK_RATE * 10,
         mpCost: 25,
         // mpCost: 1,
@@ -1001,7 +1001,7 @@ module.exports = Object.freeze({
         noun: 'Shot',
         sprite: 'skills/qi_shot.png',
         rank: 'S',
-        description: '{power} + 300% Luck medium-range damage',
+        description: '{power} + 300% Luck, range 2',
         maxCd: TICK_RATE * 10,
         share: 0.8,
         range: 2,
@@ -1016,7 +1016,7 @@ module.exports = Object.freeze({
         noun: 'Tantrum',
         sprite: 'skills/temper_tantrum.png',
         rank: 'C',
-        description: '{power} medium-range radial damage, or anything from none to double',
+        description: '0 to 2x {power} around you',
         maxCd: TICK_RATE * 7,
         targets: 2,
         range: 2,
@@ -1032,7 +1032,7 @@ module.exports = Object.freeze({
         noun: 'Fires',
         sprite: 'skills/foxfire.png',
         rank: 'A',
-        description: '{power} medium-range splash damage',
+        description: '{power} splash, medium-range',
         maxCd: TICK_RATE * 10,
         targets: 1.5,
         range: 2,
@@ -1045,7 +1045,7 @@ module.exports = Object.freeze({
         noun: 'Income',
         sprite: 'skills/cash_flow.png',
         rank: 'B',
-        description: 'Beat a monster in the next 10 seconds for extra gold',
+        description: 'Extra gold from a kill within 10s',
         maxCd: TICK_RATE * 10,
         duration: TICK_RATE * 10,
         mpCost: 20,
@@ -1085,7 +1085,7 @@ module.exports = Object.freeze({
       noun: 'Heal',
       sprite: 'gen/skill-quickheal.svg',
       rank: 'E',
-      description: 'Heals {healing} of your HP',
+      description: 'Heals {healing} HP',
       maxCd: TICK_RATE * 10,
       least: 10,
       mpCost: 10,
@@ -1123,7 +1123,7 @@ module.exports = Object.freeze({
         noun: 'Vampire',
         sprite: 'gen/skill-vampiric.svg',
         rank: 'C',
-        description: 'Passive 10% chance to heal 2% HP on hit',
+        description: 'Passive: hits may heal 2% HP',
         passive: true,
         // performOnHit: function() {
         //     if(RL.Util.random(0,1)==1){
@@ -1187,7 +1187,7 @@ module.exports = Object.freeze({
         noun: 'Smash',
         sprite: 'gen/skill-smash.svg',
         rank: 'F',
-        description: '{power} close-range radial damage',
+        description: '{power} to all around you',
         maxCd: TICK_RATE * 2,
         targets: 1.5,
         least: 10,
@@ -1213,7 +1213,7 @@ module.exports = Object.freeze({
         noun: 'Fireball',
         sprite: 'gen/skill-fireball.svg',
         rank: 'F',
-        description: '{power} medium-range splash damage',
+        description: '{power} splash, medium-range',
         maxCd: TICK_RATE * 2,
         targets: 1.5,
         least: 10,
@@ -1239,7 +1239,7 @@ module.exports = Object.freeze({
       noun: 'Haste',
       sprite: 'gen/skill-haste.svg',
       rank: 'E',
-      description: 'Move and attack faster for 5 seconds',
+      description: 'Move and attack faster for 5s',
       maxCd: TICK_RATE * 10,
       duration: TICK_RATE * 5,
       mpCost: 5,
@@ -1303,7 +1303,7 @@ module.exports = Object.freeze({
       noun: 'Spray',
       sprite: 'gen/skill-saltspray.svg',
       rank: 'F',
-      description: '{power} medium-range splash damage',
+      description: '{power} splash, medium-range',
       maxCd: TICK_RATE * 1,
       targets: 1.5,
       least: 10,
@@ -1313,7 +1313,7 @@ module.exports = Object.freeze({
   },
     chomp: {
       name: 'Chomp',
-      adj: 'Viscious',
+      adj: 'Vicious',
       noun: 'Chomp',
       sprite: 'gen/skill-chomp.svg',
       rank: 'F',
@@ -1371,7 +1371,7 @@ module.exports = Object.freeze({
         noun: 'Claw',
         sprite: 'gen/skill-feralclaw.svg',
         rank: 'D',
-        description: '3 swipes, {power} close-range damage each',
+        description: '3 close swipes, {power} each',
         maxCd: TICK_RATE * 4,
         range: 1,
         hits: 3,
@@ -1387,7 +1387,7 @@ module.exports = Object.freeze({
         noun: 'Volley',
         sprite: 'gen/skill-tripleshot.svg',
         rank: 'D',
-        description: '{power} medium-range damage to the 3 nearest',
+        description: '{power} to the 3 nearest',
         maxCd: TICK_RATE * 4,
         most: 3,
         range: 2,
@@ -1403,11 +1403,11 @@ module.exports = Object.freeze({
         noun: 'Touch',
         sprite: 'skills/golden_touch.png',
         rank: 'D',
-        description: 'Passive 2% chance of gold on a normal attack',
+        description: 'Passive: attacks may drop gold',
         passive: true,
         onHit: function(player, target, bySkill) {
           if(!bySkill && Math.random() < 0.02)
-            player.earnGold(killGold(player.floor));
+            player.earnGold(player.killGold());
         },
     },
     intuition: {
@@ -1416,7 +1416,7 @@ module.exports = Object.freeze({
         noun: 'Mind',
         sprite: 'skills/intuition.png',
         rank: 'D',
-        description: 'Passive 5% chance of 5% MP on a normal attack',
+        description: 'Passive: attacks may restore MP',
         passive: true,
         onHit: function(player, target, bySkill) {
           if(!bySkill && Math.random() < 0.05)
@@ -1430,7 +1430,7 @@ module.exports = Object.freeze({
         noun: 'Blessing',
         sprite: 'gen/skill-blessing.svg',
         rank: 'C',
-        description: 'Heals {healing} HP, for you and players near you',
+        description: 'Heals {healing} HP to all nearby',
         maxCd: TICK_RATE * 10,
         friends: true,
         range: 2,
@@ -1445,7 +1445,7 @@ module.exports = Object.freeze({
         noun: 'Spear',
         sprite: 'gen/skill-skyspear.svg',
         rank: 'B',
-        description: '{power} damage to all in a 3 tile line',
+        description: '{power} in a 3 tile line',
         maxCd: TICK_RATE * 8,
         targets: 1.5,
         range: 3,

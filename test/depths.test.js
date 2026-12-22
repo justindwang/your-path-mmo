@@ -1,6 +1,6 @@
 const Game = require('../src/server/game');
 const { Item } = require('../src/server/item');
-const { floorData, deepItem, curve, isBossFloor } = require('../src/server/depths');
+const { floorData, deepItem, curve, goldAt, isBossFloor } = require('../src/server/depths');
 const Entity = require('../src/server/entity');
 const { useSpecial, SPECIALS, WARN_TICKS } = require('../src/server/boss');
 const { draw } = require('../src/shared/art');
@@ -103,7 +103,11 @@ test('every boss warns first, hurts only who stays on the red, and a stun stops 
 
 test('there is no last floor, and every one has its own name', () => {
   expect(new Set(Array.from({ length: 5000 }, (_, i) => floorData(i + 5).name)).size).toBe(5000);
-  DEEP.slice(1).forEach(n => ['hp', 'strength', 'exp', 'weapon', 'shard'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k])));
+  DEEP.slice(1).forEach(n => {
+    ['hp', 'strength', 'exp', 'weapon'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k]));
+    expect(goldAt(n)).toBeGreaterThan(goldAt(n - 1));
+    expect(goldAt(n)).toBeLessThan(120);
+  });
   [101, 500, 1000, 3000, 99999].forEach((n) => {
     game.openFloor(n);
     const floor = game.floors[n];
@@ -120,4 +124,36 @@ test('there is no last floor, and every one has its own name', () => {
 
 test('big numbers are short', () => {
   expect([999, 1234, 15300000, 2.5e12, 1e15, 4e40].map(truncateToFiveCharacters)).toEqual(['999', '1.2K', '15.3M', '2.5T', '1.0Qa', '4.0e40']);
+});
+
+test('a weapon counts for more with more Strength of their own, and gives no lasting HP', () => {
+  game.addPlayer({ id: 'own', emit() {} }, 'own', 'warrior');
+  const p = game.players.own;
+  p.removeWeaponStats(p.weapon);
+  p.strength = 50;
+  p.vitality = 20;
+  const bare = p.hpGainFromVit.call({ ...p, weapon: {}, own: p.own, fromWeapon: p.fromWeapon, hpGainFromVit: p.hpGainFromVit });
+  p.weapon = new Item(game, 'desolation');
+  p.applyWeaponStats(p.weapon);
+  expect([p.strength, p.vitality, p.own('strength'), p.own('vitality')]).toEqual([60, 95, 50, 20]);
+  expect(p.hpGainFromVit()).toBe(bare);
+  expect(p.hitStrength()).toBe(60 + (10 * 50) / 200);
+});
+
+test('potions heal their number or a share, and the dear swords sell for what they did', () => {
+  const potion = new Item(game, 'big_hp_potion');
+  expect([potion.healsFor(400), potion.healsFor(10000)]).toEqual([500, 3500]);
+  expect(new Item(game, 'tiny_hp_potion').healsFor(10000)).toBe(10);
+  expect(['excalibur', 'barans_blades', 'big_hp_potion'].map(t => new Item(game, t).sellPrice())).toEqual([7500, 5000, 150]);
+});
+
+test('what a deep monster drops adds up, and only fast ones deep down drop less', () => {
+  const loot = n => Object.values(Constants.ENTITY_TYPES).filter(e => e.loot && e.loot[`deep_${n}_shard`]).map(e => [e.name, e.loot]);
+  [6, 40].forEach((n) => {
+    floorData(n);
+    loot(n).forEach(([, l]) => { const v = Object.values(l); expect(v.slice(0, -1).reduce((a, b) => a + b, 0)).toBeCloseTo(0.92, 6); });
+  });
+  const shard = (n, name) => loot(n).find(([who]) => who === name)[1][`deep_${n}_shard`];
+  expect(shard(6, 'Gloom Bat')).toBeCloseTo(0.47, 6);
+  expect(shard(40, 'Gloom Bat')).toBeCloseTo(0.188, 6);
 });

@@ -385,12 +385,13 @@ class Game {
         socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- Cannot use ' + item.name + ' when alive -'});
       else {
         if(item.group == 'healing'){
-          player.heal(item.healAmount);
+          var heals = item.healsFor(player.hpMax);
+          player.heal(heals);
           if(amount>1)
               player.inventory[index][1]--;
           else
               player.inventory.splice(index, 1);
-          socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- Restored ' + item.healAmount + ' HP -'});
+          socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- Restored ' + heals + ' HP -'});
         }
         else if(item.group == 'mp_recovery'){  
           player.restoreMp(item.healAmount);
@@ -468,8 +469,8 @@ class Game {
       socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Special items can\'t be sold -'});
         return;
     }
-    player.earnGold(Math.floor(item.cost/2));
-    socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold 1x ' + item.name + ' for ' + (item.cost/2) + ' gold -'});
+    player.earnGold(item.sellPrice());
+    socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold 1x ' + item.name + ' for ' + item.sellPrice() + ' gold -'});
     this.removeItemFromInventory(item, player);            
   }
 

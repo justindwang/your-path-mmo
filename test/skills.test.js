@@ -7,6 +7,7 @@ const { Item, ITEM_TYPES } = require('../src/server/item');
 const { floorData } = require('../src/server/depths');
 const { draw } = require('../src/shared/art');
 const Constants = require('../src/shared/constants');
+const { might } = require('../src/shared/power');
 const fs = require('fs');
 
 const { SKILL_TYPES, JOB_TYPES, OUTFIT_TYPES, ENTITY_TYPES, FLOOR_DATA } = Constants;
@@ -64,6 +65,8 @@ test('a skill hits harder with more of its stat, and says what it does', () => {
   p.queueSkill({ x: 13, y: 12 });
   expect(hurt(e)).toBe(15 + 204);
   Object.keys(SKILL_TYPES).forEach(s => expect(new Skill(game, s).description).not.toMatch(/\{|undefined|NaN/));
+  // a second line runs into the next skill in the menu
+  Object.keys(SKILL_TYPES).forEach(s => expect([s, new Skill(game, s).description.length <= 33]).toEqual([s, true]));
 });
 
 test('Salt Spray splashes', () => {
@@ -172,6 +175,15 @@ test('a mage hits with Intelligence, or with Strength if there is more of it', (
   p.strength = 300; p.fusedSkill.currCd = 0;
   p.queueSkill({ x: 14, y: 12 });
   expect(hurt(e)).toBe(120 + 400);
+});
+
+test('skills count the weapon like a normal attack does', () => {
+  ready();
+  p.strength = 100;
+  p.weapon = new Item(game, 'desolation');
+  p.applyWeaponStats(p.weapon);
+  expect(might(p)).toBe(p.hitStrength());
+  expect(might(p)).toBe(115);
 });
 
 test('Cash Flow only pays for a monster beaten in time, once', () => {

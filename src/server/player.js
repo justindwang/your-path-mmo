@@ -6,7 +6,7 @@ const Job = require('./job');
 const Skill = require('./skill');
 const FusedSkill = require('./fused-skill');
 const { Stat, STAT_TYPES } = require('./stat');
-const { killGold } = require('../shared/power');
+const { goldAt, LAST_MADE } = require('./depths');
 
 class Player{
   constructor(game, socketId, name, job, x, y, discordId) {
@@ -159,7 +159,11 @@ class Player{
     if(!(this.cashIn > 0))
       return;
     this.cashIn = 0;
-    this.earnGold(2 * killGold(this.floor));
+    this.earnGold(2 * this.killGold());
+  }
+  // about what a kill on this floor is worth
+  killGold(){
+    return this.floor <= LAST_MADE ? 6 : Math.round(goldAt(this.floor));
   }
   gainExp(expGain){
     this.exp += expGain;
@@ -208,8 +212,24 @@ class Player{
   exptoNextLevel(level){
     return 10*Math.floor(level*1.055**(level-1));
   }
+  // a stat without what the weapon in hand adds to it
+  own(stat){
+    return this[stat] - this.fromWeapon(stat);
+  }
+  fromWeapon(stat){
+    return [1, 2, 3].reduce((sum, i) => {
+      var name = this.weapon['stat' + i];
+      return name && mapAbbrToStat(name) == stat ? sum + this.weapon['stat' + i + 'Modifier'] : sum;
+    }, 0);
+  }
+  // How hard they hit. Each point of their own Strength makes the weapon's count half a percent more, so it still matters
+  // when a weapon gives thousands
+  hitStrength(){
+    return this.strength + this.fromWeapon('strength') * this.own('strength') / 200;
+  }
   hpGainFromVit(){
-    return Math.floor(1234 * Math.tanh(0.001 * this.vitality));
+    // their own Vitality: what a weapon gives would stay after it's taken off
+    return Math.floor(1234 * Math.tanh(0.001 * this.own('vitality')));
   }
 
   mpGainFromInt(){
@@ -293,7 +313,7 @@ class Player{
   attack(target){
     if(target.dead)
       return false;
-    var finalDamage = Math.floor(this.strength * (1 - target.damageReduction));
+    var finalDamage = Math.floor(this.hitStrength() * (1 - target.damageReduction));
     // if(this.game.player.attemptCrit())
     //     finalDamage = Math.floor(2.5 * source.strength);
     // else

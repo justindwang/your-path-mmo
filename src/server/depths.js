@@ -9,14 +9,14 @@ const BOSS_EVERY = 5;
 // speed: ticks between steps, 20 a second. chase: how many tiles away it notices somebody and comes after them.
 // color: what it wears where a theme doesn't say otherwise
 const MONSTERS = {
-  flamelet: { name: 'Flamelet', color: 'ember', hp: 1, strength: 1, speed: 20 },
-  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4 },
+  flamelet: { name: 'Flamelet', color: 'ember', hp: 1, strength: 1, speed: 20, pay: 0.8 },
+  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4, pay: 0.4 },
   sporeling: { name: 'Sporeling', color: 'spore', hp: 1.2, strength: 0.8, speed: 20 },
-  prickle: { name: 'Prickle', color: 'dune', hp: 1.3, strength: 1.3, speed: 30 },
-  ghost: { name: 'Wisp', color: 'crypt', hp: 0.8, strength: 0.9, speed: 16, chase: 4 },
+  prickle: { name: 'Prickle', color: 'dune', hp: 1.3, strength: 1.3, speed: 30, pay: 0.8 },
+  ghost: { name: 'Wisp', color: 'crypt', hp: 0.8, strength: 0.9, speed: 16, chase: 4, pay: 0.5 },
   golem: { name: 'Shardback', color: 'crystal', hp: 1.8, strength: 1.2, speed: 30, chase: 2 },
   frog: { name: 'Croaker', color: 'leaf', hp: 1, strength: 0.9, speed: 14 },
-  crab: { name: 'Pincher', color: 'coral', hp: 1.4, strength: 1.2, speed: 20, chase: 2 },
+  crab: { name: 'Pincher', color: 'coral', hp: 1.4, strength: 1.2, speed: 20, chase: 2, pay: 0.8 },
   cub: { name: 'Bamboo Cub', color: 'leaf', hp: 1.6, strength: 1, speed: 24 },
   snowling: { name: 'Snowling', color: 'snow', hp: 1.1, strength: 1, speed: 20, chase: 3 },
   woolly: { name: 'Woolly', color: 'stone', hp: 1.5, strength: 0.7, speed: 24 },
@@ -88,13 +88,17 @@ const roundName = (round) => {
 // players' health goes up by about the same with every level, so anything faster would end in one hit
 const STEEP = 30;
 const depth = n => n - LAST_MADE;
-const grow = (n, early, late) => Math.min(1e200, early ** (Math.min(n, STEEP) - LAST_MADE) * late ** Math.max(0, n - STEEP));
+const grow = (n, early, late) => early ** (Math.min(n, STEEP) - LAST_MADE) * (Math.max(n, STEEP) / STEEP) ** late;
+// About what one kill on a floor is worth, in gold: 34 on floor 10, 94 on floor 30, and never quite 120. Whatever sells is
+// priced from this. Selling pays half of what something costs
+const goldAt = n => 120 * n * n / (n * n + 250);
 const curve = n => ({
-  hp: Math.round(60 * grow(n, 1.3, 1.12)),
+  hp: Math.round(60 * grow(n, 1.3, 4)),
   strength: Math.round(10 + 3 * depth(n)),
-  exp: Math.round(40 * grow(n, 1.22, 1.08)),
-  weapon: Math.round(8 * grow(n, 1.3, 1.12)),
-  shard: Math.round(20 * grow(n, 1.15, 1.05)),
+  exp: Math.round(40 * grow(n, 1.22, 3)),
+  weapon: 8 + 8 * grow(n, 1.3, 4),
+  shard: Math.round(2.4 * goldAt(n)),
+  weaponCost: Math.round(12 * goldAt(n)),
 });
 const rankAt = n => (n < 10 ? 'D' : n < 15 ? 'C' : n < 20 ? 'B' : n < 30 ? 'A' : 'S');
 
@@ -135,9 +139,20 @@ function deepItem(type) {
     stat1: 'Str', stat1Modifier: power,
     stat2: kind.stat2, stat2Modifier: second,
     range: kind.range,
-    cost: Math.min(5000, power * 12),
+    cost: curve(n).weaponCost * (king ? 2 : 1),
     getStats: () => `+${power} Str, +${second} ${kind.stat2}`,
   };
+}
+
+// How often a monster drops something to sell, next to the others. Some are over much quicker than the rest, mostly the ones
+// that come running, and deep down those paid twice as much an hour. It starts at floor 20 and is all there by 40
+const payAt = (n, { pay = 1 }) => 1 - (1 - pay) * Math.min(1, Math.max(0, (n - 20) / 20));
+function drops(n, base, scrolls) {
+  const share = payAt(n, base);
+  const potion = 0.08;
+  const [shard, weapon] = [0.47 * share, 0.05 * share];
+  const scroll = Object.values(scrolls).reduce((a, b) => a + b, 0);
+  return { nothing: 1 - potion - shard - weapon - scroll, ...scrolls, [`deep_${n}_shard`]: shard, [`deep_${n}`]: weapon, [potionAt(n)]: 1 };
 }
 
 function monster(n, [shape, color], king) {
@@ -157,7 +172,7 @@ function monster(n, [shape, color], king) {
     boss: !!king,
     special: king ? shape : null,
     size: king ? 1.6 : 1,
-    loot: king ? { [`deep_${n}_king`]: 1 } : { nothing: 0.4, [`deep_${n}_shard`]: 0.47, [`deep_${n}`]: 0.05, ...scrollsOn(n, shape), [potionAt(n)]: 1 },
+    loot: king ? { [`deep_${n}_king`]: 1 } : drops(n, base, scrollsOn(n, shape)),
   };
   return type;
 }
@@ -259,4 +274,4 @@ function layOut(floor) {
   return map;
 }
 
-module.exports = { floorData, deepItem, layOut, isBossFloor, isFloor, curve, LAST_MADE };
+module.exports = { floorData, deepItem, layOut, isBossFloor, isFloor, curve, goldAt, LAST_MADE };
