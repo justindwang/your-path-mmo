@@ -960,7 +960,7 @@ module.exports = Object.freeze({
         maxCd: TICK_RATE * 10,
         mpCost: 20,
         cast: function(player, coords) {
-          player.gold += Math.floor(Math.random() * 100) + 1;
+          player.earnGold(Math.floor(Math.random() * 100) + 1);
         },
     },
     clean_finish: {

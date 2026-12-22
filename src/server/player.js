@@ -105,6 +105,8 @@ class Player{
     if(this.fusedSkill.currCd <= 0 && this.mp >= this.fusedSkill.mpCost){
       this.mp -= this.fusedSkill.mpCost;
       this.fusedSkill.currCd = this.fusedSkill.maxCd;
+      if(this.fusedSkill.list.length > 0)
+        this.countStat('skills_used');
       return this.fusedSkill.cast(coords);
     }
   }
@@ -122,6 +124,16 @@ class Player{
         this.dead = true;
         this.sprite = 'tombstone.png';
     }
+  }
+  // the counters in stat.js, saved with the character
+  countStat(key, amount = 1){
+    var stat = this.stats.find(s => s.key == key);
+    if(stat)
+      stat.count += amount;
+  }
+  earnGold(amount){
+    this.gold += amount;
+    this.countStat('gold_earned', amount);
   }
   gainExp(expGain){
     this.exp += expGain;
@@ -151,13 +163,14 @@ class Player{
     }
   }
   heal(amount){
+    this.countStat('hp_healed', Math.max(0, Math.min(amount, this.hpMax - this.hp)));
     this.hp += amount;
     if(this.hp > this.hpMax){
         this.hp = this.hpMax;
     }
-    // RL.Util.arrFind(this.game.menu.stats, 'hp_healed').incrementBy(amount);
   }
   restoreMp(amount){
+    this.countStat('mp_restored', Math.max(0, Math.min(amount, this.mpMax - this.mp)));
     this.mp += amount;
     if(this.mp > this.mpMax){
         this.mp = this.mpMax;
@@ -217,7 +230,7 @@ class Player{
 
     if(this.canMoveTo(x, y)){
         this.moveTo(x, y);
-        // RL.Util.arrFind(this.game.menu.stats, 'tiles_traveled').increment();
+        this.countStat('tiles_traveled');
         return true;
 
     }
@@ -283,11 +296,12 @@ class Player{
         this.game.floors[this.floor].entityManager.remove(target);
         this.gainExp(target.exp);
         this.game.floors[this.floor].spawnEnemy();
-        // RL.Util.arrFind(this.game.menu.stats, 'enemies_killed').increment();
+        this.countStat('enemies_killed');
       }
       else if (class_ == 'furniture'){
         this.game.floors[this.floor].furnitureManager.remove(target);
         this.game.floors[this.floor].spawnFurniture();
+        this.countStat('objects_destroyed');
       }
     }
     if(target.bleeds){
@@ -348,7 +362,7 @@ class Player{
         this.game.floors[this.floor].entityManager.remove(target);
         this.gainExp(target.exp);
         this.game.floors[this.floor].spawnEnemy();
-        // RL.Util.arrFind(this.game.menu.stats, 'enemies_killed').increment();
+        this.countStat('enemies_killed');
       }
     }
     if(target.bleeds){
@@ -369,7 +383,7 @@ class Player{
       return true;
   }
   else if(target.type == 'crate'){
-      // RL.Util.arrFind(this.game.menu.stats, 'crates_opened').increment();
+      this.countStat('crates_opened');
       this.game.floors[this.floor].furnitureManager.remove(target);
       // need to change for diff floors
       var loot = new Item(this.game, this.game.generateCrateLoot(Constants.FLOOR_DATA[this.floor].crateLoot));

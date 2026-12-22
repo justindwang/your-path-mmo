@@ -120,6 +120,8 @@ class Game {
     var item = this.floors[floorNumber].itemManager.getFirst(x, y);
     if(item && item.canAttachTo(entity)){
         this.addItemToInventory(item, entity);
+        if(item.group == 'weapon')
+          entity.countStat('weapons_collected');
         this.floors[floorNumber].itemManager.remove(item);
     }
 
@@ -432,7 +434,7 @@ class Game {
       socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Special items can\'t be sold -'});
         return;
     }
-    player.gold += Math.floor(item.cost/2);
+    player.earnGold(Math.floor(item.cost/2));
     socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold 1x ' + item.name + ' for ' + (item.cost/2) + ' gold -'});
     this.removeItemFromInventory(item, player);            
   }
