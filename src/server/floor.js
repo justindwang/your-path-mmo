@@ -170,19 +170,19 @@ class Floor {
         return this.floorBgColor;
     }
 
+    // a random empty tile, or nothing if the floor has no room left (say, it's covered in loot)
+    findOpenTile(){
+        for(let tries = 0; tries < 1000; tries++){
+            let x = random(1, Constants.MAP_SIZE - 1);
+            let y = random(1, Constants.MAP_SIZE - 1);
+            if(this.map.get(x, y).name == 'Floor' && this.game.getObjectsAtPostion(this.number, x, y).length == 0)
+                return { x, y };
+        }
+    }
     spawnEnemy(){
-        let spawnX = null;
-        let spawnY = null;
-        let tries = 0;
-        do {
-            // a floor with no room left (say, covered in loot) skips the spawn instead of looking forever
-            if(++tries > 1000)
-                return;
-            spawnX = random(1, Constants.MAP_SIZE - 1);
-            spawnY = random(1, Constants.MAP_SIZE - 1);
-        } while (this.game.getObjectsAtPostion(this.number, spawnX, spawnY).length > 0 || this.map.get(spawnX, spawnY).name !='Floor');
-        var newEntity = new Entity(this.game, getRandomFromRate(this.entitySpawner));
-        this.entityManager.add(this.number, spawnX, spawnY, newEntity);
+        var tile = this.findOpenTile();
+        if(tile)
+            this.entityManager.add(this.number, tile.x, tile.y, new Entity(this.game, getRandomFromRate(this.entitySpawner)));
     }
     // adds one monster if the floor has fewer than it should. Players are in entityManager too, so they don't count
     refillMonsters(){
@@ -190,18 +190,15 @@ class Floor {
         if(monsters < this.monsterTarget)
             this.spawnEnemy();
     }
-    spawnFurniture(){
-        let spawnX = null;
-        let spawnY = null;
-        do {
-            spawnX = random(1, Constants.MAP_SIZE - 1);
-            spawnY = random(1, Constants.MAP_SIZE - 1);
-        } while (this.game.getObjectsAtPostion(this.number, spawnX, spawnY).length > 0 || this.map.get(spawnX, spawnY).name !='Floor');
-        var type = getRandomFromRate(this.furnitureSpawner);
-        // if(Constants.FURNITURE_TYPES[type])
-        this.furnitureManager.add(this.number, spawnX, spawnY, new Furniture(this.game, type));
-        // else
-        //     this.itemManager.add(this.number, spawnX, spawnY, new Item(this.game, type));
+    refillCrates(){
+        var crates = this.furnitureManager.objects.filter(o => o.type == 'crate').length;
+        if(crates < Constants.CRATES_PER_FLOOR)
+            this.spawnFurniture('crate');
+    }
+    spawnFurniture(type = getRandomFromRate(this.furnitureSpawner)){
+        var tile = this.findOpenTile();
+        if(tile)
+            this.furnitureManager.add(this.number, tile.x, tile.y, new Furniture(this.game, type));
     }
 }
 module.exports = Floor;

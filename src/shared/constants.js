@@ -11,6 +11,8 @@ module.exports = Object.freeze({
   TILE_SIZE: 60,
   TICK_RATE: 20,
   DEFAULT_CD: 20,
+  CRATES_PER_FLOOR: 2,
+  CRATE_REFILL_MS: 2 * 60 * 1000, // a floor with fewer than that gets one more crate this often
   MONSTER_REFILL_MS: 2000, // a floor below its monsterTarget gets one more monster this often
 
   MSG_TYPES: {
