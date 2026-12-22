@@ -96,6 +96,11 @@ export function setAim(angle) {
 export function skill() {
   const { player } = getCurrentState();
   if (!player || player.dead) return;
+  // none picked yet: the button goes to where you pick one
+  if (player.fusedSkill && !player.fusedSkill.list.length) {
+    document.dispatchEvent(new Event('hand-no-skill'));
+    return;
+  }
   const [dx, dy] = OFFSETS[facing];
   const ahead = tileThatWay(Math.atan2(dy, dx));
   // Tunnel takes you where it's pointed, so it never picks a monster to go to

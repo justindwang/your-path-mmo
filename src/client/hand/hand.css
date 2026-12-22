@@ -20,7 +20,7 @@ body.hand input { -webkit-user-select: text; user-select: text; }
   body.hand { --room: calc(176px * var(--s)); --map: min(calc(var(--high) - var(--t) - var(--b) - 8px), calc(100vw - 2 * var(--room) - var(--l) - var(--r))); --top: calc((var(--high) - var(--map)) / 2); --side: calc((100vw - var(--map)) / 2); }
 }
 @media (orientation: portrait) {
-  body.hand { --bars: calc(82px * var(--s)); --map: min(calc(100vw - 8px), calc(var(--high) - var(--t) - var(--b) - var(--bars) - 230px * var(--s))); --top: calc(var(--t) + var(--bars) + 4px); --side: calc((100vw - var(--map)) / 2); }
+  body.hand { --bars: calc(112px * var(--s)); --map: min(calc(100vw - 8px), calc(var(--high) - var(--t) - var(--b) - var(--bars) - 230px * var(--s))); --top: calc(var(--t) + var(--bars) + 4px); --side: calc((100vw - var(--map)) / 2); }
 }
 body.hand #game { position: fixed; inset: 0; width: auto !important; height: auto !important; padding: 0; margin: 0; overflow: hidden !important; background-position: center; }
 body.hand #map-container { position: fixed !important; left: var(--side); top: var(--top); width: var(--map); height: var(--map); padding: 0; float: none; }
@@ -33,8 +33,10 @@ body.hand #respawn-menu br { display: none !important; }
 body.hand #respawn-message, body.hand #respawn-button { margin: 0; font-size: calc(26px * var(--s)); }
 body.hand #respawn-button { padding: 10px 24px; color: #e5e5e5; }
 
+body.hand:not(.h-playing) #game { display: none; }
+
 /* ---- health and the rest ---- */
-body.hand.h-playing #h-hud { display: block; }
+body.hand.h-playing:not(.h-open) #h-hud { display: block; }
 body.hand #h-bars { position: fixed; z-index: 10; left: calc(var(--l) + var(--edge)); top: calc(var(--t) + var(--edge)); padding: calc(6px * var(--s)) calc(10px * var(--s)); border-width: 2px; border-radius: calc(12px * var(--s)); font-size: calc(16px * var(--s)); }
 body.hand #h-bars p { display: flex; justify-content: space-between; gap: 8px; margin: 0; line-height: 1.15; white-space: nowrap; }
 body.hand #h-name { overflow: hidden; text-overflow: ellipsis; }
@@ -58,6 +60,8 @@ body.hand .h-btn.down { transform: translateY(3px); background: #6a4630; }
 body.hand .h-btn.h-off .h-art { opacity: .35; }
 body.hand .h-art { position: absolute; inset: 14%; border-radius: 6px; overflow: hidden; pointer-events: none; }
 body.hand .h-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+body.hand #h-skill .h-art:empty::after { content: "Skill"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(17px * var(--s)); color: #b9a898; }
+body.hand #h-skill .h-art:empty { opacity: 1; }
 body.hand .h-wait { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, .6); border-radius: calc(13px * var(--s)); pointer-events: none; }
 body.hand .h-count { position: absolute; right: 6px; bottom: 2px; font-size: calc(17px * var(--s)); font-weight: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
 /* attack and skill along the bottom, where the thumb rests, and the potions above */
@@ -138,11 +142,17 @@ body.hand .menu-foot span { padding: calc(10px * var(--s)) calc(8px * var(--s)) 
 body.hand .menu-console:not(#map-console) { left: 50%; top: auto; bottom: calc(44px * var(--s)); transform: translateX(-50%); width: max-content; max-width: 92%; height: auto; min-height: 50px; padding: 4px 16px; }
 body.hand .menu-console h4 { margin: 4px 0; font-size: calc(18px * var(--s)); }
 
+/* the blacksmith's page for one weapon reads down, not across */
+body.hand #page-right .menu-body:has(.smith-top) { display: block; }
+body.hand .menu-body:has(.smith-top) > * { max-width: calc(520px * var(--s)); }
+body.hand .smith-top h4, body.hand .smith-offer h4, body.hand .smith-offer p, body.hand .smith-note, body.hand .smith-price, body.hand .smith-button { font-size: calc(18px * var(--s)); }
+body.hand .smith-button { min-width: calc(84px * var(--s)); height: calc(44px * var(--s)); }
+
 /* ---- you ---- */
 body.hand.h-open[data-tab="you"] .stats-container { display: grid; float: none; padding: 0; gap: calc(8px * var(--s)); grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(290px * var(--s))), 1fr)); align-content: start; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 body.hand #controls-window, body.hand #status-window > h3 { display: none; }
 body.hand #status-window, body.hand #skill-window { width: auto; height: auto; min-height: 0; margin: 0; padding: calc(10px * var(--s)) calc(14px * var(--s)); }
-body.hand #status-window { align-items: stretch; }
+body.hand #status-window { display: block; }
 body.hand .character-info-section { max-width: none !important; margin: 0; padding: calc(6px * var(--s)) 0; font-size: calc(19px * var(--s)); }
 body.hand .character-info-section:first-of-type { border-top: 0; }
 body.hand .character-info-section .tr { display: flex; align-items: center; justify-content: space-between; }
@@ -153,7 +163,7 @@ body.hand .character-info-section progress { width: calc(130px * var(--s)); heig
 body.hand .character-info-section:nth-of-type(3) .tr { display: grid; grid-template-columns: 1fr calc(40px * var(--s)) 1fr calc(40px * var(--s)); min-height: calc(42px * var(--s)); }
 body.hand .character-info-section .td_right { padding: calc(10px * var(--s)) 0; text-align: left; }
 body.hand .character-info-section .td_tab_15 { display: contents; }
-body.hand .player-stat-item[id] { position: static; margin: 0; justify-self: center; width: calc(38px * var(--s)); height: calc(38px * var(--s)); padding: calc(10px * var(--s)); object-fit: contain; border: 2px solid #e5e5e5; border-radius: calc(10px * var(--s)); background: #6a4630; }
+body.hand #status-window .player-stat-item[id] { position: static; margin: 0; justify-self: center; width: calc(38px * var(--s)); height: calc(38px * var(--s)); padding: calc(10px * var(--s)); object-fit: contain; border: 2px solid #e5e5e5; border-radius: calc(10px * var(--s)); background: #6a4630; }
 body.hand #stat-points { grid-column: 3 / 5; display: block; padding: 0; text-align: left; font-size: calc(17px * var(--s)); color: #f0d9a8; }
 body.hand #stat-help { position: static; margin-top: 4px; box-shadow: none; border-width: 2px; background: #2f1e14; }
 body.hand #stat-help h4, body.hand #stat-help p { font-size: calc(17px * var(--s)); }
@@ -181,7 +191,7 @@ body.hand.pad.h-naming #h-next { display: none; }
 body.hand.h-naming #start-menu { gap: calc(8px * var(--s)); }
 body.hand #class-select[style*="visible"] { display: block; }
 body.hand #class-select { display: none; }
-body.hand .class-tr { position: static; display: flex; gap: calc(8px * var(--s)); justify-content: center; }
+body.hand :is(#class-row-1, #class-row-2) { position: static; display: flex; gap: calc(8px * var(--s)); justify-content: center; }
 body.hand #class-row-2 { margin-top: calc(8px * var(--s)); }
 body.hand .td_tab_15 { width: 0; }
 body.hand .class-tr .td_tab_15 { display: none; }

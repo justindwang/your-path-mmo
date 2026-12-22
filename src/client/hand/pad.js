@@ -19,8 +19,9 @@ const PLAYSTATION = /054c|playstation|dualshock|dualsense|wireless controller/i;
 const NINTENDO = /057e|nintendo|joy-con|pro controller/i;
 
 export function namesFor(id) {
-  if (PLAYSTATION.test(id)) return { a: '✕', b: '○', attack: 'R2', skill: '□', healing: 'L1', mp_recovery: 'L2', menu: 'Options', tabs: 'L1 R1' };
-  if (NINTENDO.test(id)) return { a: 'B', b: 'A', attack: 'ZR', skill: 'Y', healing: 'L', mp_recovery: 'ZL', menu: '+', tabs: 'L R' };
+  const xbox = /xbox|045e|xinput/i.test(id); // some of them call themselves wireless controllers too
+  if (!xbox && PLAYSTATION.test(id)) return { a: '✕', b: '○', attack: 'R2', skill: '□', healing: 'L1', mp_recovery: 'L2', menu: 'Options', tabs: 'L1 R1' };
+  if (!xbox && NINTENDO.test(id)) return { a: 'B', b: 'A', attack: 'ZR', skill: 'Y', healing: 'L', mp_recovery: 'ZL', menu: '+', tabs: 'L R' };
   return { a: 'A', b: 'B', attack: 'RT', skill: 'X', healing: 'LB', mp_recovery: 'LT', menu: 'Menu', tabs: 'LB RB' };
 }
 

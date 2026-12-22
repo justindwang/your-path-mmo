@@ -38,7 +38,8 @@ const lost = make('div', { id: 'h-lost' }, '<div class="border-ui"><p>The connec
 const next = make('button', { id: 'h-next', className: 'border-ui', textContent: 'Next' });
 const keys = make('div', { id: 'h-keys' }, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k => `<button id="h-key-${k}" data-key="${k}">${k}</button>`).join('')
   + '<button id="h-key-space" data-key=" ">Space</button><button id="h-key-delete" data-key="">Delete</button><button id="h-key-done" data-key="done">Done</button>');
-body.append(hud, sheet, lost);
+byId('game').append(hud, sheet); // in with the menus, so they can lie over one another
+body.append(lost);
 byId('start-menu').append(next, keys);
 
 // ---- the menu's tabs: the six that were always there, one for yourself, and the way out ----
@@ -71,6 +72,7 @@ function shut() {
   document.dispatchEvent(new MouseEvent('click')); // puts away any "are you sure"
 }
 TABS.forEach(name => byId(`pr-${name}`).addEventListener('click', () => body.classList.contains('hand') && tab !== name && open(name)));
+document.addEventListener('hand-no-skill', () => byId('pr-skills').click());
 close.addEventListener('click', (event) => { event.stopPropagation(); shut(); });
 byId('h-menu').addEventListener('click', () => open('you'));
 byId('h-back').addEventListener('click', () => window.location.reload());
@@ -78,6 +80,13 @@ byId('h-back').addEventListener('click', () => window.location.reload());
 // ---- your own tab also holds what sits around the map on a computer ----
 const stats = document.querySelector('.stats-container');
 const looks = byId('map-container').lastElementChild; // smooth.js's two switches
+// their labels start with the key that switches them, which is no use here
+const KEYS = ['G - ', 'C - '];
+const nameLooks = keyed => [...looks.children].forEach((element, i) => {
+  const words = element.textContent.replace(KEYS[i], '');
+  const wanted = keyed ? KEYS[i] + words : words;
+  if (element.textContent !== wanted) element.textContent = wanted;
+});
 const credits = byId('console-container').parentElement.querySelector(':scope > p');
 const homes = [looks, credits].map(element => ({ element, parent: element.parentElement, before: element.nextSibling }));
 
@@ -92,6 +101,7 @@ function become(mode) {
   if (mode !== 'pad') nav.drop();
   if (!mode) {
     shut();
+    nameLooks(true);
     homes.forEach(({ element, parent, before }) => parent.insertBefore(element, before));
   } else if (!was) stats.append(looks, credits);
   size();
@@ -129,7 +139,7 @@ keys.addEventListener('click', (event) => {
 const playing = () => !starting() && !!getCurrentState().player;
 const dead = () => { const { player } = getCurrentState(); return !!(player && player.dead); };
 const WINDOWS = { you: '.stats-container', inventory: '#inventory-window', shop: '#shop-window', skills: '#skills-window', jobs: '#jobs-window', outfits: '#outfits-window', stats: '#stats-window' };
-const PARTS = ['.menu-item', '.menu-head h3[id]', '.menu-foot span', '.player-stat-item', '.td_right[id^="stat-"]', 'span.border-ui'];
+const PARTS = ['.menu-item', '.menu-head h3[id]', '.menu-foot span', '.player-stat-item', '.td_right[id^="stat-"]', 'span.border-ui', '.smith-button'];
 
 function highlightable() {
   if (body.classList.contains('h-lost')) return nav.choices('#h-back');
@@ -152,7 +162,7 @@ startPads({
   press: nav.press,
   back: () => {
     if (!tab) return;
-    const no = nav.choices(`${WINDOWS[tab]} [id*="-confirm-no-"]`)[0];
+    const no = nav.choices(`${WINDOWS[tab]} [id*="-confirm-no-"], [data-smith="no"]`)[0] || nav.choices('[data-smith="back"]')[0];
     if (no) no.click();
     else shut();
   },
@@ -230,6 +240,7 @@ function frame() {
       byId(`h-${group}`).classList.toggle('h-off', !count);
     });
   });
-  showTarget();
+  if (tab === 'you') nameLooks(false);
+  if (!tab) showTarget();
 }
 requestAnimationFrame(frame);

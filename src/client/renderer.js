@@ -92,7 +92,7 @@ let nameScale = 1;
 // renders map and ui
 function render() {
   // on a phone the whole map is drawn smaller, and names have to stay readable
-  nameScale = document.body.classList.contains('hand') ? Math.max(1, Math.min(1.35, 460 / canvas.clientWidth)) : 1;
+  nameScale = document.body.classList.contains('hand') ? Math.max(1, Math.min(1.4, 530 / canvas.clientWidth)) : 1;
   fillBg();
   if (smoothOn())
     drawSmooth(bufferCtx, drawTileToCanvas, getAsset('cursor.png'));
