@@ -357,3 +357,22 @@ test('a fused skill can be taken out, and the wait goes on', () => {
   p.fusedSkill.load(JSON.stringify([]));
   delete game.players.fuser;
 });
+
+test('a Job Change Ticket only gives a job they do not have, and stays with somebody who has them all', () => {
+  ready();
+  const all = Object.keys(JOB_TYPES), said = [];
+  const socket = { id: 'jobs', emit: (type, m) => said.push(m.message) };
+  game.players.jobs = p;
+  p.gold = 1e6;
+  p.inventory = [[new Item(game, 'job_change_ticket'), all.length + 1]];
+  p.jobs = [new Job('healer'), new Job('healer')]; // doubles from before stay
+  for (let i = 0; i < all.length + 1; i++) game.playerUseItem(p, 0, socket);
+  const have = [p.job, ...p.jobs].map(j => j.type);
+  expect([...new Set(have)].sort()).toEqual([...all].sort());
+  expect(have.length).toBe(all.length + 1);
+  expect(p.inventory[0][1]).toBe(3);
+  expect(said.pop()).toMatch('every job');
+  game.playerBuyItem(p, game.shop.findIndex(i => i.type === 'job_change_ticket'), socket);
+  expect([p.gold, p.inventory[0][1]]).toEqual([1e6, 3]);
+  delete game.players.jobs;
+});

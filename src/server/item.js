@@ -18,6 +18,11 @@ var makeWeapon = function(obj){
     return merge(obj, Defaults.weapon);
 };
 
+// the jobs somebody doesn't have yet
+var jobsLeft = function(player){
+    return Object.keys(Constants.JOB_TYPES).filter(type => type != player.job.type && !arrFind(player.jobs, 'type', type));
+};
+
 var makeMaterial = function(obj){
     return merge(obj, Defaults.material);
 };
@@ -426,24 +431,20 @@ var ITEM_TYPES = {
             return 'Assigns a new job';
         },
         performUse: function(player, socket){
-            var pool = [];
-            for (const [key, value] of Object.entries(Constants.JOB_TYPES)) {
-                pool.push(key);
+            // only a job they don't have yet. With every one of them, the ticket stays in the bag
+            var pool = jobsLeft(player);
+            if(!pool.length){
+                socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- You already have every job -'});
+                return false;
             }
-            var jobName = selectRandomElement(pool);
-            var newJob = new Job(jobName);
-            if (newJob.type == player.job.type || arrFind(player.jobs, 'type', newJob.type)){
-                socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- Obtained duplicate job ' + newJob.name + ' -'});
+            var newJob = new Job(selectRandomElement(pool));
+            player.jobs.push(newJob);
+            var newOutfit = new Outfit(newJob.outfit);
+            player.outfits.push(newOutfit);
+            if(!arrFind(player.skills, 'type', newJob.skill)){
+                player.skills.push(new Skill(this.game, newJob.skill));
             }
-            else{
-                player.jobs.push(newJob);
-                var newOutfit = new Outfit(newJob.outfit);
-                player.outfits.push(newOutfit);
-                if(!arrFind(player.skills, 'type', newJob.skill)){
-                    player.skills.push(new Skill(this.game, newJob.skill));
-                }
-                socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- ' +newJob.name+ ' added to jobs -<br>- '+ newOutfit.name + ' added to outfits -'});
-            }
+            socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- ' +newJob.name+ ' added to jobs -<br>- '+ newOutfit.name + ' added to outfits -'});
         },
     }),
     // special items
@@ -621,4 +622,4 @@ class Item {
         };
     }
 }
-module.exports = {Item: Item, ITEM_TYPES: ITEM_TYPES};
+module.exports = {Item: Item, ITEM_TYPES: ITEM_TYPES, jobsLeft};
