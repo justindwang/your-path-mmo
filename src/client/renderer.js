@@ -4,6 +4,7 @@ import { getAsset } from './assets';
 import { getCurrentState } from './state';
 import RendererLayer from './renderer-layer';
 import { renderMenu } from './input';
+import { smoothOn, drawSmooth, pointAt, hoveredTile } from './smooth';
 
 const Constants = require('../shared/constants');
 const { MAP_SIZE, RENDER_SIZE, TILE_SIZE } = Constants;
@@ -90,6 +91,20 @@ let animationFrameRequestId;
 // renders map and ui
 function render() {
   fillBg();
+  if (smoothOn())
+    drawSmooth(bufferCtx, drawTileToCanvas, getAsset('cursor.png'));
+  else
+    drawTiles();
+
+  renderHtml();
+  renderMenu();
+  drawBufferToCanvas();
+  // Rerun this render function on the next frame
+  animationFrameRequestId = requestAnimationFrame(render);
+}
+
+// the map in whole tiles, everything jumping from one to the next
+function drawTiles() {
   for (var i = 0; i < layers.length; i++) {
     var layer = layers[i];
     for (var x = canvasSize - 1; x >= 0; x--) {
@@ -103,12 +118,6 @@ function render() {
   if(hoverX){
     bufferCtx.drawImage(getAsset('cursor.png'), hoverX * TILE_SIZE, hoverY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
   }
-
-  renderHtml();
-  renderMenu();
-  drawBufferToCanvas();
-  // Rerun this render function on the next frame
-  animationFrameRequestId = requestAnimationFrame(render);
 }
 
 function drawTile(x, y, layer){
@@ -234,6 +243,11 @@ function drawBufferToCanvas(){
 }
 
 export function mouseToPixelCoords(x, y){
+  if (smoothOn()) {
+    pointAt({clientX: x, clientY: y});
+    var tile = hoveredTile();
+    return {x: (tile.x + 0.5) * TILE_SIZE, y: (tile.y + 0.5) * TILE_SIZE};
+  }
   var pos = canvas.getBoundingClientRect(),
       mx = x - pos.left,
       my = y - pos.top;
@@ -241,17 +255,21 @@ export function mouseToPixelCoords(x, y){
 }
 
 export function updateHoveredTile(event) {
+  pointAt(event);
   var coords = mouseToPixelCoords(event.clientX, event.clientY);
   hoverX = Math.floor(coords.x / Constants.TILE_SIZE);
   hoverY = Math.floor(coords.y / Constants.TILE_SIZE);
 }
 
 export function clearHoveredTile(event) {
+  pointAt(null);
   hoverX = null;
   hoverY = null;
 }
 
 export function getHoveredCoords(){
+  if (smoothOn())
+    return hoveredTile();
   return {x: hoverX, y: hoverY};
 }
 
