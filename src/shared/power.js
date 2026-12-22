@@ -4,7 +4,7 @@
 // Change them here and nowhere else.
 const { TICK_RATE } = require('./tick');
 
-const SHARE = { F: 0.5, E: 0.55, D: 0.6, C: 0.7, B: 0.8, A: 0.9, S: 1 };
+const SHARE = { F: 0.5, E: 0.6, D: 0.75, C: 1, B: 1.3, A: 1.65, S: 2 };
 // healing goes by its own, since it's already a part of somebody's health
 const MEND = { F: 0.5, E: 0.55, D: 0.6, C: 0.7, B: 0.8, A: 0.9, S: 1 };
 const BASIC = ['F', 'E', 'D'];
