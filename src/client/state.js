@@ -19,7 +19,9 @@ export function processGameUpdate(update) {
     firstServerTimestamp = update.t;
     gameStart = Date.now();
   }
-  gameUpdates.push(update);
+  // the server leaves out whatever hasn't changed
+  const last = gameUpdates[gameUpdates.length - 1];
+  gameUpdates.push(Object.assign({}, last, update, { player: Object.assign({}, last && last.player, update.player) }));
   // Keep only one game update before the current server time
   const base = getBaseUpdate();
   if (base > 0) {

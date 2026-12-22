@@ -4,7 +4,7 @@ import { connect, newPlayer, authenticate, link, playAsGuest } from './networkin
 import { startRendering, stopRendering } from './renderer';
 import { startCapturingInput, stopCapturingInput } from './input';
 import { downloadAssets } from './assets';
-import { initState, getCurrentState } from './state';
+import { initState } from './state';
 
 // I'm using a tiny subset of Bootstrap here for convenience - there's some wasted CSS,
 // but not much. In general, you should be careful using Bootstrap because it makes it
@@ -19,7 +19,6 @@ const name = document.getElementById('start-name-prompt');
 const textbox = document.getElementById('name-input');
 const select = document.getElementById('class-select');
 const loginButton = document.getElementById('login-button');
-export var intervalId = null;
 let job = '';
 
 // A guest's character is saved under a key only this browser has (src/server/link.js). Null where the browser won't keep one
@@ -189,10 +188,6 @@ function startGame() {
   startCapturingInput();
   startRendering();
 
-  // for debugging
-  intervalId = setInterval(function(){
-    console.log(getCurrentState());
-  }, 2000);
 }
 
 export function manageLogin(obj){
@@ -213,9 +208,5 @@ export function manageLogin(obj){
     startCapturingInput();
     startRendering();
 
-    // for debugging
-    intervalId = setInterval(function(){
-      console.log(getCurrentState());
-    }, 2000);
   }
 }

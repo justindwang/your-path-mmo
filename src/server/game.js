@@ -6,7 +6,6 @@ const Skill = require('./skill');
 const Floor = require('./floor');
 // const LightingROT = require('./lighting-rot');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
-const { FLOOR_DATA } = require('../shared/constants');
 
 const STAT_NAMES = ['strength', 'vitality', 'agility', 'intelligence', 'luck'];
 const STARTING_JOBS = ['knight', 'knightess', 'warrior', 'warrioress', 'ranger', 'archeress', 'mage', 'sorceress', 'ninja', 'kunoichi'];
@@ -26,8 +25,6 @@ class Game {
     this.sockets = {};
     this.players = {};
     this.lastUpdateTime = Date.now();
-    this.shouldSendUpdate = false;
-    setInterval(this.update.bind(this), 1000 / 60);
     this.shop = this.generateShop();
     this.keep = new Set(); // guests given something (grants.js), so they're saved whatever they've done
 
@@ -35,9 +32,23 @@ class Game {
     // populating floors
     Object.keys(Constants.FLOOR_DATA).forEach(floorNumber => {
       this.floors[floorNumber] = new Floor(this, floorNumber);
+      this.floors[floorNumber].lastUsed = Date.now();
     });
-    setInterval(() => Object.values(this.floors).forEach(floor => floor.refillMonsters()), Constants.MONSTER_REFILL_MS);
-    setInterval(() => Object.values(this.floors).forEach(floor => floor.refillCrates()), Constants.CRATE_REFILL_MS);
+    setInterval(() => this.busyFloors().forEach(floor => floor.refillMonsters()), Constants.MONSTER_REFILL_MS);
+    setInterval(() => this.busyFloors().forEach(floor => floor.refillCrates()), Constants.CRATE_REFILL_MS);
+  }
+
+  // called just before somebody is put on a floor
+  wakeFloor(number){
+    var floor = this.floors[number];
+    if(floor.lastUsed && !floor.hasPlayers())
+      floor.wake(Date.now() - floor.lastUsed);
+    floor.lastUsed = Date.now();
+  }
+  busyFloors(){
+    var busy = Object.values(this.floors).filter(floor => floor.hasPlayers());
+    busy.forEach(floor => { floor.lastUsed = Date.now(); });
+    return busy;
   }
 
   generatePlayerStartPosition(floorNumber){
@@ -490,7 +501,8 @@ class Game {
   }
 
   playerChangeFloor(player, floor){
-    if(Constants.FLOOR_DATA[floor]){
+    if(this.floors[floor]){
+      this.wakeFloor(floor);
       player.nextMove = null;
       this.floors[player.floor].entityManager.remove(player);
       let pos = this.generatePlayerStartPosition(floor);
@@ -596,6 +608,7 @@ class Game {
       return;
     this.sockets[socket.id] = socket;
     // Generate a position to start this player at.
+    this.wakeFloor(1);
     let pos = this.generatePlayerStartPosition(1);
     var player = new Player(this, socket.id, name, job, pos[0], pos[1], discordId);
     this.players[socket.id] = player;
@@ -619,6 +632,7 @@ class Game {
     this.sockets[socket.id] = socket;
 
     // // Generate a position to start this player at.
+    this.wakeFloor(1);
     let pos = this.generatePlayerStartPosition(1);
     var player = new Player(this, socket.id, playerData.name, playerData.job, pos[0], pos[1], playerData.discordId);
     this.players[socket.id] = player;
@@ -852,21 +866,20 @@ class Game {
     }
   }
 
-  // update game state 60 times per sec
+  // the game moves TICK_RATE times a second (server.js), and then everyone's told what changed
   game_update(){
     var _this = this;
     Object.values(_this.players).forEach(player => safely('Move', () => player.takeNextMove()));
-    Object.keys(_this.floors).forEach(floorNumber => {
-      var floor = _this.floors[floorNumber];
+    _this.busyFloors().forEach(floor => {
       floor.entityManager.update();
       _this.effectUpdates(floor.smashLayer);
       _this.effectUpdates(floor.damageLayer);
       floor.furnitureManager.update();
       floor.map.update();
     });
+    _this.update();
   }
 
-  // update all players of game state 30 times per sec
   update() {
     // Calculate time elapsed
     const now = Date.now();
@@ -894,17 +907,36 @@ class Game {
     //   }
     // });
 
-    // Send a game update to each player every other time
-    if (this.shouldSendUpdate) {
-      Object.keys(this.sockets).forEach(playerID => {
-        const socket = this.sockets[playerID];
-        const player = this.players[playerID];
-        socket.emit(Constants.MSG_TYPES.GAME_UPDATE, this.createUpdate(player));
+    Object.keys(this.sockets).forEach(playerID => {
+      const player = this.players[playerID];
+      if(player)
+        this.sendChanges(this.sockets[playerID], this.createUpdate(player));
+    });
+  }
+
+  // Only what's different from what this page already has goes out, and nothing if nothing is. The page keeps the rest
+  // (client/state.js). The player's own things are compared one by one, since their position changes far more than their bag
+  sendChanges(socket, update) {
+    const sent = socket.sent || (socket.sent = {});
+    const changed = (parts, prefix) => {
+      const out = {};
+      Object.keys(parts).forEach(key => {
+        const value = parts[key] === undefined ? null : parts[key];
+        const text = JSON.stringify(value);
+        if(sent[prefix + key] === text)
+          return;
+        sent[prefix + key] = text;
+        out[key] = value;
       });
-      this.shouldSendUpdate = false;
-    } else {
-      this.shouldSendUpdate = true;
-    }
+      return Object.keys(out).length ? out : null;
+    };
+    const { t, player, ...rest } = update;
+    const out = changed(rest, '') || {};
+    const own = changed(player, 'player.');
+    if(own)
+      out.player = own;
+    if(Object.keys(out).length)
+      socket.emit(Constants.MSG_TYPES.GAME_UPDATE, { t, ...out });
   }
 
   createUpdate(player) {

@@ -170,6 +170,20 @@ class Floor {
         return this.floorBgColor;
     }
 
+    // a floor with nobody on it stands still, so nothing runs for it
+    hasPlayers(){
+        return this.entityManager.objects.some(o => o.type == 'player');
+    }
+    // somebody's come to a floor that stood still for this long: it gets what it would have had if it hadn't
+    wake(ms){
+        for(let i = Math.floor(ms / Constants.CRATE_REFILL_MS); i > 0 && this.countCrates() < Constants.CRATES_PER_FLOOR; i--)
+            this.spawnFurniture('crate');
+        for(let i = Math.min(this.monsterTarget, Math.floor(ms / Constants.MONSTER_REFILL_MS)); i > 0; i--)
+            this.refillMonsters();
+        if(ms > 60 * 1000)
+            this.map.bloodCd = 0;
+    }
+
     // a random empty tile, or nothing if the floor has no room left (say, it's covered in loot)
     findOpenTile(){
         for(let tries = 0; tries < 1000; tries++){
@@ -190,9 +204,11 @@ class Floor {
         if(monsters < this.monsterTarget)
             this.spawnEnemy();
     }
+    countCrates(){
+        return this.furnitureManager.objects.filter(o => o.type == 'crate').length;
+    }
     refillCrates(){
-        var crates = this.furnitureManager.objects.filter(o => o.type == 'crate').length;
-        if(crates < Constants.CRATES_PER_FLOOR)
+        if(this.countCrates() < Constants.CRATES_PER_FLOOR)
             this.spawnFurniture('crate');
     }
     spawnFurniture(type = getRandomFromRate(this.furnitureSpawner)){
