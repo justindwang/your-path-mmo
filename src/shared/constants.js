@@ -1003,7 +1003,7 @@ module.exports = Object.freeze({
         rank: 'S',
         description: '{power} + 300% Luck, range 2',
         maxCd: TICK_RATE * 10,
-        share: 0.8,
+        share: 1.6,
         range: 2,
         mpCost: 40,
         cast: function(player, coords) {

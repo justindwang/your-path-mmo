@@ -4,7 +4,9 @@
 // Change them here and nowhere else.
 const { TICK_RATE } = require('./tick');
 
-const SHARE = { F: 0.5, E: 0.55, D: 0.6, C: 0.7, B: 0.8, A: 0.9, S: 1 };
+const SHARE = { F: 0.5, E: 0.6, D: 0.75, C: 1, B: 1.3, A: 1.65, S: 2 };
+// healing goes by its own, since it's already a part of somebody's health
+const MEND = { F: 0.5, E: 0.55, D: 0.6, C: 0.7, B: 0.8, A: 0.9, S: 1 };
 const BASIC = ['F', 'E', 'D'];
 const whole = x => Math.floor(x + 1e-6); // 13.999999999 is 14
 const seconds = skill => skill.maxCd / TICK_RATE;
@@ -26,7 +28,7 @@ function times(skill) {
 const power = (skill, player, luck = 1) => Math.max(skill.least || 0, whole(might(player) * times(skill) * luck));
 
 // the part of somebody's health it heals. `friends` is for one that heals a group
-const mending = skill => SHARE[skill.rank] * 0.03 * seconds(skill) / (skill.friends ? 1.5 : 1);
+const mending = skill => MEND[skill.rank] * 0.03 * seconds(skill) / (skill.friends ? 1.5 : 1);
 const healing = (skill, player, light = 1) => Math.max(skill.least || 0, whole(player.hpMax * mending(skill) * light));
 
 // for a skill's description: {power} and {healing}

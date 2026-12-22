@@ -7,7 +7,7 @@ const { Item, ITEM_TYPES } = require('../src/server/item');
 const { floorData } = require('../src/server/depths');
 const { draw } = require('../src/shared/art');
 const Constants = require('../src/shared/constants');
-const { might } = require('../src/shared/power');
+const { might, times } = require('../src/shared/power');
 const fs = require('fs');
 
 const { SKILL_TYPES, JOB_TYPES, OUTFIT_TYPES, ENTITY_TYPES, FLOOR_DATA } = Constants;
@@ -31,6 +31,8 @@ function dummy(x, y, hp = 1e6) {
   game.floors[1].entityManager.add(1, x, y, e);
   return e;
 }
+// what a skill does to one monster, for somebody who hits this hard. The numbers themselves are only in power.js
+const does = (type, hit) => Math.floor(hit * times(new Skill(game, type)) + 1e-6);
 const hurt = e => e.hpMax - e.hp;
 
 test('every skill, job, outfit and monster made by hand has a picture', () => {
@@ -63,7 +65,7 @@ test('a skill hits harder with more of its stat, and says what it does', () => {
   p.strength = 102;
   p.fusedSkill.currCd = 0;
   p.queueSkill({ x: 13, y: 12 });
-  expect(hurt(e)).toBe(15 + 204);
+  expect(hurt(e)).toBe(15 + does('slash', 102));
   Object.keys(SKILL_TYPES).forEach(s => expect(new Skill(game, s).description).not.toMatch(/\{|undefined|NaN/));
   // a second line runs into the next skill in the menu
   Object.keys(SKILL_TYPES).forEach(s => expect([s, new Skill(game, s).description.length <= 33]).toEqual([s, true]));
@@ -74,7 +76,7 @@ test('Salt Spray splashes', () => {
   p.strength = 30;
   const [a, b, far] = [dummy(14, 12), dummy(14, 13), dummy(17, 12)];
   p.queueSkill({ x: 14, y: 12 });
-  expect([a, b, far].map(hurt)).toEqual([20, 20, 0]);
+  expect([a, b, far].map(hurt)).toEqual([does('salt_spray', 30), does('salt_spray', 30), 0]);
 });
 
 test('Haste is quicker for 5 seconds, and leaves agility alone', () => {
@@ -96,7 +98,7 @@ test('Feral Claw swipes 3 times, and Triple Shot hits the 3 nearest', () => {
   p.strength = 100;
   const e = dummy(13, 12);
   p.queueSkill({ x: 13, y: 12 });
-  expect(hurt(e)).toBe(3 * 160);
+  expect(hurt(e)).toBe(3 * does('feral_claw', 100));
   ready('triple_shot');
   const [a, b, c, d] = [dummy(13, 12), dummy(11, 12), dummy(12, 13), dummy(14, 14)];
   p.queueSkill({ x: 0, y: 0 });
@@ -133,6 +135,11 @@ test('the passives pay out on normal attacks, and not on skills', () => {
   expect([p.gold, p.mp]).toEqual([6, 5]);
 });
 
+test('a rarer skill hits harder for the same wait', () => {
+  const each = ['F', 'E', 'D', 'C', 'B', 'A', 'S'].map(rank => times({ rank, maxCd: 200, range: 1 }));
+  expect([...each].sort((a, b) => a - b)).toEqual(each);
+});
+
 test('Vampiric heals 2%, and Quick Heal and Photosynthesis go by health', () => {
   ready('vampiric');
   p.hpMax = 1000; p.hp = 1;
@@ -155,14 +162,14 @@ test('Temper Tantrum rolls from nothing to double, and Qi Shot adds luck', () =>
   const e = dummy(13, 12);
   let last = 0;
   const rolls = Array.from({ length: 200 }, () => { p.mp = 500; p.fusedSkill.currCd = 0; p.queueSkill({ x: 13, y: 12 }); const did = hurt(e) - last; last = hurt(e); return did; });
-  expect(Math.max(...rolls)).toBeLessThanOrEqual(980);
-  expect(Math.max(...rolls)).toBeGreaterThan(700);
-  expect(Math.min(...rolls)).toBeLessThan(250);
+  expect(Math.max(...rolls)).toBeLessThanOrEqual(2 * does('temper_tantrum', 100));
+  expect(Math.max(...rolls)).toBeGreaterThan(1.4 * does('temper_tantrum', 100));
+  expect(Math.min(...rolls)).toBeLessThan(0.6 * does('temper_tantrum', 100));
   ready('qi_shot');
   p.strength = 100; p.luck = 10;
   const f = dummy(14, 12);
   p.queueSkill({ x: 14, y: 12 });
-  expect(hurt(f)).toBe(1630);
+  expect(hurt(f)).toBe(does('qi_shot', 100) + 30);
 });
 
 test('a mage hits with Intelligence, or with Strength if there is more of it', () => {
@@ -171,10 +178,10 @@ test('a mage hits with Intelligence, or with Strength if there is more of it', (
   Object.assign(p, { strength: 3, intelligence: 90 });
   const e = dummy(14, 12);
   p.queueSkill({ x: 14, y: 12 });
-  expect(hurt(e)).toBe(120);
+  expect(hurt(e)).toBe(does('fireball', 90));
   p.strength = 300; p.fusedSkill.currCd = 0;
   p.queueSkill({ x: 14, y: 12 });
-  expect(hurt(e)).toBe(120 + 400);
+  expect(hurt(e)).toBe(does('fireball', 90) + does('fireball', 300));
 });
 
 test('skills count the weapon like a normal attack does', () => {
