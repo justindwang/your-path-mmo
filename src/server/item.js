@@ -40,7 +40,7 @@ var Defaults = {
             };
         },
         getStats: function(){
-            return 'Heals ' + this.healAmount + ' HP';
+            return 'Heals ' + this.healAmount + ' HP' + (this.healShare ? ' or ' + Math.round(this.healShare * 100) + '%' : '');
         },
     },
     mp_recovery: {
@@ -198,6 +198,7 @@ var ITEM_TYPES = {
         sprite: 'hp_potion.png',
         rank: 'E',
         healAmount: 100,
+        healShare: 0.15,
         cost: 75,
     }),
     big_hp_potion: makeHealingItem({
@@ -205,6 +206,7 @@ var ITEM_TYPES = {
         sprite: 'hp_potion.png',
         rank: 'C',
         healAmount: 500,
+        healShare: 0.35,
         cost: 300,
     }),
     great_hp_potion: makeHealingItem({
@@ -212,6 +214,7 @@ var ITEM_TYPES = {
         sprite: 'hp_potion.png',
         rank: 'A',
         healAmount: 2000,
+        healShare: 0.6,
         cost: 1000,
     }),
     mp_potion: makeMpRecoveryItem({
@@ -536,7 +539,8 @@ var ITEM_TYPES = {
         stat2: 'Agi',
         stat2Modifier: 100,
         range: 1,
-        cost: 10000,
+        cost: 75000,
+        sells: 5000,
     }),
     excalibur: makeWeapon({
         name: 'Excalibur',
@@ -545,7 +549,8 @@ var ITEM_TYPES = {
         stat1: 'Str',
         stat1Modifier: 400,
         range: 1,
-        cost: 15000,
+        cost: 95000,
+        sells: 7500,
     }),
     heavens_arrow: makeWeapon({
         name: 'Heaven\'s Arrow',
@@ -583,6 +588,14 @@ class Item {
         var typeData = ITEM_TYPES[type] || deepItem(type);
         merge(this, typeData);
         this.color = mapRankToColor(this.rank);
+    }
+    // what a shop gives for it
+    sellPrice(){
+        return this.sells || Math.floor(this.cost / 2);
+    }
+    // what it heals somebody with this much HP: its number, or its share of theirs if that's more
+    healsFor(hpMax){
+        return Math.max(this.healAmount, Math.floor(hpMax * (this.healShare || 0)));
     }
     canAttachTo(entity){
         return entity.type == 'player';
