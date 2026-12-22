@@ -1,7 +1,7 @@
 const { COLORS, findNthTile } = require('./util');
-const { power } = require('./power');
+const { power, healing, killGold } = require('./power');
 
-var TICK_RATE = 20;
+const { TICK_RATE } = require('./tick');
 
 module.exports = Object.freeze({
   PLAYER_MAX_HP: 20,
@@ -10,7 +10,7 @@ module.exports = Object.freeze({
   MAP_SIZE: 25,
   RENDER_SIZE: 10,
   TILE_SIZE: 60,
-  TICK_RATE: 20,
+  TICK_RATE,
   DEFAULT_CD: 20,
   CRATES_PER_FLOOR: 2,
   CRATE_REFILL_MS: 2 * 60 * 1000, // a floor with fewer than that gets one more crate this often
@@ -261,12 +261,10 @@ module.exports = Object.freeze({
           // RL.Actions.Performable.add(this, 'attack');
       },
       loot: {
-          nothing: 0.482,
+          nothing: 0.495,
           monster_shard: 0.45,
           wolf_fang: 0.05,
           chomp_skill_scroll: 0.005,
-          haste_skill_scroll: 0.01,
-          feral_claw_skill_scroll: 0.003,
       },
     },
     goblin: {
@@ -286,10 +284,8 @@ module.exports = Object.freeze({
           // RL.Actions.Performable.add(this, 'attack');
       },
       loot: {
-          nothing: 0.485,
+          nothing: 0.5,
           monster_shard: 0.3,
-          quick_heal_skill_scroll: 0.01,
-          golden_touch_skill_scroll: 0.005,
           rusty_dagger: 0.15,
           coin_stash: 0.05
       },
@@ -312,8 +308,7 @@ module.exports = Object.freeze({
       },
       loot: {
           kings_resent: 0.5,
-          coin_stash: 0.4,
-          triple_shot_skill_scroll: 0.1
+          coin_stash: 0.5
       },
     },
     rock_snail: {
@@ -333,9 +328,9 @@ module.exports = Object.freeze({
             // RL.Actions.Performable.add(this, 'attack');
         },
         loot: {
-            nothing: 0.27,
+            nothing: 0.28,
             monster_shard: 0.7,
-            rock_armor_skill_scroll: 0.03,
+            rock_armor_skill_scroll: 0.02,
         },
       },
     mole: {
@@ -349,9 +344,9 @@ module.exports = Object.freeze({
         exp: 12,
         maxMoveCd: 30,
         loot: {
-            nothing: 0.47,
+            nothing: 0.48,
             monster_shard: 0.5,
-            tunnel_skill_scroll: 0.03,
+            tunnel_skill_scroll: 0.02,
         },
     },
     flamingo: {
@@ -365,10 +360,10 @@ module.exports = Object.freeze({
         exp: 35,
         maxMoveCd: 14,
         loot: {
-            nothing: 0.365,
+            nothing: 0.375,
             monster_shard: 0.6,
-            salt_spray_skill_scroll: 0.03,
-            intuition_skill_scroll: 0.005,
+            salt_spray_skill_scroll: 0.02,
+            haste_skill_scroll: 0.005,
         },
     },
   },
@@ -690,6 +685,7 @@ module.exports = Object.freeze({
         // }
     }
   },
+  // stat: what a job's skills hit with, if it's not Strength (power.js)
   JOB_TYPES: {
     // assignable classes
     kendoka: {
@@ -741,6 +737,7 @@ module.exports = Object.freeze({
         sprite: 'archery_disciple.png',
         description: 'eager and sharp',
         outfit: 'daopao',
+        stat: 'agility',
         skill: 'qi_shot',
         equipEffect: function() {
         },
@@ -763,6 +760,7 @@ module.exports = Object.freeze({
         sprite: 'kitsune.png',
         description: 'mischievous and wise',
         outfit: 'patterned_kimono',
+        stat: 'intelligence',
         skill: 'foxfire',
         equipEffect: function() {
         },
@@ -785,6 +783,7 @@ module.exports = Object.freeze({
         sprite: 'battle_maid.png',
         description: 'reliable and thorough',
         outfit: 'lofty_dress',
+        stat: 'agility',
         skill: 'clean_finish',
         equipEffect: function() {
         },
@@ -796,6 +795,7 @@ module.exports = Object.freeze({
         sprite: 'healer.png',
         description: 'gentle and devoted',
         outfit: 'winged_robe',
+        stat: 'intelligence',
         skill: 'blessing',
         equipEffect: function() {
         },
@@ -818,6 +818,7 @@ module.exports = Object.freeze({
         sprite: 'enchantress.png',
         description: 'mystical and alluring',
         outfit: 'autumn_dress',
+        stat: 'intelligence',
         skill: 'embrace',
         equipEffect: function() {
         },
@@ -875,6 +876,7 @@ module.exports = Object.freeze({
         sprite: 'ranger.png',
         description: 'keen and accurate',
         outfit: 'green_rags',
+        stat: 'agility',
         skill: 'far_shot',
         equipEffect: function() {
         },
@@ -886,6 +888,7 @@ module.exports = Object.freeze({
         sprite: 'archeress.png',
         description: 'swift and majestic',
         outfit: 'flowy_rags',
+        stat: 'agility',
         skill: 'far_shot',
         equipEffect: function() {
         },
@@ -897,6 +900,7 @@ module.exports = Object.freeze({
         sprite: 'mage.png',
         description: 'witty and resourceful',
         outfit: 'blue_robe',
+        stat: 'intelligence',
         skill: 'fireball',
         equipEffect: function() {
         },
@@ -908,6 +912,7 @@ module.exports = Object.freeze({
         sprite: 'sorceress.png',
         description: 'young and curious',
         outfit: 'purple_robe',
+        stat: 'intelligence',
         skill: 'fireball',
         equipEffect: function() {
         },
@@ -919,6 +924,7 @@ module.exports = Object.freeze({
         sprite: 'ninja.png',
         description: 'silent and deadly',
         outfit: 'ninja_gear',
+        stat: 'agility',
         skill: 'backstab',
         equipEffect: function() {
         },
@@ -930,6 +936,7 @@ module.exports = Object.freeze({
         sprite: 'kunoichi.png',
         description: 'patient and agile',
         outfit: 'black_haori',
+        stat: 'agility',
         skill: 'backstab',
         equipEffect: function() {
         },
@@ -948,8 +955,6 @@ module.exports = Object.freeze({
         description: '{power} medium-range damage',
         maxCd: TICK_RATE * 7,
         range: 2,
-        damage: 1500,
-        scale: { strength: 1 },
         mpCost: 20,
     },
     final_cut: {
@@ -961,8 +966,6 @@ module.exports = Object.freeze({
         description: '{power} close-range damage',
         maxCd: TICK_RATE * 15,
         range: 1,
-        damage: 15000,
-        scale: { strength: 3 },
         mpCost: 50,
     },
     photosynthesis: {
@@ -971,13 +974,12 @@ module.exports = Object.freeze({
         noun: 'Light',
         sprite: 'skills/photosynthesis.png',
         rank: 'A',
-        description: 'Heals HP based on lighting',
+        description: 'Heals up to {healing} of your HP, more in the light',
         maxCd: TICK_RATE * 10,
         mpCost: 25,
         // mpCost: 1,
         cast: function(player, coords) {
-          var healAmount = Math.floor(this.game.floors[player.floor].lighting.get(player.x, player.y)[0]/100 * 0.5 * player.hpMax);
-          player.heal(healAmount);
+          player.heal(healing(this, player, Math.min(1, this.game.floors[player.floor].lighting.get(player.x, player.y)[0]/100)));
         },
     },
     evade: {
@@ -999,13 +1001,13 @@ module.exports = Object.freeze({
         noun: 'Shot',
         sprite: 'skills/qi_shot.png',
         rank: 'S',
-        description: '300% Medium-range Luck damage',
+        description: '{power} + 300% Luck medium-range damage',
         maxCd: TICK_RATE * 10,
+        share: 0.8,
         range: 2,
-        damage: 1,
         mpCost: 40,
         cast: function(player, coords) {
-            this.game.playerSkillAttack(player, coords, player.luck * 3, this.range, this.splash, this.radial);
+            this.game.playerSkillAttack(player, coords, power(this, player) + player.luck * 3, this.range, this.splash, this.radial);
         },
     },
     temper_tantrum: {
@@ -1014,14 +1016,14 @@ module.exports = Object.freeze({
         noun: 'Tantrum',
         sprite: 'skills/temper_tantrum.png',
         rank: 'C',
-        description: '1 ~ 50 + 100% Luck medium-range radial damage',
+        description: '{power} medium-range radial damage, or anything from none to double',
         maxCd: TICK_RATE * 7,
+        targets: 2,
         range: 2,
-        damage: 1,
         radial: true,
         mpCost: 10,
         cast: function(player, coords) {
-            this.game.playerSkillAttack(player, coords, Math.floor(Math.random() * 50) + 1 + player.luck, this.range, this.splash, this.radial);
+            this.game.playerSkillAttack(player, coords, power(this, player, Math.random() * 2), this.range, this.splash, this.radial);
         },
     },
     foxfire: {
@@ -1032,9 +1034,8 @@ module.exports = Object.freeze({
         rank: 'A',
         description: '{power} medium-range splash damage',
         maxCd: TICK_RATE * 10,
+        targets: 1.5,
         range: 2,
-        damage: 2000,
-        scale: { intelligence: 1.5 },
         splash: true,
         mpCost: 35,
     },
@@ -1044,11 +1045,12 @@ module.exports = Object.freeze({
         noun: 'Income',
         sprite: 'skills/cash_flow.png',
         rank: 'B',
-        description: 'Obtain 1 to 100 gold',
+        description: 'Beat a monster in the next 10 seconds for extra gold',
         maxCd: TICK_RATE * 10,
+        duration: TICK_RATE * 10,
         mpCost: 20,
         cast: function(player, coords) {
-          player.earnGold(Math.floor(Math.random() * 100) + 1);
+          player.cashIn = this.duration;
         },
     },
     clean_finish: {
@@ -1060,8 +1062,6 @@ module.exports = Object.freeze({
         description: '{power} close-range damage',
         maxCd: TICK_RATE * 12,
         range: 1,
-        damage: 4000,
-        scale: { agility: 2 },
         mpCost: 30,
     },
     embrace: {
@@ -1085,13 +1085,12 @@ module.exports = Object.freeze({
       noun: 'Heal',
       sprite: 'gen/skill-quickheal.svg',
       rank: 'E',
-      description: 'Heals {power} HP',
-      heal: 10,
-      scale: { intelligence: 1 },
+      description: 'Heals {healing} of your HP',
       maxCd: TICK_RATE * 10,
+      least: 10,
       mpCost: 10,
       cast: function(player, coords) {
-        player.heal(power(this, player));
+        player.heal(healing(this, player));
       },
       
   },
@@ -1124,7 +1123,7 @@ module.exports = Object.freeze({
         noun: 'Vampire',
         sprite: 'gen/skill-vampiric.svg',
         rank: 'C',
-        description: 'Passive chance to heal on hit',
+        description: 'Passive 10% chance to heal 2% HP on hit',
         passive: true,
         // performOnHit: function() {
         //     if(RL.Util.random(0,1)==1){
@@ -1135,8 +1134,8 @@ module.exports = Object.freeze({
         //     }
         // },
         onHit: function(player, target) {
-          if(Math.random() < 0.5)
-            player.heal(1);
+          if(Math.random() < 0.1)
+            player.heal(Math.ceil(player.hpMax * 0.02));
         },
     },
     // intuition: {
@@ -1178,9 +1177,8 @@ module.exports = Object.freeze({
         rank: 'F',
         description: '{power} close-range damage',
         maxCd: TICK_RATE * 2,
+        least: 15,
         range: 1,
-        damage: 15,
-        scale: { strength: 1.5 },
         mpCost: 2,
     },
     smash: {
@@ -1191,9 +1189,9 @@ module.exports = Object.freeze({
         rank: 'F',
         description: '{power} close-range radial damage',
         maxCd: TICK_RATE * 2,
+        targets: 1.5,
+        least: 10,
         range: 1,
-        damage: 10,
-        scale: { strength: 1 },
         radial: true,
         mpCost: 2,
     },
@@ -1205,9 +1203,8 @@ module.exports = Object.freeze({
         rank: 'F',
         description: '{power} medium-range damage',
         maxCd: TICK_RATE * 2,
+        least: 13,
         range: 2,
-        damage: 13,
-        scale: { luck: 1.5 },
         mpCost: 2,
     },
     fireball: {
@@ -1218,9 +1215,9 @@ module.exports = Object.freeze({
         rank: 'F',
         description: '{power} medium-range splash damage',
         maxCd: TICK_RATE * 2,
+        targets: 1.5,
+        least: 10,
         range: 2,
-        damage: 10,
-        scale: { intelligence: 1 },
         splash: true,
         mpCost: 2,
     },
@@ -1232,9 +1229,8 @@ module.exports = Object.freeze({
         rank: 'F',
         description: '{power} close-range damage',
         maxCd: TICK_RATE * 3,
+        least: 20,
         range: 1,
-        damage: 20,
-        scale: { agility: 2 },
         mpCost: 2,
     },
     haste: {
@@ -1309,9 +1305,9 @@ module.exports = Object.freeze({
       rank: 'F',
       description: '{power} medium-range splash damage',
       maxCd: TICK_RATE * 1,
+      targets: 1.5,
+      least: 10,
       range: 2,
-      damage: 10,
-      scale: { intelligence: 0.5 },
       splash: true,
       mpCost: 2,
   },
@@ -1323,9 +1319,8 @@ module.exports = Object.freeze({
       rank: 'F',
       description: '{power} close-range damage',
       maxCd: TICK_RATE * 3,
+      least: 35,
       range: 1,
-      damage: 35,
-      scale: { strength: 2 },
       mpCost: 5,
   },
 
@@ -1379,10 +1374,8 @@ module.exports = Object.freeze({
         description: '3 swipes, {power} close-range damage each',
         maxCd: TICK_RATE * 4,
         range: 1,
-        damage: 20,
-        scale: { strength: 0.6, agility: 0.6 },
         hits: 3,
-        mpCost: 8,
+        mpCost: 6,
         cast: function(player, coords) {
             for(var i = 0; i < this.hits; i++)
                 this.game.playerSkillAttack(player, coords, power(this, player), this.range, this.splash, this.radial);
@@ -1396,13 +1389,12 @@ module.exports = Object.freeze({
         rank: 'D',
         description: '{power} medium-range damage to the 3 nearest',
         maxCd: TICK_RATE * 4,
+        most: 3,
         range: 2,
-        damage: 40,
-        scale: { luck: 1 },
-        targets: 3,
-        mpCost: 8,
+        targets: 2,
+        mpCost: 6,
         cast: function(player, coords) {
-            this.game.playerMultiAttack(player, power(this, player), this.range, this.targets);
+            this.game.playerMultiAttack(player, power(this, player), this.range, this.most);
         },
     },
     golden_touch: {
@@ -1411,11 +1403,11 @@ module.exports = Object.freeze({
         noun: 'Touch',
         sprite: 'skills/golden_touch.png',
         rank: 'D',
-        description: 'Passive chance of 1 gold on hit',
+        description: 'Passive 2% chance of gold on a normal attack',
         passive: true,
-        onHit: function(player, target) {
-          if(Math.random() < 0.25)
-            player.earnGold(1);
+        onHit: function(player, target, bySkill) {
+          if(!bySkill && Math.random() < 0.02)
+            player.earnGold(killGold(player.floor));
         },
     },
     intuition: {
@@ -1424,11 +1416,11 @@ module.exports = Object.freeze({
         noun: 'Mind',
         sprite: 'skills/intuition.png',
         rank: 'D',
-        description: 'Passive chance of 1 MP on hit',
+        description: 'Passive 5% chance of 5% MP on a normal attack',
         passive: true,
-        onHit: function(player, target) {
-          if(Math.random() < 0.5)
-            player.restoreMp(1);
+        onHit: function(player, target, bySkill) {
+          if(!bySkill && Math.random() < 0.05)
+            player.restoreMp(Math.ceil(player.mpMax * 0.05));
         },
     },
     // the healer's and the valkyrie's
@@ -1437,14 +1429,14 @@ module.exports = Object.freeze({
         adj: 'Blessed',
         noun: 'Blessing',
         sprite: 'gen/skill-blessing.svg',
-        rank: 'A',
-        description: 'Heals 20% + 200% Int HP, for you and players near you',
+        rank: 'C',
+        description: 'Heals {healing} HP, for you and players near you',
         maxCd: TICK_RATE * 10,
-        range: 3,
-        scale: { intelligence: 2 },
-        mpCost: 25,
+        friends: true,
+        range: 2,
+        mpCost: 10,
         cast: function(player, coords) {
-            this.game.playersNear(player, this.range).forEach(p => p.heal(Math.floor(p.hpMax * 0.2) + power(this, player)));
+            this.game.playersNear(player, this.range).forEach(p => p.heal(healing(this, p)));
         },
     },
     sky_spear: {
@@ -1452,13 +1444,12 @@ module.exports = Object.freeze({
         adj: 'Soaring',
         noun: 'Spear',
         sprite: 'gen/skill-skyspear.svg',
-        rank: 'A',
+        rank: 'B',
         description: '{power} damage to all in a 3 tile line',
-        maxCd: TICK_RATE * 12,
+        maxCd: TICK_RATE * 8,
+        targets: 1.5,
         range: 3,
-        damage: 3000,
-        scale: { strength: 2 },
-        mpCost: 30,
+        mpCost: 20,
         cast: function(player, coords) {
             this.game.playerLineAttack(player, coords, power(this, player), this.range);
         },
@@ -1472,8 +1463,6 @@ module.exports = Object.freeze({
         description: '{power} close-range damage',
         maxCd: TICK_RATE * 10,
         range: 1,
-        damage: 10000,
-        scale: { strength: 2 },
         mpCost: 100,
     },
     

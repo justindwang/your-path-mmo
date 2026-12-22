@@ -14,7 +14,7 @@ class Skill {
 
         var skillData = Constants.SKILL_TYPES[type];
         merge(this, skillData);
-        this.description = this.description.replace('{power}', says(this));
+        this.description = says(this);
         this.color = mapRankToColor(this.rank);
     }
     serializeForMenuUpdate(){

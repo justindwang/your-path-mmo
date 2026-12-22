@@ -10,7 +10,7 @@ const BOSS_EVERY = 5;
 // color: what it wears where a theme doesn't say otherwise
 const MONSTERS = {
   flamelet: { name: 'Flamelet', color: 'ember', hp: 1, strength: 1, speed: 20 },
-  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4, scroll: 'vampiric' },
+  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4 },
   sporeling: { name: 'Sporeling', color: 'spore', hp: 1.2, strength: 0.8, speed: 20 },
   prickle: { name: 'Prickle', color: 'dune', hp: 1.3, strength: 1.3, speed: 30 },
   ghost: { name: 'Wisp', color: 'crypt', hp: 0.8, strength: 0.9, speed: 16, chase: 4 },
@@ -22,6 +22,19 @@ const MONSTERS = {
   woolly: { name: 'Woolly', color: 'stone', hp: 1.5, strength: 0.7, speed: 24 },
   petal: { name: 'Petalkin', color: 'rose', hp: 0.8, strength: 1.1, speed: 16 },
 };
+// skill scrolls: who drops one, how often, and on which floors. A null is anybody
+const SCROLLS = [
+  ['quick_heal', ['frog', 'snowling'], 0.005, 5, 8],
+  ['haste', ['bat'], 0.005, 5, 8],
+  ['feral_claw', ['cub', 'bat'], 0.005, 5, 14],
+  ['triple_shot', ['petal'], 0.005, 5, 14],
+  ['golden_touch', ['golem'], 0.005, 5, 14],
+  ['intuition', ['ghost'], 0.005, 5, 14],
+  ['vampiric', ['bat'], 0.003, 15, 29],
+  ['burst_blade', null, 0.0005, 40, Infinity],
+];
+const scrollsOn = (n, shape) => Object.fromEntries(SCROLLS.filter(([, who, , from, to]) => n >= from && n <= to && (!who || who.includes(shape)))
+  .map(([skill, , chance]) => [`${skill}_skill_scroll`, chance]));
 // Floors 5 to 30, by the names Justin wrote down for them in the first Your Path (js/floor.js there, January 2023).
 // Misty Lake was going to be 4, but Salty Flats took its place. The colors are the floor's and the walls'
 const theme = (name, floor, wall, common, rare, block, ground, weapon, adj = name.split(' ')[0]) => {
@@ -132,7 +145,6 @@ function monster(n, [shape, color], king) {
   const at = curve(n);
   const hp = Math.round(at.hp * base.hp * (king ? 15 : 1));
   const type = `deep_${n}_${king ? 'king_' : ''}${shape}`;
-  const scroll = base.scroll ? { [`${base.scroll}_skill_scroll`]: 0.005 } : {};
   Constants.ENTITY_TYPES[type] = {
     name: king ? base.name + ' King' : base.name,
     sprite: `gen/${king ? 'king-' : ''}${shape}-${color}.svg`,
@@ -145,7 +157,7 @@ function monster(n, [shape, color], king) {
     boss: !!king,
     special: king ? shape : null,
     size: king ? 1.6 : 1,
-    loot: king ? { burst_blade_skill_scroll: n >= 15 ? 0.02 : 0, [`deep_${n}_king`]: 1 } : { nothing: 0.4, [`deep_${n}_shard`]: 0.47, [`deep_${n}`]: 0.05, ...scroll, [potionAt(n)]: 1 },
+    loot: king ? { [`deep_${n}_king`]: 1 } : { nothing: 0.4, [`deep_${n}_shard`]: 0.47, [`deep_${n}`]: 0.05, ...scrollsOn(n, shape), [potionAt(n)]: 1 },
   };
   return type;
 }

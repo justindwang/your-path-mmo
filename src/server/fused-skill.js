@@ -15,6 +15,8 @@ class FusedSkill {
     }
 
     add(skill){
+        // one of each: the same skill twice would cast twice for one cost
+        this.list = this.list.filter((s) => s.type !== skill.type);
         this.list.push(skill);
         if(this.list.length > this.player.skillSlots)
             this.list.shift();
@@ -24,9 +26,9 @@ class FusedSkill {
         else
             this.name = sortedFusedSkill[0].name;
         
-        this.mpCost = this.averageMp();
+        this.mpCost = this.totalMp();
         this.rank = this.averageRank();
-        this.maxCd = this.averageCd();
+        this.maxCd = this.longestCd();
         this.color = mapRankToColor(this.rank);
     }
     // without that one: as if the others had been picked
@@ -43,7 +45,7 @@ class FusedSkill {
         const rankSum = this.list.reduce((sum, skill) => sum + rankMapping[skill.rank], 0);
         return reverseRankMapping[Math.round(rankSum / this.list.length)];
     }
-    averageMp() {
+    totalMp() {
         if (this.list.length === 0) {
           return 0;
         }
@@ -51,17 +53,16 @@ class FusedSkill {
         if(actives.length == 0)
             return 0;
         const manaSum = actives.reduce((sum, skill) => sum + skill.mpCost, 0);
-        return Math.round(manaSum / actives.length);
+        return manaSum;
     }
-    averageCd() {
+    longestCd() {
         if (this.list.length === 0) {
           return 0;
         }
         var actives = this.getActiveSkills();
         if(actives.length == 0)
             return 0;
-        const cdSum = actives.reduce((sum, skill) => sum + skill.maxCd, 0);
-        return Math.round(cdSum / actives.length);
+        return Math.max(...actives.map((skill) => skill.maxCd));
     }
     cast(coords) {
         for(var i = 0; i < this.list.length; i++){
@@ -69,10 +70,10 @@ class FusedSkill {
                 this.list[i].cast(this.player, coords);
         }
     }
-    performOnHits(target){
+    performOnHits(target, bySkill){
         for(var i = 0; i < this.list.length; i++){
             if(this.list[i].onHit)
-                this.list[i].onHit(this.player, target);
+                this.list[i].onHit(this.player, target, bySkill);
         }
     }
     serializeForMenuUpdate(){

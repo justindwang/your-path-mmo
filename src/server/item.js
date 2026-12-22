@@ -158,8 +158,8 @@ var Defaults = {
     },
 };
 
-// scrolls for skills that aren't any job's, in their skill's rank. What each rank costs is what Justin had planned for them
-const SCROLL_COST = { F: 50, E: 200, D: 600, C: 1200, B: 2400, A: 6000, S: 12000 };
+// scrolls for skills that aren't any job's, in their skill's rank. They sell for half of this
+const SCROLL_COST = { F: 50, E: 200, D: 600, C: 2000, S: 20000 };
 const SCROLLS = ['haste', 'quick_heal', 'tunnel', 'rock_armor', 'salt_spray', 'feral_claw', 'triple_shot', 'golden_touch', 'intuition', 'vampiric', 'burst_blade'];
 const scrolls = (types) => Object.fromEntries(types.map((type) => {
     const { name, rank } = Constants.SKILL_TYPES[type];

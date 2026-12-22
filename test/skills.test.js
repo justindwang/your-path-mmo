@@ -1,6 +1,7 @@
 const Game = require('../src/server/game');
 const Player = require('../src/server/player');
 const Skill = require('../src/server/skill');
+const Job = require('../src/server/job');
 const Entity = require('../src/server/entity');
 const { Item, ITEM_TYPES } = require('../src/server/item');
 const { floorData } = require('../src/server/depths');
@@ -43,7 +44,7 @@ test('every skill, job, outfit and monster made by hand has a picture', () => {
 test('every skill can be earned, from a job or a scroll something drops', () => {
   const drops = new Set();
   const lives = Object.values(FLOOR_DATA).flatMap(f => Object.keys(f.entitySpawner));
-  for (let n = 5; n <= 40; n++) { const f = floorData(n); lives.push(...Object.keys(f.entitySpawner)); if (f.boss) lives.push(f.boss); }
+  for (let n = 5; n <= 45; n++) { const f = floorData(n); lives.push(...Object.keys(f.entitySpawner)); if (f.boss) lives.push(f.boss); }
   lives.forEach(t => Object.entries(ENTITY_TYPES[t].loot).forEach(([i, r]) => r > 0 && ITEM_TYPES[i] && drops.add(ITEM_TYPES[i].skillType)));
   const jobs = Object.values(JOB_TYPES).map(j => j.skill);
   Object.keys(SKILL_TYPES).forEach(s => expect([s, jobs.includes(s) || drops.has(s)]).toEqual([s, true]));
@@ -57,20 +58,20 @@ test('a skill hits harder with more of its stat, and says what it does', () => {
   ready('slash');
   const e = dummy(13, 12);
   p.queueSkill({ x: 13, y: 12 });
-  expect(hurt(e)).toBe(15 + 3);
+  expect(hurt(e)).toBe(15);
   p.strength = 102;
   p.fusedSkill.currCd = 0;
   p.queueSkill({ x: 13, y: 12 });
-  expect(hurt(e)).toBe(18 + 15 + 153);
+  expect(hurt(e)).toBe(15 + 204);
   Object.keys(SKILL_TYPES).forEach(s => expect(new Skill(game, s).description).not.toMatch(/\{|undefined|NaN/));
 });
 
 test('Salt Spray splashes', () => {
   ready('salt_spray');
-  p.intelligence = 10;
+  p.strength = 30;
   const [a, b, far] = [dummy(14, 12), dummy(14, 13), dummy(17, 12)];
   p.queueSkill({ x: 14, y: 12 });
-  expect([a, b, far].map(hurt)).toEqual([15, 15, 0]);
+  expect([a, b, far].map(hurt)).toEqual([20, 20, 0]);
 });
 
 test('Haste is quicker for 5 seconds, and leaves agility alone', () => {
@@ -89,10 +90,10 @@ test('Haste is quicker for 5 seconds, and leaves agility alone', () => {
 
 test('Feral Claw swipes 3 times, and Triple Shot hits the 3 nearest', () => {
   ready('feral_claw');
-  p.strength = p.agility = 10;
+  p.strength = 100;
   const e = dummy(13, 12);
   p.queueSkill({ x: 13, y: 12 });
-  expect(hurt(e)).toBe(3 * 32);
+  expect(hurt(e)).toBe(3 * 160);
   ready('triple_shot');
   const [a, b, c, d] = [dummy(13, 12), dummy(11, 12), dummy(12, 13), dummy(14, 14)];
   p.queueSkill({ x: 0, y: 0 });
@@ -110,21 +111,89 @@ test('Sky Spear hits a line until a wall, and Blessing heals who is near', () =>
   p.queueSkill({ x: 15, y: 12 });
   expect(hurt(c)).toBe(was);
   ready('blessing');
-  const [friend, away, dead] = [[14, 13], [18, 12], [13, 13]].map(([x, y]) => { const q = new Player(game, null, 'Q', 'mage', x, y, null); q.hpMax = 100; q.hp = 10; game.floors[1].entityManager.add(1, x, y, q); return q; });
+  const [friend, away, dead] = [[14, 13], [15, 12], [13, 13]].map(([x, y]) => { const q = new Player(game, null, 'Q', 'mage', x, y, null); q.hpMax = 100; q.hp = 10; game.floors[1].entityManager.add(1, x, y, q); return q; });
   dead.dead = true;
-  p.hpMax = 100; p.hp = 1; p.intelligence = 5;
+  p.hpMax = 100; p.hp = 1; 
   p.queueSkill({ x: 13, y: 12 });
-  expect([p.hp, friend.hp, away.hp, dead.hp]).toEqual([31, 40, 10, 10]);
+  expect([p.hp, friend.hp, away.hp, dead.hp]).toEqual([15, 24, 10, 10]);
 });
 
-test('the passives pay out on hits', () => {
+test('the passives pay out on normal attacks, and not on skills', () => {
   ready('golden_touch', 'intuition');
-  p.mp = 0;
+  p.mp = 0; p.mpMax = 100;
   const e = dummy(13, 12);
-  for (let i = 0; i < 400; i++) p.attack(e);
-  expect(p.gold).toBeGreaterThan(50);
-  expect(p.gold).toBeLessThan(150);
-  expect(p.mp).toBeGreaterThan(120);
+  const roll = jest.spyOn(Math, 'random').mockReturnValue(0.01);
+  p.skillAttack(e, 1);
+  expect([p.gold, p.mp]).toEqual([0, 0]);
+  p.attack(e);
+  roll.mockRestore();
+  expect([p.gold, p.mp]).toEqual([6, 5]);
+});
+
+test('Vampiric heals 2%, and Quick Heal and Photosynthesis go by health', () => {
+  ready('vampiric');
+  p.hpMax = 1000; p.hp = 1;
+  const e = dummy(13, 12);
+  const roll = jest.spyOn(Math, 'random').mockReturnValue(0.05);
+  p.attack(e);
+  roll.mockRestore();
+  expect(p.hp).toBe(21);
+  ready('quick_heal'); p.hpMax = 1000; p.hp = 1; p.queueSkill({ x: 13, y: 12 });
+  expect(p.hp).toBe(166);
+  ready('quick_heal'); p.hpMax = 30; p.hp = 1; p.queueSkill({ x: 13, y: 12 });
+  expect(p.hp).toBe(11);
+  ready('photosynthesis'); p.hpMax = 1000; p.hp = 1; p.queueSkill({ x: 13, y: 12 });
+  expect(p.hp).toBeLessThanOrEqual(271);
+});
+
+test('Temper Tantrum rolls from nothing to double, and Qi Shot adds luck', () => {
+  ready('temper_tantrum');
+  p.strength = 100;
+  const e = dummy(13, 12);
+  let last = 0;
+  const rolls = Array.from({ length: 200 }, () => { p.mp = 500; p.fusedSkill.currCd = 0; p.queueSkill({ x: 13, y: 12 }); const did = hurt(e) - last; last = hurt(e); return did; });
+  expect(Math.max(...rolls)).toBeLessThanOrEqual(980);
+  expect(Math.max(...rolls)).toBeGreaterThan(700);
+  expect(Math.min(...rolls)).toBeLessThan(250);
+  ready('qi_shot');
+  p.strength = 100; p.luck = 10;
+  const f = dummy(14, 12);
+  p.queueSkill({ x: 14, y: 12 });
+  expect(hurt(f)).toBe(1630);
+});
+
+test('a mage hits with Intelligence, or with Strength if there is more of it', () => {
+  ready('fireball');
+  p.job = new Job('mage');
+  Object.assign(p, { strength: 3, intelligence: 90 });
+  const e = dummy(14, 12);
+  p.queueSkill({ x: 14, y: 12 });
+  expect(hurt(e)).toBe(120);
+  p.strength = 300; p.fusedSkill.currCd = 0;
+  p.queueSkill({ x: 14, y: 12 });
+  expect(hurt(e)).toBe(120 + 400);
+});
+
+test('Cash Flow only pays for a monster beaten in time, once', () => {
+  ready('cash_flow');
+  const cast = () => { p.mp = 500; p.fusedSkill.currCd = 0; p.queueSkill({ x: 13, y: 12 }); };
+  cast();
+  expect(p.gold).toBe(0);
+  p.attack(dummy(13, 12, 1));
+  expect(p.gold).toBe(12);
+  p.attack(dummy(13, 12, 1));
+  expect(p.gold).toBe(12);
+  cast();
+  for (let i = 0; i < 200; i++) p.update();
+  p.attack(dummy(13, 12, 1));
+  expect(p.gold).toBe(12);
+});
+
+test('fusing takes the longest cooldown and both costs, and one of each', () => {
+  ready('final_cut', 'bouncy');
+  expect([p.fusedSkill.maxCd, p.fusedSkill.mpCost]).toEqual([300, 55]);
+  ready('slash', 'slash');
+  expect([p.fusedSkill.list.length, p.fusedSkill.mpCost]).toEqual([1, 2]);
 });
 
 test('the new jobs and scrolls survive a save', () => {

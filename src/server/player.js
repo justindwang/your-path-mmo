@@ -6,6 +6,7 @@ const Job = require('./job');
 const Skill = require('./skill');
 const FusedSkill = require('./fused-skill');
 const { Stat, STAT_TYPES } = require('./stat');
+const { killGold } = require('../shared/power');
 
 class Player{
   constructor(game, socketId, name, job, x, y, discordId) {
@@ -73,6 +74,7 @@ class Player{
     // battle mechanics
     this.dodges = 0;
     this.hurryCd = 0; // ticks of Haste left
+    this.cashIn = 0; // and of Cash Flow
     this.damageReduction = 0;
 
     if(name == 'tests'){
@@ -151,6 +153,13 @@ class Player{
   earnGold(amount){
     this.gold += amount;
     this.countStat('gold_earned', amount);
+  }
+  // Cash Flow pays on the next monster they beat, if it's soon enough
+  cashFlow(){
+    if(!(this.cashIn > 0))
+      return;
+    this.cashIn = 0;
+    this.earnGold(2 * killGold(this.floor));
   }
   gainExp(expGain){
     this.exp += expGain;
@@ -242,6 +251,8 @@ class Player{
       this.currActionCd--;
     if(this.hurryCd > 0 && --this.hurryCd == 0)
       this.maxMoveCd = this.maxActionCd = this.quickness();
+    if(this.cashIn > 0)
+      this.cashIn--;
     // skillcd
     if(this.fusedSkill.currCd > 0)
       this.fusedSkill.currCd--;
@@ -316,7 +327,7 @@ class Player{
     target.takeDamage(finalDamage);
     var class_ = target.getClass();
     if(class_ == 'entity')
-      this.fusedSkill.performOnHits(target);
+      this.fusedSkill.performOnHits(target, false);
     if(target.dead){
       if(class_ == 'entity'){
         var loot = getRandomFromRate(target.loot);
@@ -326,6 +337,7 @@ class Player{
         }
         this.game.floors[this.floor].entityManager.remove(target);
         this.gainExp(target.exp);
+        this.cashFlow();
         if(target.boss)
           this.game.floors[this.floor].bossBeaten();
         else
@@ -385,7 +397,7 @@ class Player{
     target.takeDamage(finalDamage);
     var class_ = target.getClass();
     if(class_ == 'entity')
-      this.fusedSkill.performOnHits(target);
+      this.fusedSkill.performOnHits(target, true);
     if(target.dead){
       if(class_ == 'entity'){
         var loot = getRandomFromRate(target.loot);
@@ -395,6 +407,7 @@ class Player{
         }
         this.game.floors[this.floor].entityManager.remove(target);
         this.gainExp(target.exp);
+        this.cashFlow();
         if(target.boss)
           this.game.floors[this.floor].bossBeaten();
         else

@@ -3,6 +3,8 @@ const Constants = require('../shared/constants');
 const Player = require('./player');
 const { Item, ITEM_TYPES } = require('./item');
 const Skill = require('./skill');
+const Job = require('./job');
+const Outfit = require('./outfit');
 const Floor = require('./floor');
 const { isFloor, LAST_MADE } = require('./depths');
 // const LightingROT = require('./lighting-rot');
@@ -698,6 +700,13 @@ class Game {
     player.inventory.push([new Item(this, 'hp_potion'), 50]);
     Object.entries({ hpMax: 400, mpMax: 100, strength: 40, vitality: 40, agility: 50, gold: 5000 }).forEach(([key, least]) => {
       player[key] = Math.max(player[key], least);
+    });
+    // every scroll, and the jobs that would take a lucky ticket
+    Object.keys(ITEM_TYPES).filter(type => type.endsWith('_skill_scroll')).forEach(type => player.inventory.push([new Item(this, type), 1]));
+    ['healer', 'valkyrie'].map(type => new Job(type)).forEach(job => {
+      player.jobs.push(job);
+      player.outfits.push(new Outfit(job.outfit));
+      player.skills.push(new Skill(this, job.skill));
     });
     player.hp = player.hpMax;
     player.mp = player.mpMax;
