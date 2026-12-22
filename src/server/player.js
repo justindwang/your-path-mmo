@@ -130,6 +130,11 @@ class Player{
       return this.open(target);
     }
   }
+  // what a hit of this strength does to them. A weapon that only reaches the next tile makes them harder to hurt, since whoever
+  // holds one has to stand where the monsters are
+  hurtBy(strength){
+    return Math.floor(strength * (1 - this.damageReduction) * (this.weapon.range <= 1 ? 1 - Constants.MELEE_GUARD : 1));
+  }
   takeDamage(amount) {
     this.hp -= amount;
     if(this.hp <= 0) {

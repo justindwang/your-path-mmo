@@ -58,7 +58,7 @@ const near = (boss, floor) => floor.entityManager.objects
   .map(({ o }) => o);
 
 function strike(boss, floor, player) {
-  const hurt = Math.floor(boss.strength * POWER * (1 - player.damageReduction));
+  const hurt = player.hurtBy(boss.strength * POWER);
   const note = { cd: Constants.DEFAULT_CD / 2, val: hurt, offsetX: 0, offsetY: 0, color: randomColor('red') };
   if (player.dodges > 0) {
     player.dodges -= 1;

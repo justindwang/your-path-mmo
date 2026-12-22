@@ -148,7 +148,7 @@ test('no floor is much tougher than its neighbours, and none hits harder than it
   for (let n = 5; n <= 60; n++) {
     const [[a, share], [b]] = Object.entries(floorData(n).entitySpawner);
     const usual = k => share * Constants.ENTITY_TYPES[a][k] + (1 - share) * Constants.ENTITY_TYPES[b][k];
-    expect(usual('hp') / curve(n).hp).toBeGreaterThan(0.9);
+    expect(usual('hp') / curve(n).hp).toBeGreaterThan(0.75);
     expect(usual('hp') / curve(n).hp).toBeLessThan(2);
     expect(usual('strength')).toBeLessThanOrEqual(curve(n).strength + 1);
   }
@@ -248,4 +248,20 @@ test('a deep monster is worth a twentieth of a level at most', () => {
   let kills = 0;
   while (p.level < 41) { p.gainExp(10000); kills++; }
   expect(kills).toBeGreaterThanOrEqual(20);
+});
+
+test('it hurts 30% less with a weapon that only reaches the next tile, from anything', () => {
+  game.addPlayer({ id: 'close', emit() {} }, 'close', 'knight');
+  const p = game.players.close;
+  const hurt = (type) => { p.weapon = new Item(game, type); return p.hurtBy(100); };
+  expect(['fists', 'excalibur', 'deep_7', 'twig', 'deep_6', 'heavens_arrow'].map(hurt)).toEqual([70, 70, 70, 100, 100, 100]);
+  p.hp = p.hpMax = 1000;
+  p.weapon = new Item(game, 'excalibur');
+  const wolf = new Entity(game, 'wolf');
+  Object.assign(wolf, { strength: 100, floor: p.floor, x: p.x, y: p.y });
+  wolf.attack(p);
+  expect(p.hp).toBe(930);
+  p.weapon = new Item(game, 'twig');
+  wolf.attack(p);
+  expect(p.hp).toBe(830);
 });

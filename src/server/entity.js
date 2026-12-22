@@ -148,7 +148,7 @@ class Entity {
     if(target.dead)
       return false;
     // mob damage formula
-    var finalDamage = Math.floor(this.strength * (1 - target.damageReduction));
+    var finalDamage = target.hurtBy(this.strength);
     var smash = {
       cd: Constants.DEFAULT_CD/2,
       source: this,
