@@ -34,12 +34,11 @@ const hud = make('div', { id: 'h-hud' }, `
   <div id="h-walk"><div id="h-stick"><i></i></div></div>
   <div id="h-buttons">${button('attack', 'Attack')}${button('skill', 'Skill')}${button('healing', 'HP potion')}${button('mp_recovery', 'MP potion')}</div>`);
 const sheet = make('div', { id: 'h-sheet' });
-const lost = make('div', { id: 'h-lost' }, '<div class="border-ui"><p>The connection dropped</p><button id="h-back" class="border-ui">Come back</button></div>');
 const next = make('button', { id: 'h-next', className: 'border-ui', textContent: 'Next' });
 const keys = make('div', { id: 'h-keys' }, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k => `<button id="h-key-${k}" data-key="${k}">${k}</button>`).join('')
   + '<button id="h-key-space" data-key=" ">Space</button><button id="h-key-delete" data-key="">Delete</button><button id="h-key-done" data-key="done">Done</button>');
 byId('game').append(hud, sheet); // in with the menus, so they can lie over one another
-body.append(lost);
+
 byId('start-menu').append(next, keys);
 
 // ---- the menu's tabs: the six that were always there, one for yourself, and the way out ----
@@ -75,7 +74,6 @@ TABS.forEach(name => byId(`pr-${name}`).addEventListener('click', () => body.cla
 document.addEventListener('hand-no-skill', () => byId('pr-skills').click());
 close.addEventListener('click', (event) => { event.stopPropagation(); shut(); });
 byId('h-menu').addEventListener('click', () => open('you'));
-byId('h-back').addEventListener('click', () => window.location.reload());
 
 // ---- your own tab also holds what sits around the map on a computer ----
 const stats = document.querySelector('.stats-container');
@@ -139,21 +137,22 @@ keys.addEventListener('click', (event) => {
 const playing = () => !starting() && !!getCurrentState().player;
 const dead = () => { const { player } = getCurrentState(); return !!(player && player.dead); };
 const WINDOWS = { you: '.stats-container', inventory: '#inventory-window', shop: '#shop-window', skills: '#skills-window', jobs: '#jobs-window', outfits: '#outfits-window', stats: '#stats-window' };
-const PARTS = ['.menu-item', '.menu-head h3[id]', '.menu-foot span', '.player-stat-item', '.td_right[id^="stat-"]', 'span.border-ui', '.smith-button'];
+const PARTS = ['.menu-item', '.menu-head h3[id]', '.menu-foot span', '.player-stat-item', '.td_right[id^="stat-"]', 'span.border-ui', '.menu-button'];
 
+const gone = () => !byId('back-note').hidden; // the connection dropped (index.js)
 function highlightable() {
-  if (body.classList.contains('h-lost')) return nav.choices('#h-back');
+  if (gone()) return nav.choices('#back-note:not(:disabled)');
   if (starting()) {
     if (naming()) return nav.choices('#h-keys button');
     return nav.choices('#class-select .class-icon, #start-button, #login-button').filter(e => !(e.id === 'start-button' && nav.choices('.class-icon').length));
   }
   if (tab) {
-    const sure = nav.choices(`${WINDOWS[tab]} .menu-item-confirm p`);
+    const sure = nav.choices(`${WINDOWS[tab]} .menu-item-confirm button`);
     return sure.length ? sure : nav.choices(PARTS.map(part => `${WINDOWS[tab]} ${part}`).join(','));
   }
   return dead() ? nav.choices('#respawn-button') : [];
 }
-const wantsHighlight = () => starting() || !!tab || dead() || body.classList.contains('h-lost');
+const wantsHighlight = () => starting() || !!tab || dead() || gone();
 
 startPads({
   used: (id) => { become('pad'); if (padId !== id) namePad(padId = id); },
@@ -187,8 +186,6 @@ noZoom(hud);
 secondFingerTaps();
 hud.addEventListener('contextmenu', event => event.preventDefault());
 
-// A phone that's been locked comes back to a game that has let it go. The page starts over, and knows who you are
-document.addEventListener('yourpath-lost', () => { if (playing()) { letGoOfEverything(); shut(); body.classList.add('h-lost'); } });
 
 // ---- every frame: only what's changed is written ----
 const shown = {};

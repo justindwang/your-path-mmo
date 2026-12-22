@@ -1,6 +1,6 @@
 /* Playing by touch or with a controller (hand.js). Everything here is under body.hand, so a computer's page is untouched.
    --s: how much bigger things are on a tablet or a TV. --map: the side of the map. --side: the room left and right of it */
-#h-hud, #h-sheet, #h-lost, #h-next, #h-keys, #pr-you, #h-close, #h-leave { display: none; }
+#h-hud, #h-sheet, #h-next, #h-keys, #pr-you, #h-close, #h-leave { display: none; }
 
 body.hand {
   --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px);
@@ -11,7 +11,8 @@ body.hand {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 @supports (height: 100dvh) { body.hand { --high: 100dvh; } }
-body.hand button { font-family: inherit; text-transform: inherit; color: #e5e5e5; cursor: pointer; }
+body.hand :is(#h-menu, #h-next, #h-buttons button, #h-keys button) { font-family: inherit; text-transform: inherit; color: #e5e5e5; cursor: pointer; }
+body.hand #back-note { top: calc(var(--t) + 12px); font-size: calc(19px * var(--s)); }
 body.hand kbd { display: none; padding: 0; background: none; box-shadow: none; font-family: inherit; }
 body.hand input { -webkit-user-select: text; user-select: text; }
 
@@ -129,13 +130,10 @@ body.hand .menu-item-info { position: relative; }
 body.hand .menu-item-info h4 { top: 50%; transform: translateY(-50%); font-size: calc(18px * var(--s)); line-height: 1.1; }
 body.hand .menu-item-amount { align-items: center; }
 body.hand .menu-item-amount p, body.hand .menu-item-amount h4, body.hand .menu-item-amount img { margin: 0; font-size: calc(18px * var(--s)); }
-/* "are you sure" covers its row, with room for a thumb on each answer */
-body.hand .menu-item-confirm, body.hand .menu-item-confirm.sell-some { left: 0; right: 0; top: 0; width: auto; height: 100%; border-width: 2px; box-shadow: none; }
-body.hand .menu-item-confirm h4 { margin: 0; height: 100%; display: flex; align-items: stretch; justify-content: flex-end; font-size: calc(18px * var(--s)); }
-body.hand .menu-item-confirm h4 span { flex: 1; align-self: center; }
-body.hand .menu-item-confirm br { display: none; }
-body.hand .menu-item-confirm h4 p, body.hand .menu-item-confirm.sell-some p { margin: 0; min-width: calc(58px * var(--s)); padding: 0 calc(8px * var(--s)); display: flex; align-items: center; justify-content: center; border-left: 1px solid #ffffff33; }
-body.hand .menu-item-confirm.sell-some p { flex: 1; } body.hand .menu-item-confirm.sell-some [id*="-no-"] { order: 3; flex: none; }
+body.hand .menu-item-confirm { height: 100%; }
+body.hand .menu-item-confirm.wide { left: calc(58px * var(--s)); }
+body.hand .menu-button { min-width: calc(62px * var(--s)); height: calc(46px * var(--s)); font-size: calc(18px * var(--s)); line-height: 1; }
+body.hand .menu-button small { font-size: calc(14px * var(--s)); line-height: 1; }
 body.hand .menu-foot { flex: none; height: auto; padding: 0; display: flex; align-items: center; justify-content: flex-end; }
 body.hand .menu-foot p { margin: 0; font-size: calc(17px * var(--s)); } body.hand .menu-foot p:nth-of-type(1) { margin-right: auto; font-size: calc(17px * var(--s)); }
 body.hand .menu-foot span { padding: calc(10px * var(--s)) calc(8px * var(--s)) calc(4px * var(--s)); font-size: calc(17px * var(--s)); }
@@ -145,11 +143,11 @@ body.hand .menu-console h4 { margin: 4px 0; font-size: calc(18px * var(--s)); }
 /* the blacksmith's page for one weapon reads down, not across */
 body.hand #page-right .menu-body:has(.smith-top) { display: block; }
 body.hand .menu-body:has(.smith-top) > * { max-width: calc(520px * var(--s)); }
-body.hand .smith-top h4, body.hand .smith-offer h4, body.hand .smith-offer p, body.hand .smith-note, body.hand .smith-price, body.hand .smith-button { font-size: calc(18px * var(--s)); }
-body.hand .smith-button { min-width: calc(84px * var(--s)); height: calc(44px * var(--s)); }
+body.hand :is(.smith-top h4, .smith-offer h4, .smith-offer p, .smith-note, .smith-price) { font-size: calc(18px * var(--s)); }
 
 /* ---- you ---- */
-body.hand.h-open[data-tab="you"] .stats-container { display: grid; float: none; padding: 0; gap: calc(8px * var(--s)); grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(290px * var(--s))), 1fr)); align-content: start; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+body.hand.h-open[data-tab="you"] .stats-container { display: flex; flex-wrap: wrap; align-items: flex-start; float: none; padding: 0; gap: calc(8px * var(--s)); align-content: start; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+body.hand .stats-container > * { flex: 1 1 calc(290px * var(--s)); min-width: 0; }
 body.hand #controls-window, body.hand #status-window > h3 { display: none; }
 body.hand #status-window, body.hand #skill-window { width: auto; height: auto; min-height: 0; margin: 0; padding: calc(10px * var(--s)) calc(14px * var(--s)); }
 body.hand #status-window { display: block; }
@@ -160,7 +158,7 @@ body.hand .character-info-section :is(.td, .td_right) { display: block; padding:
 body.hand .character-info-section :is(.td_space, .td_tab_2, #status-space-flex) { display: none; }
 body.hand .character-info-section progress { width: calc(130px * var(--s)); height: calc(10px * var(--s)); }
 /* the stats, each with an arrow big enough for a thumb */
-body.hand .character-info-section:nth-of-type(3) .tr { display: grid; grid-template-columns: 1fr calc(40px * var(--s)) 1fr calc(40px * var(--s)); min-height: calc(42px * var(--s)); }
+body.hand .character-info-section:nth-of-type(3) .tr { display: grid; grid-template-columns: 1fr calc(40px * var(--s)) 1fr calc(40px * var(--s)); min-height: calc(42px * var(--s)); column-gap: calc(8px * var(--s)); }
 body.hand .character-info-section .td_right { padding: calc(10px * var(--s)) 0; text-align: left; }
 body.hand .character-info-section .td_tab_15 { display: contents; }
 body.hand #status-window .player-stat-item[id] { position: static; margin: 0; justify-self: center; width: calc(38px * var(--s)); height: calc(38px * var(--s)); padding: calc(10px * var(--s)); object-fit: contain; border: 2px solid #e5e5e5; border-radius: calc(10px * var(--s)); background: #6a4630; }
@@ -206,7 +204,3 @@ body.hand #h-keys :is(#h-key-space, #h-key-delete) { grid-column: span 2; font-s
 /* ---- what the controller is on ---- */
 body.hand.pad .h-on { outline: calc(3px * var(--s)) solid #ffd76a; outline-offset: 2px; border-radius: 10px; }
 
-/* ---- the game let go of you ---- */
-body.hand.h-lost #h-lost { display: flex; position: fixed; inset: 0; z-index: 40; align-items: center; justify-content: center; background: rgba(0, 0, 0, .6); }
-body.hand #h-lost > div { padding: calc(18px * var(--s)) calc(26px * var(--s)); background: #2f1e14; text-align: center; font-size: calc(22px * var(--s)); }
-body.hand #h-lost button { padding: calc(10px * var(--s)) calc(20px * var(--s)); background: #4a2f1f; border-width: 2px; }

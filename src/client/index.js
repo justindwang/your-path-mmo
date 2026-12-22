@@ -223,7 +223,6 @@ function characterSetup(){
 }
 
 export function stopGame() {
-  document.dispatchEvent(new Event('yourpath-lost'));
   stopCapturingInput();
   stopRendering();
 }
