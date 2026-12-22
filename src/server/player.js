@@ -239,19 +239,6 @@ class Player{
   hitStrength(){
     return this.strength + this.fromWeapon('strength') * this.own('strength') / 200;
   }
-  // What 'sell all' sells: materials, and weapons no stronger than the one in hand. Not the dear ones from the shop, potions,
-  // scrolls or anything else. The weapon in hand isn't in the bag
-  isSpare(item){
-    if(item.group == 'material')
-      return true;
-    const strength = w => [1, 2, 3].reduce((sum, i) => sum + (w['stat' + i] == 'Str' ? w['stat' + i + 'Modifier'] : 0), 0);
-    const bought = item.cost >= 1000 && this.game.shop.some(s => s.type == item.type);
-    return item.group == 'weapon' && !bought && strength(item) <= strength(this.weapon);
-  }
-  spareLoot(){
-    return this.inventory.filter(([item]) => this.isSpare(item))
-      .reduce((all, [item, amount]) => ({ count: all.count + amount, gold: all.gold + item.sellPrice() * amount }), { count: 0, gold: 0 });
-  }
   hpGainFromVit(){
     // their own Vitality: what a weapon gives would stay after it's taken off
     return Math.floor(1234 * Math.tanh(0.001 * this.own('vitality')));
@@ -736,7 +723,6 @@ class Player{
       inventory: this.inventory.map(function(arr){
         return arr[0].serializeForMenuUpdate(arr[1]);
       }),
-      spareLoot: this.spareLoot(),
       skills: serializeArray(this.skills),
       outfits: serializeArray(this.outfits),
       jobs: serializeArray(this.jobs),

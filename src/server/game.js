@@ -448,25 +448,23 @@ class Game {
     }
   }
 
-  playerSellItem(player, index, socket){
-    var item = player.inventory[index][0];
+  // one of an item, or every one of it when 'all' is its name. The name is there so a bag that's changed since the click
+  // doesn't sell a whole stack of something else
+  playerSellItem(player, index, socket, all){
+    var [item, amount] = player.inventory[index];
+    if(all && item.name !== all)
+      return;
     if(item.group == 'special'){
       socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Special items can\'t be sold -'});
         return;
     }
-    player.earnGold(item.sellPrice());
-    socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold 1x ' + item.name + ' for ' + item.sellPrice() + ' gold -'});
-    this.removeItemFromInventory(item, player);            
-  }
-
-  // everything 'sell all' sells, in one go
-  playerSellAll(player, socket){
-    const { count, gold } = player.spareLoot();
-    if(!count)
-      return;
-    player.inventory = player.inventory.filter(([item]) => !player.isSpare(item));
-    player.earnGold(gold);
-    socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold ' + count + (count == 1 ? ' item' : ' items') + ' for ' + gold + ' gold -'});
+    var count = all ? amount : 1;
+    player.earnGold(item.sellPrice() * count);
+    socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold ' + count + 'x ' + item.name + ' for ' + item.sellPrice() * count + ' gold -'});
+    if(all)
+      player.inventory.splice(index, 1);
+    else
+      this.removeItemFromInventory(item, player);
   }
 
   playerChangeJob(player, index, socket){
@@ -928,8 +926,7 @@ class Game {
         case 'sort-skills-name': player.skills = sortArrayOfObjects(player.skills, 'name'); return;
         case 'use-inventory': this.playerUseItem(player, input.index, socket); return;
         case 'use-shop': this.playerBuyItem(player, input.index, socket); return;
-        case 'use-sell': this.playerSellItem(player, input.index, socket); return;
-        case 'sell-all': this.playerSellAll(player, socket); return;
+        case 'use-sell': this.playerSellItem(player, input.index, socket, input.all); return;
         case 'fuse-skills': this.playerFuseSkill(player, input.index, socket); return;
         case 'use-job': this.playerChangeJob(player, input.index, socket); return;
         case 'use-outfit': this.playerChangeOutfit(player, input.index, socket); return;

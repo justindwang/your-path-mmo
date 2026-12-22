@@ -158,21 +158,23 @@ test('what a deep monster drops adds up, and only fast ones deep down drop less'
   expect(shard(40, 'Gloom Bat')).toBeCloseTo(0.188, 6);
 });
 
-test('sell all takes the loot and leaves what somebody would miss', () => {
+test('sell all sells every one of that item and nothing else', () => {
   const said = [];
   const socket = { id: 'seller', emit: (type, m) => said.push(m.message) };
   game.addPlayer(socket, 'seller', 'knight');
   const p = game.players.seller;
-  p.weapon = new Item(game, 'deep_11');
   p.gold = 0;
-  const bag = [['deep_10_shard', 3], ['deep_7', 2], ['deep_12', 1], ['desolation', 1], ['hp_potion', 4], ['burst_blade_skill_scroll', 1], ['ascension_crystal', 1]];
-  p.inventory = bag.map(([type, n]) => [new Item(game, type), n]);
-  const gold = 3 * new Item(game, 'deep_10_shard').sellPrice() + 2 * new Item(game, 'deep_7').sellPrice();
-  expect(p.spareLoot()).toEqual({ count: 5, gold });
-  game.handleMenuInput(socket, { type: 'sell-all' });
-  expect(p.gold).toBe(gold);
-  expect(p.inventory.map(([item, n]) => [item.type, n])).toEqual(bag.slice(2));
-  expect(said.pop()).toBe(`- Sold 5 items for ${gold} gold -`);
-  game.handleMenuInput(socket, { type: 'sell-all' });
-  expect(p.gold).toBe(gold);
+  const shard = new Item(game, 'deep_10_shard');
+  p.inventory = [[shard, 5], [new Item(game, 'hp_potion'), 4], [new Item(game, 'ascension_crystal'), 2]];
+  const sell = m => game.handleMenuInput(socket, { type: 'use-sell', ...m });
+  const bag = () => p.inventory.map(([item, n]) => [item.type, n]);
+  sell({ index: 0 });
+  expect(p.gold).toBe(shard.sellPrice());
+  sell({ index: 0, all: shard.name });
+  expect(p.gold).toBe(shard.sellPrice() * 5);
+  expect(said.pop()).toBe(`- Sold 4x ${shard.name} for ${shard.sellPrice() * 4} gold -`);
+  sell({ index: 0, all: shard.name }); // a second click, with potions there now
+  sell({ index: 1, all: p.inventory[1][0].name }); // can't be sold
+  expect(bag()).toEqual([['hp_potion', 4], ['ascension_crystal', 2]]);
+  expect(p.gold).toBe(shard.sellPrice() * 5);
 });

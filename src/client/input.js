@@ -270,19 +270,26 @@ function renderSell(skipCache){
   var color = '';
   var html = '';
             
-  // everything spare at once, what it comes to, and a second click to be sure
-  var spare = player.spareLoot;
-  if(spare && spare.count)
-    html += '<div class="menu-item" id="sell-item-all"><div class="menu-item-icon"><img src="assets/icons/gold.png"/></div><div class="menu-item-info"><h4>Sell all loot (' + spare.count + ')<br> <span>Materials and old weapons</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(spare.gold) + '</p></div><div class="menu-item-confirm" id="sell-item-confirm-all"><h4> <span> Sell for ' + truncateToFiveCharacters(spare.gold) + '?</span><br><p id="sell-item-confirm-yes-all"> ✔</p> <p id="sell-item-confirm-no-all">✘</p></h4></div></div>';
   for(var i = 0; i<inventory.length; i++){
     icon = '<img src="assets/' +  inventory[i].sprite + '"/>';
     color = rankToColorHtml(inventory[i].rank);
-    html += '<div class="menu-item" id="sell-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + inventory[i].name + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div><div class="menu-item-confirm" id="sell-item-confirm-'+ i + '"><h4> <span> Sell item?</span><br><p id="sell-item-confirm-yes-'+ i + '"> ✔</p> <p id="sell-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
+    html += '<div class="menu-item" id="sell-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + inventory[i].name + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div>' + sellConfirm(inventory[i], i) + '</div>';
   }
   shopBody.innerHTML = html;
   addBodyListeners(inventory, 'sell', 'use-sell');
-  if(spare && spare.count)
-    addItemListeners('sell', 'all', {type: 'sell-all'});
+  inventory.forEach((item, i) => {
+    var all = document.getElementById('sell-item-confirm-all-' + i);
+    if(all)
+      all.addEventListener('click', (event) => {event.stopPropagation(); hide(document.getElementById('sell-item-confirm-' + i)); menuInput({type: 'use-sell', index: i, all: item.name});});
+  });
+}
+// one, or all there are of it, with what they come to
+function sellConfirm(item, i){
+  var no = '<p id="sell-item-confirm-no-' + i + '">✘</p>';
+  if(item.amount < 2 || item.group == 'special')
+    return '<div class="menu-item-confirm" id="sell-item-confirm-' + i + '"><h4> <span> Sell item?</span><br><p id="sell-item-confirm-yes-' + i + '"> ✔</p> ' + no + '</h4></div>';
+  return '<div class="menu-item-confirm sell-some" id="sell-item-confirm-' + i + '"><h4><p id="sell-item-confirm-yes-' + i + '">Sell 1</p> ' + no +
+    '<br><p id="sell-item-confirm-all-' + i + '">Sell all ' + item.amount + ' for ' + truncateToFiveCharacters(item.sells * item.amount) + '</p></h4></div>';
 }
 
 function renderSkills(){

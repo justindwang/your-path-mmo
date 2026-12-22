@@ -602,6 +602,8 @@ class Item {
             color: this.color,
             rank: this.rank,
             cost: this.cost,
+            sells: this.sellPrice(),
+            group: this.group,
             range: this.range,
             stats: this.getStats(),
             amount: amount,

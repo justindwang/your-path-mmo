@@ -2973,6 +2973,8 @@ progress::-webkit-progress-bar {
 .menu-item-confirm { visibility: hidden; opacity: 0; position: absolute; left:50%; top:15%; width:120px; height: 55px; background: #2f1e14; border: 3px solid #e5e5e5; border-radius: 10px; box-shadow: 5px 0 5px #070707, 0px 5px 5px #070707, 5px 5px 5px #070707; z-index: 4; text-align: center; transition: visibility 0.2s, opacity 0.2s linear;}
 .menu-item-confirm h4 {margin-top:3px;}
 .menu-item-confirm h4 p {display: inline-block;}
+.menu-item-confirm.sell-some {width: 190px; left: 35%;}
+.menu-item-confirm.sell-some p {margin: 0 8px;}
 
 .menu-foot { width: 100%; height: 15px; padding-top: 3px; box-sizing: border-box; border-top: 1px solid #ffffff33;}
 .menu-foot p {float:right; font-size: 16px;}
