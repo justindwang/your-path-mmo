@@ -88,5 +88,6 @@ export function renderTravelBar() {
   if (now === going) return;
   going = now;
   bar.hidden = !to;
+  if (to) document.dispatchEvent(new Event('hand-travelling'));
   bar.innerHTML = to ? `<h4>Going to floor ${to.floor}</h4><p>Stand still</p><i><b style="animation-duration: ${to.seconds}s"></b></i>` : '';
 }

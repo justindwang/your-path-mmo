@@ -271,6 +271,7 @@ function refresh() {
 }
 
 const bar = document.createElement('div');
+bar.className = 'looks'; // hand.js puts them in the You tab
 bar.style.cssText = 'position: absolute; top: 100%; left: 0; margin-top: 8px; white-space: nowrap;';
 Object.keys(looks).forEach((name) => {
   const button = document.createElement('span');

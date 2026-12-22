@@ -11,6 +11,7 @@ import './drops';
 // easy to unnecessarily bloat your site.
 import './css/bootstrap-reboot.css';
 import './css/main.css';
+import './hand/hand'; // phones and controllers
 
 const startButton = document.getElementById('start-button');
 const input = document.getElementById('name-input');

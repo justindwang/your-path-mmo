@@ -1,0 +1,231 @@
+/* No inset: here, only top, right, bottom and left: iPhones before iOS 14.5 don't know it, and leave the picture in the top left */
+/* Playing by touch or with a controller (hand.js). Everything here is under body.hand, so a computer's page is untouched.
+   --s: how much bigger things are on a tablet or a TV. --map: the side of the map. --side: the room left and right of it */
+#h-hud, #h-sheet, #h-next, #h-keys, #pr-you, #h-close, #h-leave, .h-own { display: none; }
+
+html.hand { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body.hand {
+  --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px);
+  --high: 100vh;
+  --edge: calc(8px * var(--s));
+  --btn: calc(68px * var(--s));
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+@supports (height: 100dvh) { body.hand { --high: 100dvh; } }
+body.hand :is(#h-menu, #h-next, #h-buttons button, #h-keys button) { font-family: inherit; text-transform: inherit; color: #e5e5e5; cursor: pointer; }
+body.hand #back-note { top: calc(var(--t) + 12px); font-size: calc(19px * var(--s)); }
+body.hand kbd { display: none; padding: 0; background: none; box-shadow: none; font-family: inherit; }
+body.hand input { -webkit-user-select: text; user-select: text; }
+
+/* ---- the map: as big as fits, with room for two thumbs ---- */
+@media (orientation: landscape) {
+  body.hand { --room: calc(176px * var(--s)); --map: min(calc(var(--high) - var(--t) - var(--b) - 8px), calc(100vw - 2 * var(--room) - var(--l) - var(--r))); --top: calc((var(--high) - var(--map)) / 2); --side: calc((100vw - var(--map)) / 2); }
+}
+@media (orientation: portrait) {
+  body.hand { --bars: calc(112px * var(--s)); --map: min(calc(100vw - 8px), calc(var(--high) - var(--t) - var(--b) - var(--bars) - 230px * var(--s))); --top: calc(var(--t) + var(--bars) + 4px); --side: calc((100vw - var(--map)) / 2); }
+}
+body.hand #game { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto !important; height: auto !important; padding: 0; margin: 0; overflow: hidden !important; background-position: center; }
+body.hand #map-container { position: fixed !important; left: var(--side); top: var(--top); width: var(--map); height: var(--map); padding: 0; float: none; }
+body.hand #map { width: var(--map) !important; height: var(--map) !important; box-sizing: border-box !important; display: block; }
+body.hand #game-over-overlay { top: 0; width: 100%; height: 100%; }
+body.hand #map-console { top: 10px; width: max-content; min-height: 0; padding: 4px 12px; pointer-events: none; }
+body.hand #map-console h4 { font-size: calc(17px * var(--s)); margin: 4px 0; }
+body.hand #respawn-menu { left: 8%; top: 30%; width: 84%; height: 40%; flex-direction: column; flex-wrap: nowrap; gap: 14px; }
+body.hand #respawn-menu br { display: none !important; }
+body.hand #respawn-message, body.hand #respawn-button { margin: 0; font-size: calc(26px * var(--s)); }
+body.hand #respawn-button { padding: 10px 24px; color: #e5e5e5; }
+
+body.hand:not(.h-playing) #game { display: none; }
+
+/* ---- health and the rest ---- */
+body.hand.h-playing:not(.h-open) #h-hud { display: block; }
+body.hand #h-bars { position: fixed; z-index: 10; left: calc(var(--l) + var(--edge)); top: calc(var(--t) + var(--edge)); padding: calc(6px * var(--s)) calc(10px * var(--s)); border-width: 2px; border-radius: calc(12px * var(--s)); font-size: calc(16px * var(--s)); }
+body.hand #h-bars p { display: flex; justify-content: space-between; gap: 8px; margin: 0; line-height: 1.15; white-space: nowrap; }
+body.hand #h-name { overflow: hidden; text-overflow: ellipsis; }
+body.hand .h-bar { position: relative; height: calc(17px * var(--s)); margin: calc(3px * var(--s)) 0; border-radius: 4px; background: #1d120b; overflow: hidden; }
+body.hand .h-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
+body.hand .h-bar span { position: relative; display: block; text-align: center; font-size: calc(14px * var(--s)); line-height: calc(17px * var(--s)); color: #fff; }
+body.hand .h-hp i { background: #9a2828; } body.hand .h-mp i { background: #4932b9; } body.hand .h-exp i { background: #d8b054; }
+body.hand .h-exp { height: calc(4px * var(--s)); }
+body.hand #h-menu { position: fixed; z-index: 10; right: calc(var(--r) + var(--edge)); top: calc(var(--t) + var(--edge)); height: calc(46px * var(--s)); padding: 0 calc(16px * var(--s)); border-width: 2px; border-radius: calc(12px * var(--s)); font-size: calc(19px * var(--s)); }
+body.hand #h-menu em { position: absolute; right: -4px; top: -6px; min-width: calc(22px * var(--s)); padding: 0 5px; border-radius: 11px; background: #d8b054; color: #2f1e14; font-style: normal; font-size: calc(15px * var(--s)); line-height: calc(22px * var(--s)); text-align: center; }
+body.hand #h-menu em:empty { display: none; }
+
+/* ---- the stick and the buttons ---- */
+body.hand #h-walk { position: fixed; z-index: 9; left: 0; bottom: 0; touch-action: none; }
+/* its middle is level with the middle of the four buttons */
+body.hand #h-stick { position: absolute; left: 50%; top: calc(100% - var(--b) - var(--edge) - var(--btn) - 6px * var(--s)); width: calc(116px * var(--s)); height: calc(116px * var(--s)); margin: calc(-58px * var(--s)); border: 2px solid #e5e5e5; border-radius: 50%; background: rgba(47, 30, 20, .55); opacity: .6; pointer-events: none; }
+body.hand #h-stick.on { opacity: 1; }
+body.hand #h-stick i { position: absolute; left: 50%; top: 50%; width: calc(50px * var(--s)); height: calc(50px * var(--s)); margin: calc(-25px * var(--s)); border-radius: 50%; background: #e5e5e5; }
+body.hand #h-buttons { position: fixed; z-index: 9; right: calc(var(--r) + var(--edge)); bottom: calc(var(--b) + var(--edge)); width: calc(var(--btn) * 2 + 12px * var(--s)); display: grid; grid-template-columns: 1fr 1fr; gap: calc(12px * var(--s)); touch-action: none; }
+body.hand .h-btn { position: relative; width: var(--btn); height: var(--btn); padding: 0; border: 2px solid #e5e5e5; border-radius: calc(16px * var(--s)); background: #4a2f1f; touch-action: none; }
+body.hand .h-btn.down { transform: translateY(3px); background: #6a4630; }
+body.hand .h-btn.h-off .h-art { opacity: .35; }
+body.hand .h-art { position: absolute; top: 14%; right: 14%; bottom: 14%; left: 14%; border-radius: 6px; overflow: hidden; pointer-events: none; }
+body.hand .h-art img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+body.hand #h-skill .h-art:empty::after { content: "Skill"; position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font-size: calc(17px * var(--s)); color: #b9a898; }
+body.hand #h-skill .h-art:empty { opacity: 1; }
+body.hand .h-wait { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, .6); border-radius: calc(13px * var(--s)); pointer-events: none; }
+body.hand .h-count { position: absolute; right: 6px; bottom: 2px; font-size: calc(17px * var(--s)); font-weight: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+/* attack and skill along the bottom, where the thumb rests, and the potions above */
+body.hand #h-healing { order: 1; } body.hand #h-mp_recovery { order: 2; } body.hand #h-skill { order: 3; } body.hand #h-attack { order: 4; }
+
+@media (orientation: landscape) {
+  body.hand #h-bars { width: calc(var(--side) - var(--l) - 2 * var(--edge)); max-width: calc(300px * var(--s)); }
+  body.hand #h-walk { width: var(--side); top: calc(var(--t) + 116px * var(--s)); }
+}
+@media (orientation: portrait) {
+  body.hand #h-bars { right: calc(var(--r) + 100px * var(--s)); }
+  body.hand #h-walk { width: 50vw; top: calc(var(--top) + var(--map)); }
+  body.hand #h-stick { top: calc((var(--high) - var(--b) - var(--top) - var(--map)) / 2); }
+  body.hand #h-buttons { right: calc((50vw - var(--btn) * 2 - 12px * var(--s)) / 2); bottom: auto; top: calc((var(--top) + var(--map) + var(--high) - var(--b) - var(--btn) * 2 - 12px * var(--s)) / 2); }
+}
+
+/* with a controller the buttons say which one to press, and there's no stick to draw */
+body.hand.pad #h-walk { display: none; }
+body.hand.pad kbd { display: inline-block; }
+body.hand.pad .h-btn kbd { position: absolute; left: 50%; top: calc(-10px * var(--s)); transform: translateX(-50%); padding: 0 calc(7px * var(--s)); border-radius: calc(9px * var(--s)); background: #e5e5e5; color: #2f1e14; font-size: calc(15px * var(--s)); line-height: calc(19px * var(--s)); white-space: nowrap; }
+body.hand.pad #h-menu kbd { display: none; }
+body.hand.pad #h-buttons { row-gap: calc(18px * var(--s)); }
+
+/* ---- the menus: one sheet over the game ---- */
+body.hand #page-right, body.hand .stats-container { display: none; }
+body.hand.h-open #h-sheet { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; background: rgba(20, 12, 8, .88); font-size: calc(16px * var(--s)); color: #b9a898; white-space: pre; text-align: center; }
+body.hand.h-open #page-right { display: flex; position: fixed; z-index: 21; float: none; padding: 0; gap: calc(4px * var(--s)); width: auto; height: auto; }
+body.hand.h-open #page-right > div { position: static; flex: 1 1 0; min-width: 0; min-height: 0; width: auto; height: auto; display: flex; align-items: center; border: 2px solid transparent; border-radius: calc(10px * var(--s)); transition: none; cursor: pointer; }
+body.hand.h-open #page-right > .h-tab { border-color: #e5e5e5; background: #6a4630; }
+body.hand #page-right > div > img { width: calc(26px * var(--s)); height: calc(26px * var(--s)); margin: 0; object-fit: contain; }
+body.hand #page-right > div > div:not(.border-ui) { position: static; width: auto; height: auto; background: none; }
+body.hand #page-right > div > div:not(.border-ui) p { position: static; opacity: 1; margin: 0; line-height: 1.1; white-space: nowrap; color: #e5e5e5; }
+body.hand.h-open #page-right > div > .border-ui, body.hand.h-open .stats-container { position: fixed; z-index: 22; width: auto; height: auto; margin: 0; transition: none; }
+/* the window that was open stays open under "You" as far as input.js knows */
+body.hand[data-tab="you"] #page-right > div > .border-ui { visibility: hidden !important; }
+
+@media (orientation: landscape) {
+  body.hand { --tabs: calc(122px * var(--s)); }
+  body.hand.h-open #page-right { flex-direction: column; left: calc(var(--l) + var(--edge)); top: calc(var(--t) + var(--edge)); bottom: calc(var(--b) + var(--edge)); width: var(--tabs); }
+  body.hand.h-open #page-right > div { gap: calc(8px * var(--s)); padding: 0 calc(8px * var(--s)); max-height: calc(54px * var(--s)); }
+  body.hand #page-right > div > div:not(.border-ui) p { font-size: calc(18px * var(--s)); }
+  body.hand.h-open #page-right > div > .border-ui, body.hand.h-open .stats-container { left: calc(var(--l) + var(--tabs) + 2 * var(--edge)); right: calc(var(--r) + var(--edge)); top: calc(var(--t) + var(--edge)); bottom: calc(var(--b) + var(--edge)); }
+  body.hand.pad.h-open #page-right > div > .border-ui, body.hand.pad.h-open .stats-container { bottom: calc(var(--b) + 32px * var(--s)); }
+}
+@media (orientation: portrait) {
+  body.hand.h-open #page-right { left: calc(var(--l) + 4px); right: calc(var(--r) + 4px); top: calc(var(--t) + 4px); height: calc(58px * var(--s)); }
+  body.hand.h-open #page-right > div { flex-direction: column; justify-content: center; gap: 3px; padding: 0; }
+  body.hand #page-right > div > div:not(.border-ui) p { font-size: calc(13px * var(--s)); }
+  body.hand.h-open #page-right > div > .border-ui, body.hand.h-open .stats-container { left: calc(var(--l) + 4px); right: calc(var(--r) + 4px); top: calc(var(--t) + 66px * var(--s)); bottom: calc(var(--b) + 4px); }
+  body.hand.pad.h-open #page-right > div > .border-ui, body.hand.pad.h-open .stats-container { bottom: calc(var(--b) + 32px * var(--s)); }
+}
+/* what the controller's buttons do in here */
+body.hand.pad.h-open #h-sheet { padding-top: calc(var(--high) - var(--b) - 26px * var(--s)); }
+body.hand.touch #h-sheet { font-size: 0; }
+
+/* ---- inside a window ---- */
+body.hand #page-right .border-ui { padding: calc(10px * var(--s)) calc(12px * var(--s)); display: flex; flex-direction: column; cursor: default; }
+body.hand .menu-head { flex: none; height: auto; padding-bottom: calc(6px * var(--s)); display: flex; align-items: center; }
+body.hand .menu-head h3 { margin: 0; font-size: calc(22px * var(--s)); }
+body.hand .menu-head h3[id] { padding: calc(8px * var(--s)) calc(10px * var(--s)) calc(8px * var(--s)) 0; }
+body.hand .menu-head p { margin: 0; }
+body.hand #page-right .menu-body { flex: 1; min-height: 0; height: auto; padding: calc(10px * var(--s)) 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(280px * var(--s))), 1fr)); grid-auto-rows: max-content; gap: calc(10px * var(--s)) calc(18px * var(--s)); align-content: start; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+body.hand .menu-item, body.hand .menu-item:not(:last-child) { height: calc(54px * var(--s)); margin: 0; padding: 0; }
+body.hand .menu-item-icon, body.hand .menu-item-icon2 { flex: none; width: calc(52px * var(--s)); height: calc(52px * var(--s)); }
+body.hand .menu-item-info { position: relative; }
+body.hand .menu-item-info h4 { top: 50%; transform: translateY(-50%); font-size: calc(18px * var(--s)); line-height: 1.1; }
+body.hand .menu-item-amount { align-items: center; }
+body.hand .menu-item-amount p, body.hand .menu-item-amount h4, body.hand .menu-item-amount img { margin: 0; font-size: calc(18px * var(--s)); }
+body.hand .menu-item-confirm { height: 100%; }
+body.hand .menu-item-confirm.wide { left: calc(58px * var(--s)); }
+body.hand .menu-button { min-width: calc(62px * var(--s)); height: calc(46px * var(--s)); font-size: calc(18px * var(--s)); line-height: 1; }
+body.hand .menu-button small { font-size: calc(14px * var(--s)); line-height: 1; }
+body.hand .menu-foot { flex: none; height: auto; padding: 0; display: flex; align-items: center; justify-content: flex-end; }
+body.hand .menu-foot p { margin: 0; font-size: calc(17px * var(--s)); } body.hand .menu-foot p:nth-of-type(1) { margin-right: auto; font-size: calc(17px * var(--s)); }
+body.hand .menu-foot span { padding: calc(10px * var(--s)) calc(8px * var(--s)) calc(4px * var(--s)); font-size: calc(17px * var(--s)); }
+body.hand .menu-console:not(#map-console) { left: 50%; top: auto; bottom: calc(44px * var(--s)); transform: translateX(-50%); width: max-content; max-width: 92%; height: auto; min-height: 50px; padding: 4px 16px; }
+body.hand .menu-console h4 { margin: 4px 0; font-size: calc(18px * var(--s)); }
+
+/* the blacksmith's page for one weapon reads down, not across */
+body.hand #page-right .menu-body:has(.smith-top) { display: block; }
+body.hand .menu-body:has(.smith-top) > * { max-width: calc(520px * var(--s)); }
+body.hand :is(.smith-top h4, .smith-offer h4, .smith-offer p, .smith-note, .smith-price) { font-size: calc(18px * var(--s)); }
+
+/* the Ascension Shard's list and its bar */
+body.hand .travel-top { grid-column: 1 / -1; top: calc(-10px * var(--s)); margin: calc(-10px * var(--s)) 0 0; padding-top: calc(10px * var(--s)); }
+body.hand .travel-top h4 { font-size: calc(19px * var(--s)); }
+body.hand #travel-bar { top: calc(52px * var(--s)); width: calc(220px * var(--s)); }
+
+/* ---- you ---- */
+body.hand.h-open[data-tab="you"] .stats-container { display: flex; flex-wrap: wrap; align-items: flex-start; float: none; padding: 0; gap: calc(8px * var(--s)); align-content: start; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+body.hand .stats-container > * { flex: 1 1 calc(290px * var(--s)); min-width: 0; }
+body.hand #controls-window, body.hand #status-window > h3 { display: none; }
+body.hand #status-window, body.hand #skill-window { width: auto; height: auto; min-height: 0; margin: 0; padding: calc(10px * var(--s)) calc(14px * var(--s)); }
+body.hand #status-window { display: block; }
+body.hand .character-info-section { max-width: none !important; margin: 0; padding: calc(6px * var(--s)) 0; font-size: calc(19px * var(--s)); }
+body.hand .character-info-section:first-of-type { border-top: 0; }
+body.hand .character-info-section .tr { display: flex; align-items: center; justify-content: space-between; }
+body.hand .character-info-section :is(.td, .td_right) { display: block; padding: 0; font-size: calc(19px * var(--s)); width: auto !important; }
+body.hand .character-info-section :is(.td_space, .td_tab_2, #status-space-flex) { display: none; }
+body.hand .character-info-section progress { width: calc(130px * var(--s)); height: calc(10px * var(--s)); }
+/* the stats, each with an arrow big enough for a thumb */
+body.hand .character-info-section:nth-of-type(3) .tr { display: grid; grid-template-columns: 1fr calc(40px * var(--s)) 1fr calc(40px * var(--s)); min-height: calc(42px * var(--s)); column-gap: calc(8px * var(--s)); }
+body.hand .character-info-section .td_right { padding: calc(10px * var(--s)) 0; text-align: left; }
+body.hand .character-info-section .td_tab_15 { display: contents; }
+body.hand #status-window .player-stat-item[id] { position: static; margin: 0; justify-self: center; width: calc(38px * var(--s)); height: calc(38px * var(--s)); padding: calc(10px * var(--s)); object-fit: contain; border: 2px solid #e5e5e5; border-radius: calc(10px * var(--s)); background: #6a4630; }
+body.hand #stat-points { grid-column: 3 / 5; display: block; padding: 0; text-align: left; font-size: calc(17px * var(--s)); color: #f0d9a8; }
+/* the reset goes by the points it's about, since the top corner has their level in it */
+body.hand #stat-reset { top: auto; right: calc(14px * var(--s)); bottom: calc(14px * var(--s)); height: calc(40px * var(--s)); padding: 0 calc(12px * var(--s)); font-size: calc(17px * var(--s)); }
+body.hand #reset-ask { top: auto; bottom: calc(62px * var(--s)); }
+body.hand :is(#reset-ask h4, #reset-ask p) { font-size: calc(17px * var(--s)); }
+body.hand #stat-help { position: static; margin-top: 4px; box-shadow: none; border-width: 2px; background: #2f1e14; }
+body.hand #stat-help h4, body.hand #stat-help p { font-size: calc(17px * var(--s)); }
+body.hand #skill-window .menu-body { height: auto; padding: 8px 0 0; overflow: visible; }
+body.hand #skill-window .td_weapon { font-size: calc(18px * var(--s)); }
+body.hand #skill-window .menu-head h3 { margin-left: 0; }
+body.hand :is(.weapon-icon, .skill-icon) { width: calc(50px * var(--s)); height: calc(50px * var(--s)); }
+body.hand .stats-container > div:not([id]) { position: static !important; margin: 0 !important; display: flex; gap: 8px; }
+body.hand .stats-container > div:not([id]) > span { flex: 1; margin: 0 !important; padding: calc(10px * var(--s)) 4px !important; text-align: center; font-size: calc(17px * var(--s)); border-width: 2px; }
+body.hand:not(.touch) .stats-container > .h-own { display: none; }
+body.hand .stats-container > p { margin: 0; align-self: center; font-size: calc(14px * var(--s)); line-height: 1.3; color: #b9a898; }
+
+/* ---- the start screen ---- */
+body.hand #start-menu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto; margin: 0; padding: calc(var(--t) + 12px) calc(var(--r) + 12px) calc(var(--b) + 12px) calc(var(--l) + 12px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(14px * var(--s)); background-size: cover; background-position: center; overflow-y: auto; }
+body.hand #start-menu[style*="none"] { display: none; }
+body.hand #start-menu h1 { position: static; margin: 0; font-size: calc(min(72px, 17vw, 19vh) * var(--s)); }
+body.hand .start-button, body.hand #login-button { position: relative; left: auto; top: auto; margin: 0; width: calc(290px * var(--s)); height: calc(56px * var(--s)); padding: 0; display: flex; align-items: center; justify-content: center; }
+body.hand .start-button:before, body.hand #login-button:before { width: 100%; height: 100%; border-radius: calc(28px * var(--s)); }
+body.hand .start-button span, body.hand #login-button span { left: auto; font-size: calc(24px * var(--s)); line-height: 1; }
+body.hand #start-name-prompt, body.hand #start-class-prompt { left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; }
+body.hand #login-button img { position: relative; left: auto; top: auto; margin-right: 10px; width: calc(32px * var(--s)); height: calc(32px * var(--s)); }
+body.hand #name-input { position: static; display: none; width: min(80vw, calc(290px * var(--s))); height: calc(48px * var(--s)); font-size: calc(24px * var(--s)); }
+body.hand.h-naming #name-input { display: block; }
+body.hand.h-naming #h-next { display: block; min-width: calc(140px * var(--s)); height: calc(48px * var(--s)); border-width: 2px; background: #4a2f1f; font-size: calc(20px * var(--s)); }
+body.hand.pad.h-naming #h-next { display: none; }
+body.hand.h-naming #start-menu { gap: calc(8px * var(--s)); }
+/* typing on a phone: the name box sits at the very top, clear of the keyboard, so the browser never has to push the page up to show it */
+body.hand.touch.h-naming #start-menu { flex-flow: row wrap; align-content: flex-start; overflow: hidden; padding-top: calc(var(--t) + 10px); }
+body.hand.touch.h-naming #start-menu h1 { flex: 0 0 100%; text-align: center; font-size: calc(48px * var(--s)); }
+body.hand.touch.h-naming .start-button { display: none; }
+body.hand.touch.h-naming #name-input { color: #1c2540; flex: 0 1 calc(290px * var(--s)); min-width: 0; width: auto; }
+body.hand.touch.h-naming #h-next { min-width: calc(90px * var(--s)); }
+@media (orientation: landscape) and (max-height: 520px) { body.hand.touch.h-naming #start-menu h1 { display: none; } }
+body.hand #class-select[style*="visible"] { display: block; }
+body.hand #class-select { display: none; }
+body.hand :is(#class-row-1, #class-row-2) { position: static; display: flex; gap: calc(8px * var(--s)); justify-content: center; }
+body.hand #class-row-2 { margin-top: calc(8px * var(--s)); }
+body.hand .td_tab_15 { width: 0; }
+body.hand .class-tr .td_tab_15 { display: none; }
+body.hand .class-icon { --c: calc(min((100vw - 60px) / 5, 24vh, 92px * var(--s))); width: var(--c); height: var(--c); overflow: hidden; }
+body.hand .class-icon img { width: 100%; height: 100%; }
+/* no mouse to rest on one, so they always say who they are */
+body.hand .class-icon span { visibility: visible; opacity: 1; top: auto; bottom: 0; height: auto; padding: 2px 0; font-size: calc(var(--c) * .165); background: rgba(20, 24, 40, .6); }
+body.hand.pad.h-naming #h-keys { display: grid; grid-template-columns: repeat(10, 1fr); gap: calc(5px * var(--s)); width: min(96vw, calc(520px * var(--s))); }
+body.hand #h-keys button { height: calc(38px * var(--s)); padding: 0; border: 2px solid #e5e5e5; border-radius: calc(8px * var(--s)); background: #4a2f1f; font-size: calc(19px * var(--s)); }
+body.hand #h-keys :is(#h-key-space, #h-key-delete) { grid-column: span 2; font-size: calc(16px * var(--s)); } body.hand #h-keys #h-key-done { grid-column: 1 / -1; }
+
+/* ---- what the controller is on ---- */
+body.hand.pad .h-on { outline: calc(3px * var(--s)) solid #ffd76a; outline-offset: 2px; border-radius: 10px; }
+
+
+/* a weapon's floor is said in full on the highlighted row, in the name itself so it covers nothing */
+body.hand.pad .h-on .floor-tip { font-size: 0; }
+body.hand.pad .h-on .floor-tip::after { content: "(" attr(data-tip) ")"; position: static; transform: none; padding: 0; font-size: calc(18px * var(--s)); color: inherit; background: none; border: 0; }

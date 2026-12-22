@@ -87,9 +87,12 @@ function resize(size) {
 }
 
 let animationFrameRequestId;
+let nameScale = 1;
 
 // renders map and ui
 function render() {
+  // on a phone the whole map is drawn smaller, and names have to stay readable
+  nameScale = document.body.classList.contains('hand') ? Math.max(1, Math.min(1.4, 530 / canvas.clientWidth)) : 1;
   fillBg();
   if (smoothOn())
     drawSmooth(bufferCtx, drawTileToCanvas, getAsset('cursor.png'));
@@ -206,7 +209,7 @@ function drawTileToCanvas(x, y, tileData, ctx) {
     }
   }
   if(tileData.name){
-    var fontSize = TILE_SIZE/4;
+    var fontSize = TILE_SIZE/4 * nameScale;
     var nameX = x * (TILE_SIZE) + (TILE_SIZE * 0.5);
     var nameY = y * (TILE_SIZE) + (TILE_SIZE * 0.5) + 33;
     if(tileData.hp != tileData.hpMax)
@@ -254,7 +257,9 @@ export function mouseToPixelCoords(x, y){
   var pos = canvas.getBoundingClientRect(),
       mx = x - pos.left,
       my = y - pos.top;
-  return {x: mx, y: my};
+  // the map can be drawn smaller than it is (hand/hand.css)
+  var scale = document.body.classList.contains('hand') ? RENDER_SIZE * TILE_SIZE / pos.width : 1;
+  return {x: mx * scale, y: my * scale};
 }
 
 export function updateHoveredTile(event) {
