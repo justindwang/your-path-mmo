@@ -125,9 +125,9 @@ class Player{
   }
   gainExp(expGain){
     this.exp += expGain;
-    // level up
-    if(this.exp >= this.expForNext){
-        this.exp = 0;
+    // level up, as many times as it's enough for. What's left counts towards the next one
+    while(this.exp >= this.expForNext){
+        this.exp -= this.expForNext;
         this.level++;
         this.expForNext = this.exptoNextLevel(this.level);
         var hpGain = this.hpGainFromVit();
