@@ -82,7 +82,7 @@ function takeIn(state) {
       if (moves) {
         arrived.push({ x, y, data: thing, id: thing.socketId });
         // the server only sends what's on top, so keep showing what they're standing on. Players pick items up
-        if (before && before.under && (!thing.socketId || before.under.sprite.startsWith('door'))) under = before.under;
+        if (before && before.under && (!thing.socketId || before.under.sprite.startsWith('gen/place-door'))) under = before.under;
       }
       tiles.set(key, { x, y, tile, under });
     }
@@ -228,7 +228,7 @@ export function drawSmooth(ctx, draw, cursor) {
   });
 
   const target = pointedAt();
-  if (target) ctx.drawImage(cursor, snap(target.drawX) - camera.x, snap(target.drawY) - camera.y, TILE_SIZE, TILE_SIZE);
+  if (target && cursor) ctx.drawImage(cursor, snap(target.drawX) - camera.x, snap(target.drawY) - camera.y, TILE_SIZE, TILE_SIZE);
 }
 
 export function pointAt(event) {

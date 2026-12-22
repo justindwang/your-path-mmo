@@ -2,6 +2,8 @@
 // 'gen/bat-frost.svg' is the bat in frost colors. They follow the slime's look: flat colors, no outlines, the left side
 // in shade, pill eyes and a small smile. Weapons follow the other weapons instead: thick black lines and sparkles.
 const { drawSkill } = require('./skill-art');
+const { drawHero } = require('./hero-art');
+const { drawItem } = require('./item-art');
 
 // main: the body, extra: ears, wings, shells, glow: eyes and the light parts
 const PALETTES = {
@@ -209,7 +211,9 @@ function draw(name) {
   const found = /^gen\/(king-)?([a-z]+)-([a-z]+)\.svg$/.exec(name);
   if (!found) return null;
   const [, king, shape, color] = found;
-  if (shape === 'skill' && !king) return drawSkill(color);
+  if (!king && shape === 'skill') return drawSkill(color);
+  if (!king && shape === 'hero') return drawHero(color);
+  if (!king && ['item', 'place', 'sign'].includes(shape)) return drawItem(shape, color);
   const p = Object.prototype.hasOwnProperty.call(PALETTES, color) && PALETTES[color];
   const has = set => Object.prototype.hasOwnProperty.call(set, shape);
   if (!p || (king && !has(MONSTERS))) return null;

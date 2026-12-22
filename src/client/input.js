@@ -245,7 +245,7 @@ function renderShop(skipCache){
   for(var i = 0; i < shop.length; i++){
     icon = '<img src="assets/' +  shop[i].sprite + '"/>'; 
     color = rankToColorHtml(shop[i].rank);
-    html += '<div class="menu-item" id="shop-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + shop[i].name + ' - ​' + shop[i].rank +'</span> <br> <span>' + shop[i].stats + '</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(shop[i].cost) + '</p></div><div class="menu-item-confirm" id="shop-item-confirm-'+ i + '"><h4> <span> Buy item?</span><br><p id="shop-item-confirm-yes-'+ i + '"> ✔</p> <p id="shop-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
+    html += '<div class="menu-item" id="shop-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + shop[i].name + ' - ​' + shop[i].rank +'</span> <br> <span>' + shop[i].stats + '</span></h4></div><div class="menu-item-amount"><img src="assets/gen/sign-coins.svg"/><p>' + truncateToFiveCharacters(shop[i].cost) + '</p></div><div class="menu-item-confirm" id="shop-item-confirm-'+ i + '"><h4> <span> Buy item?</span><br><p id="shop-item-confirm-yes-'+ i + '"> ✔</p> <p id="shop-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
   }
   shopBody.innerHTML = html;
   addBodyListeners(shop, 'shop', 'use-shop');
@@ -329,7 +329,7 @@ function renderJobs(){
   var html = '';
   
   for(var i = 0; i<jobs.length; i++){
-      icon = '<img src="assets/icons/' +  jobs[i].sprite + '"/>';
+      icon = '<img src="assets/' +  jobs[i].sprite + '"/>';
       html += '<div class="menu-item" id="job-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + jobs[i].name + '<br> <span style="color: #ffffff33;">' + jobs[i].description + '</span></h4></div><div class="menu-item-confirm" id="job-item-confirm-'+ i + '"><h4> <span> Change job?</span><br><p id="job-item-confirm-yes-'+ i + '"> ✔</p> <p id="job-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
   }
   jobsBody.innerHTML = html;
@@ -350,7 +350,7 @@ function renderOutfits(){
   var html = '';
   
   for(var i = 0; i<outfits.length; i++){
-      icon = '<img src="assets/icons/' +  outfits[i].sprite + '"/>';
+      icon = '<img src="assets/' +  outfits[i].sprite + '"/>';
 
       html += '<div class="menu-item" id="outfit-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + outfits[i].name + '<br> <span style="color: #ffffff33;">' + outfits[i].description + '</span></h4></div><div class="menu-item-confirm" id="outfit-item-confirm-'+ i + '"><h4> <span> Change outfit?</span><br><p id="outfit-item-confirm-yes-'+ i + '"> ✔</p> <p id="outfit-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
   }
@@ -388,7 +388,7 @@ function renderStats(){
   var icon = '';
   var html = '';       
   for(var i = 0; i< playerList.length; i++){
-      icon = '<img src="assets/icons/' +  playerList[i].sprite + '"/>';
+      icon = '<img src="assets/' +  playerList[i].sprite + '"/>';
       html += '<div class="menu-item" id="stats-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + playerList[i].name + '</span> <br> <span style="color: #ffffff33;">' + playerList[i].job + ' - Lvl ​' + playerList[i].level + '</span></h4></div></div>';
   }
   statsBody.innerHTML = html;

@@ -41,7 +41,6 @@ test('every skill, job, outfit and monster made by hand has a picture', () => {
     if (sprite.startsWith('gen/')) expect([name, !!draw(sprite)]).toEqual([name, true]);
     else expect([name, fs.existsSync(`public/assets/${sprite}`)]).toEqual([name, true]);
   });
-  Object.values(JOB_TYPES).concat(Object.values(OUTFIT_TYPES)).forEach(j => expect(fs.existsSync(`public/assets/icons/${j.sprite}`)).toBe(true));
 });
 
 test('every skill can be earned, from a job or a scroll something drops', () => {
@@ -257,4 +256,20 @@ test('Moles are on floor 2 and Flamingos on floor 4', () => {
   const on = n => new Set([1, 2, 3, 4].map(() => { delete game.floors[n]; game.openFloor(n); return game.floors[n].entityManager.objects.map(o => o.type); }).flat());
   expect(on(2).has('mole')).toBe(true);
   expect(on(4).has('flamingo')).toBe(true);
+});
+
+test('every picture in the game exists: people, items, skills, places and the page itself', () => {
+  const fs = require('fs'), path = require('path'), { draw } = require('../src/shared/art');
+  const page = fs.readFileSync(path.join(__dirname, '../src/client/html/index.html'), 'utf8');
+  const code = ['client/renderer.js', 'client/input.js', 'server/player.js', 'shared/util.js'].map(f => fs.readFileSync(path.join(__dirname, '../src', f), 'utf8')).join('\n');
+  const all = [...['OUTFIT_TYPES', 'JOB_TYPES', 'SKILL_TYPES', 'FURNITURE_TYPES', 'ENTITY_TYPES'].flatMap(k => Object.values(Constants[k])), ...Object.values(ITEM_TYPES)].map(t => t.sprite).filter(Boolean)
+    .concat([...(page + code).matchAll(/gen\/[a-z-]+\.svg/g)].map(m => m[0]));
+  const missing = all.filter(s => s.startsWith('gen/') ? !draw(s) || /NaN|undefined/.test(draw(s)) : !fs.existsSync(path.join(__dirname, '../public/assets', s)));
+  expect(missing).toEqual([]);
+});
+
+test('an old save with a picture that is gone wears its outfit', () => {
+  const p = new Player(game, null, 'Old', 'knight', 0, 0, null);
+  p.loadSavedData({ ...p.exportSavedData(), hp: 10, sprite: 'knight.png' });
+  expect(p.sprite).toBe(p.outfit.sprite);
 });

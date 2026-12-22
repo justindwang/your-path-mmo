@@ -579,13 +579,13 @@ module.exports = Object.freeze({
     },
     mapGroupToIcon: function(group){
         switch(group) {
-            case 'healing': return '<img src="assets/heal.png"/>';
-            case 'mp_recovery': return '<img src="assets/heal.png"/>';
-            case 'weapon': return '<img src="assets/weapon.png"/>';
-            case 'material': return '<img src="assets/drops.png"/>';
-            case 'special': return '<img src="assets/special.png"/>';
-            case 'combat': return '<img src="assets/weapon.png"/>';
-            case 'misc': return '<img src="assets/stats.png"/>';
+            case 'healing': return '<img src="assets/gen/sign-heal.svg"/>';
+            case 'mp_recovery': return '<img src="assets/gen/sign-heal.svg"/>';
+            case 'weapon': return '<img src="assets/gen/sign-weapon.svg"/>';
+            case 'material': return '<img src="assets/gen/sign-loot.svg"/>';
+            case 'special': return '<img src="assets/gen/sign-special.svg"/>';
+            case 'combat': return '<img src="assets/gen/sign-weapon.svg"/>';
+            case 'misc': return '<img src="assets/gen/sign-list.svg"/>';
         }
     },
     rankToColorHtml(rank){
