@@ -329,11 +329,16 @@ function renderSkills(){
   for(var i = 0; i<skills.length; i++){
       icon = '<img src="assets/' +  skills[i].sprite + '" class="skills-img"/>';
       color = rankToColorHtml(skills[i].rank);
-      let isFused = fused.includes(skills[i].name);
-      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span>' + (isFused ? ' <span class="is-fused">Fused</span>' : '') + '<br> <span>' + skills[i].description + '</span></h4></div>' + confirmButtons('skills', i, [['yes', isFused ? 'Unfuse' : 'Fuse']]) + '</div>';
+      let times = fused.filter(name => name == skills[i].name).length;
+      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span>' + (times ? ' <span class="is-fused">Fused' + (times > 1 ? ' x' + times : '') + '</span>' : '') + '<br> <span>' + skills[i].description + '</span></h4></div>' + confirmButtons('skills', i, !times ? [['yes', 'Fuse']] : times < player.fusedSkill.slots ? [['again', 'Fuse x' + (times + 1)], ['yes', 'Unfuse']] : [['yes', 'Unfuse']]) + '</div>';
   }
   skillsBody.innerHTML = html;
-  skills.forEach((skill, i) => addItemListeners('skills', i, {type: fused.includes(skill.name) ? 'unfuse-skills' : 'fuse-skills', index: i}));
+  skills.forEach((skill, i) => {
+    addItemListeners('skills', i, {type: fused.includes(skill.name) ? 'unfuse-skills' : 'fuse-skills', index: i});
+    const again = document.getElementById('skills-item-confirm-again-' + i);
+    if(again)
+      again.addEventListener('click', (event) => {event.stopPropagation(); hide(document.getElementById('skills-item-confirm-' + i)); menuInput({type: 'fuse-skills', index: i});});
+  });
 }
 
 function renderJobs(){

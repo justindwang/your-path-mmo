@@ -1,7 +1,7 @@
 const sqlite3 = require('sqlite3').verbose();
 const Constants = require('../shared/constants');
 const Player = require('./player');
-const { Item, ITEM_TYPES } = require('./item');
+const { Item, ITEM_TYPES, jobsLeft } = require('./item');
 const smith = require('./smith').makeSmith(Item);
 const Skill = require('./skill');
 const Job = require('./job');
@@ -424,8 +424,9 @@ class Game {
             // }
         }
         else if (item.group == 'misc'){
-          // passing socket for log message
-          item.performUse(player, socket);
+          // passing socket for log message. false is for one that did nothing, so it isn't used up
+          if(item.performUse(player, socket) === false)
+            return;
           if(amount>1)
               player.inventory[index][1]--;
           else
@@ -440,6 +441,10 @@ class Game {
 
   playerBuyItem(player, index, socket){
     var item = this.shop[index];
+    if(item.type == 'job_change_ticket' && !jobsLeft(player).length){
+      socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- You already have every job -'});
+      return;
+    }
     if(player.gold >= item.cost){
         player.gold -= item.cost;
         this.addItemToInventory(item, player);
@@ -506,9 +511,7 @@ class Game {
     const { type, name } = player.skills[index], fused = player.fusedSkill;
     if(!fused.list.some(s => s.type === type))
       return;
-    const { currCd, fromCd } = fused;
-    fused.drop(type);
-    Object.assign(fused, { currCd, fromCd }); // taking one out and putting it back isn't a way around the wait
+    fused.unfuse(type);
     socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'skills', message: '- Unfused ' + name + ' -'});
   }
 

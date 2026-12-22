@@ -17,11 +17,13 @@ class FusedSkill {
     }
 
     add(skill){
-        // one of each: the same skill twice would cast twice for one cost
-        this.list = this.list.filter((s) => s.type !== skill.type);
+        // the same one can go in again: it casts twice, and costs twice
         this.list.push(skill);
-        if(this.list.length > this.player.skillSlots)
-            this.list.shift();
+        if(this.list.length > this.player.skillSlots){
+            // the oldest makes room, but one that isn't this skill if there is one, so doubling it takes one press
+            const other = this.list.findIndex((s) => s.type !== skill.type);
+            this.list.splice(Math.max(other, 0), 1);
+        }
         var sortedFusedSkill = sortedArrayOfObjectsCopy(this.list, 'rank');
         if (sortedFusedSkill.length > 1)
             this.name = sortedFusedSkill[1].adj + ' ' + sortedFusedSkill[0].noun;
@@ -35,7 +37,16 @@ class FusedSkill {
     }
     // without that one: as if the others had been picked
     drop(type){
-        const rest = this.list.filter((s) => s.type !== type);
+        this.keep(this.list.filter((s) => s.type !== type));
+    }
+    // one of them out, so a doubled skill is still in there once
+    unfuse(type){
+        const at = this.list.findIndex((s) => s.type === type);
+        const { currCd, fromCd } = this;
+        this.keep(this.list.filter((s, i) => i !== at));
+        Object.assign(this, { currCd, fromCd }); // taking one out and putting it back isn't a way around the wait
+    }
+    keep(rest){
         this.list = [];
         this.name = this.mpCost = this.rank = this.color = null;
         this.maxCd = this.currCd = 0;
@@ -82,6 +93,7 @@ class FusedSkill {
         return {
             name: this.name,
             list: serializeArray(this.list),
+            slots: this.player.skillSlots,
             rank: this.rank,
             color: this.color,
             mpCost: this.mpCost,
