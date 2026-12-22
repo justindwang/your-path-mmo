@@ -48,7 +48,7 @@ test('raising uses up a deeper weapon, and keeps the look, the range and the sha
   expect(types().sort()).toEqual(['deep_30_king', 'excalibur~30~5']);
   const up = p.inventory.find(([i]) => i.type === 'excalibur~30~5')[0];
   const plain = new Item(game, 'excalibur');
-  expect([up.sprite, up.range, up.name]).toEqual([plain.sprite, plain.range, 'Excalibur +30 ★5']);
+  expect([up.sprite, up.range, up.name]).toEqual([plain.sprite, plain.range, 'Excalibur (30) ★5']);
   expect(up.strength || strength(up.type)).toBe(w.raise.strength);
 });
 
