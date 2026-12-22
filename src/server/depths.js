@@ -148,11 +148,18 @@ function deepItem(type) {
 const slowAt = (n, { slow = 1 }) => 1 - (1 - slow) * Math.min(1, Math.max(0, (n - 20) / 20));
 // How tough the monsters on a floor are next to the usual, going by how many of each live there. Each floor's health and
 // damage are divided by it, or a floor of Shardbacks takes twice as long and twice the potions as the one after it, for the
-// same gold. One that comes running lands about twice the hits. No floor is made to hit harder than its number says
+// same gold. One that comes running lands more of its hits and saves the walk. No floor is made to hit harder than its number says
+// HEALTH evens out what's left, like the weapon to be had by then. It's from bots with only what these floors drop, so that an
+// hour's gold after potions climbs a little on every floor. Measure again after changing what lives on one or what drops there
+const HEALTH = { 6: 0.95, 8: 0.9, 9: 1.2, 10: 1.3, 11: 1.4, 12: 1.2, 13: 1.15, 14: 1.1, 15: 1.35, 16: 1.1, 17: 1.3, 18: 0.9, 19: 1.05, 20: 0.8 };
 function toughness(n) {
   const { common, rare } = livesOn(n);
   const usual = of => 0.65 * of(MONSTERS[common[0]]) + 0.35 * of(MONSTERS[rare[0]]);
-  return { hp: usual(m => m.hp * slowAt(n, m)), strength: Math.max(1, usual(m => m.strength * (m.chase ? 2 : 1))) };
+  const running = usual(m => (m.chase ? 1 : 0));
+  return {
+    hp: usual(m => m.hp * slowAt(n, m)) / (1 + 0.15 * running) / (HEALTH[n] || 1),
+    strength: Math.max(1, usual(m => m.strength * (m.chase ? 1.5 : 1))),
+  };
 }
 function drops(n, scrolls) {
   const potion = 0.08;

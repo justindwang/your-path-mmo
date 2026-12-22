@@ -111,7 +111,7 @@ function renderWeapon(skipCache){
   }
   weaponCache = weapon;
   var html = '';
-  html += '<div class="weapon-icon"><img src="assets/' + weapon.sprite + '"/></div><div class="newline"></div><div class="tr"><div class="td_weapon" >[Name: ' + wrap(weapon) + ']</div></div><div class="tr"><div class="td_weapon">Weapon Rank: '+ weapon.rank + '</div></div><div class="tr"><div class="td_weapon">Modifiers: ' + weapon.stats + '</div></div><div class="tr"><div class="td_weapon">Range: ' + weapon.range+'</div></div>';
+  html += '<div class="weapon-icon"><img src="assets/' + weapon.sprite + '"/></div><div class="newline"></div><div class="tr"><div class="td_weapon" >[Name: ' + wrap(weapon) + ']</div></div><div class="tr"><div class="td_weapon">Weapon Rank: '+ weapon.rank + '</div></div><div class="tr"><div class="td_weapon">Modifiers: ' + weapon.stats + '</div></div><div class="tr"><div class="td_weapon">Range: ' + weapon.range + (weapon.range <= 1 ? ', -' + Math.round(Constants.MELEE_GUARD * 100) + '% damage taken' : '') + '</div></div>';
   skillBody.innerHTML = html;
 }
 

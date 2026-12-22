@@ -148,7 +148,7 @@ test('no floor is much tougher than its neighbours, and none hits harder than it
   for (let n = 5; n <= 60; n++) {
     const [[a, share], [b]] = Object.entries(floorData(n).entitySpawner);
     const usual = k => share * Constants.ENTITY_TYPES[a][k] + (1 - share) * Constants.ENTITY_TYPES[b][k];
-    expect(usual('hp') / curve(n).hp).toBeGreaterThan(0.9);
+    expect(usual('hp') / curve(n).hp).toBeGreaterThan(0.75);
     expect(usual('hp') / curve(n).hp).toBeLessThan(2);
     expect(usual('strength')).toBeLessThanOrEqual(curve(n).strength + 1);
   }
@@ -261,7 +261,7 @@ test('the red tiles never hurt before they land, and a boss leaves room around t
     const boss = floor.entityManager.objects.find(o => o.boss);
     let tick = 0, up = 0, lastHit = -99, landed = -99, reds = 0, hits = 0;
     player.takeDamage = (amount) => {
-      if (amount === boss.strength * 2) {
+      if (amount === player.hurtBy(boss.strength * 2)) {
         expect(up).toBe(WARN_TICKS - 1);
         expect(floor.landed).not.toBe(null);
         landed = tick;
@@ -288,4 +288,47 @@ test('the red tiles never hurt before they land, and a boss leaves room around t
     delete game.players[id];
     delete game.sockets[id];
   });
+});
+
+test('it hurts 30% less with a weapon that only reaches the next tile, from anything', () => {
+  game.addPlayer({ id: 'close', emit() {} }, 'close', 'knight');
+  const p = game.players.close;
+  const hurt = (type) => { p.weapon = new Item(game, type); return p.hurtBy(100); };
+  expect(['fists', 'excalibur', 'deep_7', 'twig', 'deep_6', 'heavens_arrow'].map(hurt)).toEqual([70, 70, 70, 100, 100, 100]);
+  p.hp = p.hpMax = 1000;
+  p.weapon = new Item(game, 'excalibur');
+  const wolf = new Entity(game, 'wolf');
+  Object.assign(wolf, { strength: 100, floor: p.floor, x: p.x, y: p.y });
+  wolf.attack(p);
+  expect(p.hp).toBe(930);
+  p.weapon = new Item(game, 'twig');
+  wolf.attack(p);
+  expect(p.hp).toBe(830);
+});
+
+test("a boss's red attack hurts 30% less with a melee weapon too", () => {
+  const hurtWith = (weapon, id) => {
+    game.addPlayer({ id, emit() {} }, 'Red', 'knight');
+    const player = game.players[id];
+    game.playerChangeFloor(player, 5);
+    const floor = game.floors[5];
+    floor.warned = null;
+    const boss = floor.entityManager.objects.find(o => o.boss);
+    floor.entityManager.objects.filter(o => o !== player && o !== boss).forEach(o => floor.entityManager.remove(o));
+    const [x, y] = [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [-1, -1]].map(([a, b]) => [boss.x + a, boss.y + b]).find(([a, b]) => player.canMoveTo(a, b));
+    floor.entityManager.move(x, y, player);
+    player.weapon = new Item(game, weapon);
+    player.hp = player.hpMax = 1e6;
+    boss.specialCd = 1;
+    let ticks = 0;
+    do { boss.currActionCd = 0; useSpecial(boss); } while (player.hp === 1e6 && ticks++ < 100);
+    floor.entityManager.remove(player);
+    delete game.players[id];
+    delete game.sockets[id];
+    return [1e6 - player.hp, boss.strength * 2];
+  };
+  const [far, full] = hurtWith('twig', 'redfar');
+  const [close] = hurtWith('excalibur', 'redclose');
+  expect(far).toBe(full);
+  expect(close).toBe(Math.floor(full * 0.7));
 });
