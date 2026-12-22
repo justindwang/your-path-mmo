@@ -3,6 +3,7 @@ const fs = require('fs');
 const sqlite3 = require('sqlite3');
 const { isGuest, sign, good } = require('./link');
 const { makeGrants } = require('./grants');
+const { summarise } = require('./earned');
 
 // What the YourPath tab in PokeLabyrinth's admin dashboard asks for: who's on, a player's save, linking a guest to an account,
 // taking a link back, and the latest errors. Only PokeLabyrinth's server can ask, signed with the secret the two share, and it
@@ -72,6 +73,13 @@ function makeAdmin({ game, secret, oneAtATime }) {
         undo: last ? { at: last.at, key: last.discordId, name: last.guest.name, back: brief(last.before) } : null,
         errors: errors.slice().reverse(),
       };
+    },
+    // what people really earn an hour, by level, over the last few days (earned.js)
+    async earnings({ days }) {
+      const n = Math.min(60, Math.max(1, Math.floor(Number(days)) || 7));
+      const since = new Date(Date.now() - (n - 1) * 86400000).toISOString().slice(0, 10);
+      const there = await read("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'earned'", []);
+      return { days: n, since, list: there.length ? summarise(await read('SELECT * FROM earned WHERE day >= ?', [since])) : [] };
     },
     // whether an account has a character here, before linking a guest to it
     async who({ key }) {
