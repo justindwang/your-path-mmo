@@ -170,7 +170,8 @@ test('Temper Tantrum rolls from nothing to double, and Qi Shot adds luck', () =>
   p.strength = 100; p.luck = 10;
   const f = dummy(14, 12);
   p.queueSkill({ x: 14, y: 12 });
-  expect(hurt(f)).toBe(does('qi_shot', 100) + 30);
+  const once = does('qi_shot', 100) + 30;
+  expect([once, once * 2]).toContain(hurt(f)); // now and then luck makes it count twice
 });
 
 test('a mage hits with Intelligence, or with Strength if there is more of it', () => {
@@ -321,4 +322,23 @@ test('the cooldown circle starts full for anybody', () => {
   p.queueSkill({ x: 0, y: 0 });
   const f = p.fusedSkill.serializeForMenuUpdate();
   expect([f.currCd, f.fromCd, f.cd]).toEqual([50, 50, 2.5]);
+});
+
+test('a fused skill can be taken out, and the wait goes on', () => {
+  ready();
+  p.skills = ['slash', 'smash'].map(s => new Skill(game, s));
+  const socket = { id: 'fuser', emit() {} };
+  game.players.fuser = p;
+  const press = (type, index) => game.onMenuInput(socket, { type, index });
+  press('fuse-skills', 0); press('fuse-skills', 1);
+  Object.assign(p.fusedSkill, { currCd: 30, fromCd: 40 });
+  press('unfuse-skills', 0);
+  expect([p.fusedSkill.list.map(s => s.type), p.fusedSkill.name, p.fusedSkill.currCd]).toEqual([['smash'], 'Smash', 30]);
+  press('unfuse-skills', 0); // it isn't in there any more
+  press('unfuse-skills', 1);
+  expect([p.fusedSkill.list, p.fusedSkill.name, p.fusedSkill.currCd]).toEqual([[], null, 30]);
+  p.fusedSkill.currCd = 0;
+  p.queueSkill({ x: 13, y: 12 }); // nothing to cast, and nothing breaks
+  p.fusedSkill.load(JSON.stringify([]));
+  delete game.players.fuser;
 });

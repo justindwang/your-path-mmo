@@ -4,7 +4,7 @@ import { explain } from '../shared/stats';
 import { keyInput, mouseMapInput, menuInput, skillInput } from './networking';
 import { mouseToPixelCoords, updateHoveredTile, clearHoveredTile, getHoveredCoords } from './renderer';
 import { getCurrentState } from './state';
-import { wrap } from './console';
+import { wrap, itemName } from './console';
 import { renderSmith, closeSmith } from './smith';
 import { rankToColorHtml, truncateToFiveCharacters, mapGroupToIcon, compareArraysOfObjects, compareObjects } from '../shared/util';
 
@@ -73,6 +73,7 @@ var skillsCache = [];
 var jobsCache = [];
 var outfitsCache = [];
 var fusedSkillCache = [];
+var fusedNamesCache = ''; // the ones marked in the list of skills
 var skillCdCache = null;
 var statPointsCache = null;
 var skillWaitCache = null;
@@ -225,7 +226,7 @@ function renderInventory(){
   for(var i = 0; i<inventory.length; i++){
       icon = '<img src="assets/' +  inventory[i].sprite + '"/>';
       color = rankToColorHtml(inventory[i].rank);
-      html += '<div class="menu-item" id="inventory-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + inventory[i].name + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div>' + confirmButtons('inventory', i, [['yes', 'Use']]) + '</div>';
+      html += '<div class="menu-item" id="inventory-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + itemName(inventory[i]) + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div>' + confirmButtons('inventory', i, [['yes', 'Use']]) + '</div>';
   }
   inventoryBody.innerHTML = html;
   addBodyListeners(inventory, 'inventory', 'use-inventory');
@@ -259,7 +260,7 @@ function renderShop(skipCache){
   for(var i = 0; i < shop.length; i++){
     icon = '<img src="assets/' +  shop[i].sprite + '"/>'; 
     color = rankToColorHtml(shop[i].rank);
-    html += '<div class="menu-item" id="shop-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + shop[i].name + ' - ​' + shop[i].rank +'</span> <br> <span>' + shop[i].stats + '</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(shop[i].cost) + '</p></div>' + confirmButtons('shop', i, [['yes', 'Buy', truncateToFiveCharacters(shop[i].cost)]]) + '</div>';
+    html += '<div class="menu-item" id="shop-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + itemName(shop[i]) + ' - ​' + shop[i].rank +'</span> <br> <span>' + shop[i].stats + '</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(shop[i].cost) + '</p></div>' + confirmButtons('shop', i, [['yes', 'Buy', truncateToFiveCharacters(shop[i].cost)]]) + '</div>';
   }
   shopBody.innerHTML = html;
   addBodyListeners(shop, 'shop', 'use-shop');
@@ -286,7 +287,7 @@ function renderSell(skipCache){
   for(var i = 0; i<inventory.length; i++){
     icon = '<img src="assets/' +  inventory[i].sprite + '"/>';
     color = rankToColorHtml(inventory[i].rank);
-    html += '<div class="menu-item" id="sell-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + inventory[i].name + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div>' + sellConfirm(inventory[i], i) + '</div>';
+    html += '<div class="menu-item" id="sell-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + itemName(inventory[i]) + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div>' + sellConfirm(inventory[i], i) + '</div>';
   }
   shopBody.innerHTML = html;
   addBodyListeners(inventory, 'sell', 'use-sell');
@@ -316,9 +317,11 @@ function renderSkills(){
   var skills = player.skills;
   if(!skills)
     return;
-  if(compareArraysOfObjects(skillsCache, skills))
+  var fused = ((player.fusedSkill || {}).list || []).map(s => s.name);
+  if(compareArraysOfObjects(skillsCache, skills) && fusedNamesCache == fused.join())
     return;
   skillsCache = skills;
+  fusedNamesCache = fused.join();
   var icon = '';
   var color = '';
   var html = '';
@@ -326,10 +329,11 @@ function renderSkills(){
   for(var i = 0; i<skills.length; i++){
       icon = '<img src="assets/' +  skills[i].sprite + '" class="skills-img"/>';
       color = rankToColorHtml(skills[i].rank);
-      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span><br> <span>' + skills[i].description + '</span></h4></div>' + confirmButtons('skills', i, [['yes', 'Fuse']]) + '</div>';
+      let isFused = fused.includes(skills[i].name);
+      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span>' + (isFused ? ' <span class="is-fused">Fused</span>' : '') + '<br> <span>' + skills[i].description + '</span></h4></div>' + confirmButtons('skills', i, [['yes', isFused ? 'Unfuse' : 'Fuse']]) + '</div>';
   }
   skillsBody.innerHTML = html;
-  addBodyListeners(skills, 'skills', 'fuse-skills');
+  skills.forEach((skill, i) => addItemListeners('skills', i, {type: fused.includes(skill.name) ? 'unfuse-skills' : 'fuse-skills', index: i}));
 }
 
 function renderJobs(){

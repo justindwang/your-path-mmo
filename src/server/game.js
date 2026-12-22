@@ -502,6 +502,16 @@ class Game {
     socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'skills', message: '- Fused ' + player.skills[index].name + ' -'});
   }
 
+  playerUnfuseSkill(player, index, socket){
+    const { type, name } = player.skills[index], fused = player.fusedSkill;
+    if(!fused.list.some(s => s.type === type))
+      return;
+    const { currCd, fromCd } = fused;
+    fused.drop(type);
+    Object.assign(fused, { currCd, fromCd }); // taking one out and putting it back isn't a way around the wait
+    socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'skills', message: '- Unfused ' + name + ' -'});
+  }
+
   playerIncreaseStat(player, stat){
     if(!(player.statPoints > 0) || STAT_NAMES.indexOf(stat) === -1)
       return;
@@ -919,6 +929,7 @@ class Game {
         'use-sell': player.inventory,
         'use-shop': this.shop,
         'fuse-skills': player.skills,
+        'unfuse-skills': player.skills,
         'use-job': player.jobs,
         'use-outfit': player.outfits,
       }[input.type];
@@ -939,6 +950,7 @@ class Game {
         case 'use-shop': this.playerBuyItem(player, input.index, socket); return;
         case 'use-sell': this.playerSellItem(player, input.index, socket, input.all); return;
         case 'fuse-skills': this.playerFuseSkill(player, input.index, socket); return;
+        case 'unfuse-skills': this.playerUnfuseSkill(player, input.index, socket); return;
         case 'use-job': this.playerChangeJob(player, input.index, socket); return;
         case 'use-outfit': this.playerChangeOutfit(player, input.index, socket); return;
         case 'smith-look': socket.emit(Constants.MSG_TYPES.SMITH, { list: smith.look(this, player) }); return;
