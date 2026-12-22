@@ -176,7 +176,7 @@ class Entity {
     else{
       target.takeDamage(finalDamage);
       if(target.bleeds){
-        var splatter = this.strength / 10;
+        var splatter = 0.1; // the same for every monster, however strong
         if(target.dead){
           splatter *= 1.5;
         }

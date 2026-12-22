@@ -44,7 +44,7 @@ class Map extends Array2d {
                 type = defaultTileType;
             }
             var tile = new Tile(type, x, y);
-            tile.bgColor = _this.floor.getTileColor(type);
+            tile.clean(_this.floor.getTileColor(type));
             _this.set(x, y, tile);
         });
     }
@@ -82,8 +82,7 @@ class Map extends Array2d {
                 for(var y = this.height - 1; y >= 0; y--){
                     var tile = this.get(x, y);
                     if(tile){
-                        tile.bgColor = this.floor.getTileColor(tile.type);
-                        tile.blood = 0;
+                        tile.clean(this.floor.getTileColor(tile.type));
                     }
                 }
             }

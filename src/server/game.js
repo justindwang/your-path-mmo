@@ -219,15 +219,11 @@ class Game {
   splatter(floorNumber, x, y, amount){
     var tile = this.floors[floorNumber].map.get(x, y);
     tile.blood += amount;
-    if(tile.blood > tile.maxBlood)
-      tile.blood = tile.maxBlood;
     tile.applyBlood();
     var adj = this.floors[floorNumber].map.getAdjacent(x, y);
     for(var i = adj.length - 1; i >= 0; i--){
         var a = adj[i];
-        a.blood += Math.random() * amount;
-        if(a.blood > a.maxBlood)
-          a.blood = a.maxBlood;
+        a.blood += Math.random() * amount * 0.5;
         a.applyBlood();
     }
   }

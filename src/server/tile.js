@@ -1,5 +1,8 @@
-const { merge, fromString, add, subtract, interpolate, toRGB } = require('../shared/util');
+const { merge, fromString, interpolate, toRGB } = require('../shared/util');
 const Constants = require('../shared/constants');
+
+const BLOOD = [120, 25, 25];
+const MOST_BLOOD = 0.4; // how much of a tile's color blood can be
 
 class Tile {
     constructor(type, x, y) {
@@ -10,25 +13,20 @@ class Tile {
       this.sprite = null;
       this.blood = 0;
       this.maxBlood = 0.7;
-      this.charBloodIntensity = 0.7;
-      this.bgBloodIntensity = 0.5;
       merge(this, typeData);
     }
 
+    // the floor's own color, with no blood on it
+    clean(color){
+        this.cleanColor = this.bgColor = color;
+        this.blood = 0;
+    }
+
+    // always mixed from the clean floor, so a long fight on one spot stops at a stain instead of turning it all red
     applyBlood(){
-        if(this.blood > 0){
-            var intensity = Math.floor(this.blood * 75);
-            var bloodVal;
-            var tempBg = this.bgColor;
-            if(tempBg){
-                bloodVal = [Math.floor(intensity * this.bgBloodIntensity), 0, 0];
-                tempBg = fromString(tempBg);
-                tempBg = add(tempBg, bloodVal);
-                tempBg = interpolate(tempBg, bloodVal, 0.05);
-                tempBg = toRGB(tempBg);
-            }
-        }
-        this.bgColor = tempBg;
+        this.blood = Math.min(this.blood, this.maxBlood);
+        if(this.blood > 0 && this.cleanColor)
+            this.bgColor = toRGB(interpolate(fromString(this.cleanColor), BLOOD, this.blood / this.maxBlood * MOST_BLOOD).map(Math.round));
     }
 
     serializeForUpdate() {
