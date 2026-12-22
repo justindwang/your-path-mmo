@@ -236,11 +236,26 @@ test('Cash Flow only pays for a monster beaten in time, once', () => {
   expect(p.gold).toBe(6);
 });
 
-test('fusing takes the longest cooldown and both costs, and one of each', () => {
+test('fusing takes the longest cooldown and both costs, and the same skill twice is both of them', () => {
   ready('final_cut', 'bouncy');
   expect([p.fusedSkill.maxCd, p.fusedSkill.mpCost]).toEqual([300, 55]);
   ready('slash', 'slash');
-  expect([p.fusedSkill.list.length, p.fusedSkill.mpCost]).toEqual([1, 2]);
+  expect([p.fusedSkill.list.length, p.fusedSkill.mpCost, p.fusedSkill.maxCd]).toEqual([2, 4, 40]);
+  // it takes the place of the other one, whichever went in first
+  for (const pair of [['fireball', 'slash'], ['slash', 'fireball']]) {
+    ready(...pair);
+    p.fusedSkill.add(new Skill(game, 'fireball'));
+    expect(p.fusedSkill.list.map(s => s.type)).toEqual(['fireball', 'fireball']);
+  }
+  expect(p.fusedSkill.name).toBe('Flaming Fireball');
+  const q = new Player(game, null, 'Again', 'mage', 0, 0, null);
+  q.loadSavedData({ ...p.exportSavedData() });
+  expect([q.fusedSkill.list.map(s => s.type), q.fusedSkill.mpCost]).toEqual([['fireball', 'fireball'], 4]);
+  p.fusedSkill.unfuse('fireball');
+  expect([p.fusedSkill.list.length, p.fusedSkill.name]).toEqual([1, 'Fireball']);
+  // one that's taken away goes completely
+  q.fusedSkill.drop('fireball');
+  expect(q.fusedSkill.list).toEqual([]);
 });
 
 test('the new jobs and scrolls survive a save', () => {

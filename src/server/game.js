@@ -511,9 +511,7 @@ class Game {
     const { type, name } = player.skills[index], fused = player.fusedSkill;
     if(!fused.list.some(s => s.type === type))
       return;
-    const { currCd, fromCd } = fused;
-    fused.drop(type);
-    Object.assign(fused, { currCd, fromCd }); // taking one out and putting it back isn't a way around the wait
+    fused.unfuse(type);
     socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'skills', message: '- Unfused ' + name + ' -'});
   }
 
