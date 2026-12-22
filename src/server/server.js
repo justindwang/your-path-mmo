@@ -237,7 +237,7 @@ game.onSaved = (saves) => { toReport.push(...saves); };
 const tellPokelabyrinth = () => {
   const saves = [...new Map(toReport.map((s) => [s.discordId, s])).values()];
   toReport = [];
-  return report(saves);
+  return report(saves).then((sent) => { if (!sent) toReport.unshift(...saves); }); // anything saved since is newer, and wins
 };
 setInterval(() => game.saveEveryone(), 60 * 1000);
 setInterval(tellPokelabyrinth, 15 * 1000);

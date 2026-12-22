@@ -15,8 +15,10 @@ const lineOf = (save) => ({
 
 function makeReporter(secret) {
   const sent = new Map(); // what PokeLabyrinth has already been told, so only news goes
+  let down = false; // said so already
+  // true once PokeLabyrinth has them all. Otherwise they're for trying again
   return async (saves) => {
-    if (!good(secret)) return;
+    if (!good(secret)) return true;
     const news = saves.filter((s) => !isGuest(s.discordId)).map(lineOf).filter((l) => sent.get(l.id) !== JSON.stringify(l));
     for (let i = 0; i < news.length; i += MOST) {
       const lines = news.slice(i, i + MOST);
@@ -28,13 +30,16 @@ function makeReporter(secret) {
           headers: { 'content-type': 'application/json', 'x-yourpath-sign': `${at}.${sign(secret, 'yourpath-stats', `${at}.${body}`).toString('hex')}` },
         });
         await res.body.text();
-        if (res.statusCode !== 200) { console.error('PokeLabyrinth refused the stats:', res.statusCode); return; }
+        if (res.statusCode !== 200) throw new Error(`it answered ${res.statusCode}`);
+        down = false;
         lines.forEach((l) => sent.set(l.id, JSON.stringify(l)));
       } catch (error) {
-        console.error("Couldn't send stats to PokeLabyrinth:", error.message);
-        return; // the next save tries again
+        if (!down) console.error("Couldn't send stats to PokeLabyrinth, and will keep trying:", error.message);
+        down = true;
+        return false;
       }
     }
+    return true;
   };
 }
 
