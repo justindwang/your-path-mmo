@@ -142,6 +142,11 @@ class Player{
     if(stat)
       stat.count += amount;
   }
+  reachFloor(floor){
+    var stat = this.stats.find(s => s.key == 'highest_floor');
+    if(stat && floor > stat.count)
+      stat.count = floor;
+  }
   earnGold(amount){
     this.gold += amount;
     this.countStat('gold_earned', amount);
@@ -151,27 +156,29 @@ class Player{
     // level up, as many times as it's enough for. What's left counts towards the next one
     while(this.exp >= this.expForNext){
         this.exp -= this.expForNext;
-        this.level++;
-        this.expForNext = this.exptoNextLevel(this.level);
-        var hpGain = this.hpGainFromVit();
-        var mpGain = this.mpGainFromInt();
-        this.hp += hpGain;
-        this.mp += mpGain;
-        this.hpMax += hpGain;
-        this.mpMax += mpGain;
-        if(this.hp > this.hpMax)
-            this.hp = this.hpMax;
-        if(this.mp > this.mpMax)
-            this.mp = this.mpMax;
-        this.strength += this.job.strengthGrowth;
-        this.intelligence += this.job.intelligenceGrowth;
-        this.vitality += this.job.vitalityGrowth;
-        this.agility += this.job.agilityGrowth;
-        this.luck += this.job.luckGrowth;
-        this.statPoints++;
-        this.applyAgility();
-        // this.game.console.logLevelUp(this.level);
+        this.levelUp();
     }
+  }
+  levelUp(){
+    this.level++;
+    this.expForNext = this.exptoNextLevel(this.level);
+    var hpGain = this.hpGainFromVit();
+    var mpGain = this.mpGainFromInt();
+    this.hp += hpGain;
+    this.mp += mpGain;
+    this.hpMax += hpGain;
+    this.mpMax += mpGain;
+    if(this.hp > this.hpMax)
+        this.hp = this.hpMax;
+    if(this.mp > this.mpMax)
+        this.mp = this.mpMax;
+    this.strength += this.job.strengthGrowth;
+    this.intelligence += this.job.intelligenceGrowth;
+    this.vitality += this.job.vitalityGrowth;
+    this.agility += this.job.agilityGrowth;
+    this.luck += this.job.luckGrowth;
+    this.statPoints++;
+    this.applyAgility();
   }
   heal(amount){
     this.countStat('hp_healed', Math.max(0, Math.min(amount, this.hpMax - this.hp)));
@@ -501,6 +508,11 @@ class Player{
       if(value.count)
         temp.count = value.count;
       this.stats.push(temp);
+    }
+    // counters added since this was saved
+    for (const key of Object.keys(STAT_TYPES)) {
+      if(!this.stats.some(s => s.key == key))
+        this.stats.push(new Stat(this.game, key));
     }
   }
 

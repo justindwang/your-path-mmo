@@ -29,6 +29,14 @@ class FusedSkill {
         this.maxCd = this.averageCd();
         this.color = mapRankToColor(this.rank);
     }
+    // without that one: as if the others had been picked
+    drop(type){
+        const rest = this.list.filter((s) => s.type !== type);
+        this.list = [];
+        this.name = this.mpCost = this.rank = this.color = null;
+        this.maxCd = this.currCd = 0;
+        rest.forEach((s) => this.add(s));
+    }
     averageRank() {
         const rankMapping = { F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 };
         const reverseRankMapping = { 1: 'F', 2: 'E', 3: 'D', 4: 'C', 5: 'B', 6: 'A', 7: 'S' };

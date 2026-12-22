@@ -59,6 +59,11 @@ var STAT_TYPES = {
         group: 'misc',
         rank: 'E'
     }),
+    highest_floor: makeCounterStat({
+        name: 'Highest Floor',
+        group: 'misc',
+        rank: 'E'
+    }),
     gold_earned: makeCounterStat({
         name: 'Gold Earned',
         group: 'misc',

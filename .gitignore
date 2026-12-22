@@ -6,3 +6,4 @@ dist/
 .env
 
 bind-log.jsonl
+grant-log.jsonl

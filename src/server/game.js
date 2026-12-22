@@ -29,6 +29,7 @@ class Game {
     this.shouldSendUpdate = false;
     setInterval(this.update.bind(this), 1000 / 60);
     this.shop = this.generateShop();
+    this.keep = new Set(); // guests given something (grants.js), so they're saved whatever they've done
 
     this.floors = {};
     // populating floors
@@ -494,6 +495,7 @@ class Game {
       this.floors[player.floor].entityManager.remove(player);
       let pos = this.generatePlayerStartPosition(floor);
       this.floors[floor].entityManager.add(floor, pos[0], pos[1], player);
+      player.reachFloor(floor);
     }
     else{
       var socket = this.sockets[player.socketId];
@@ -643,7 +645,7 @@ class Game {
   // Function to add or update a player in the database
   addOrUpdatePlayer(playerData){
     // a guest who hasn't done anything yet isn't worth a row
-    if(playerData.discordId.startsWith('g_') && playerData.level === 1 && !playerData.exp && !playerData.gold)
+    if(playerData.discordId.startsWith('g_') && playerData.level === 1 && !playerData.exp && !playerData.gold && !this.keep.has(playerData.discordId))
       return Promise.resolve();
 
     const { discordId, ...fields } = playerData;

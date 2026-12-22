@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const sqlite3 = require('sqlite3');
 const { isGuest, sign, good } = require('./link');
+const { makeGrants } = require('./grants');
 
 // What the YourPath tab in PokeLabyrinth's admin dashboard asks for: who's on, a player's save, linking a guest to an account,
 // taking a link back, and the latest errors. Only PokeLabyrinth's server can ask, signed with the secret the two share, and it
@@ -9,6 +10,7 @@ const { isGuest, sign, good } = require('./link');
 // Links are written down in the same log as scripts/bind-guest.js, so either one can undo the other's.
 const LOG = 'bind-log.jsonl';
 const KEY = /^(\d{17,20}|pl_[\w:-]{1,64})$/;
+const ANYONE = /^(\d{17,20}|pl_[\w:-]{1,64}|g_[0-9a-f]{32})$/;
 
 // the last errors, as they were printed
 const errors = [];
@@ -45,7 +47,16 @@ function makeAdmin({ game, secret, oneAtATime }) {
   };
   const on = (key) => Object.values(game.players).some((p) => p.discordId === key);
 
+  const grants = makeGrants({ game, saved, oneAtATime });
+  // one player, by the key they're saved under, or a guest without one by who's playing
+  const whom = ({ key, code, name }) => (ANYONE.test(key || '') ? { key, name } : !key && typeof code === 'string' && code ? { code, name } : null);
+  const about = (act) => async (ask) => { const who = whom(ask); return who ? grants[act]({ ...who, list: ask.list }) : { error: 'nobody named' }; };
+
   const acts = {
+    // things given and taken away (grants.js)
+    person: about('person'),
+    grant: about('grant'),
+    ungrant: ({ id }) => grants.ungrant({ id: String(id) }),
     async look({ q }) {
       const words = String(q || '').trim().slice(0, 64);
       const log = readLog();
