@@ -94,7 +94,7 @@ const grow = (n, early, late) => early ** (Math.min(n, STEEP) - LAST_MADE) * (Ma
 const goldAt = n => 120 * n * n / (n * n + 250);
 const curve = n => ({
   hp: Math.round(60 * grow(n, 1.308, 4.1)),
-  strength: Math.round((10 + 4.5 * Math.min(depth(n), STEEP - LAST_MADE)) * (Math.max(n, STEEP) / STEEP) ** 0.6),
+  strength: Math.round((10 + 4 * Math.min(depth(n), STEEP - LAST_MADE)) * (Math.max(n, STEEP) / STEEP) ** 0.45),
   exp: Math.round(40 * grow(n, 1.22, 3)),
   weapon: 8 + 8 * grow(n, 1.3, 4),
   shard: Math.round(2.4 * goldAt(n)),

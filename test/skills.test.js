@@ -82,7 +82,7 @@ test('Salt Spray splashes', () => {
 test('Haste is quicker for 5 seconds, and leaves agility alone', () => {
   ready('haste');
   const agility = p.agility;
-  const before = p.maxMoveCd;
+  const before = p.maxMoveCd, attacks = p.maxActionCd;
   p.queueSkill({ x: 13, y: 12 });
   expect(p.maxMoveCd).toBeLessThan(before);
   p.levelUp(); // works out their speed again
@@ -90,7 +90,7 @@ test('Haste is quicker for 5 seconds, and leaves agility alone', () => {
   for (let i = 0; i < 99; i++) p.update();
   expect(p.maxMoveCd).toBeLessThan(before);
   p.update();
-  expect([p.maxMoveCd, p.maxActionCd, p.agility]).toEqual([before, before, agility]);
+  expect([p.maxMoveCd, p.maxActionCd, p.agility]).toEqual([before, attacks, agility]);
 });
 
 test('Feral Claw swipes 3 times, and Triple Shot hits the 3 nearest', () => {

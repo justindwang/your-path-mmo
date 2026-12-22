@@ -8,7 +8,7 @@ const Skill = require('./skill');
 const FusedSkill = require('./fused-skill');
 const { Stat, STAT_TYPES } = require('./stat');
 const { goldAt, LAST_MADE } = require('./depths');
-const { stepTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky } = require('../shared/stats');
+const { walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky, finds } = require('../shared/stats');
 
 class Player{
   constructor(game, socketId, name, job, x, y, discordId) {
@@ -263,7 +263,7 @@ class Player{
   // ticks between steps, and between attacks. Not whole ones, so what's over counts towards the next (queueMove, queueAttack)
   applyPace(){
     var quick = cd => this.hurryCd > 0 ? Math.max(Math.min(4, cd), cd - 3) : cd;
-    this.maxMoveCd = quick(stepTicks(this.agility));
+    this.maxMoveCd = quick(walkTicks(this.agility));
     this.maxActionCd = quick(attackTicks(this.agility));
   }
   update() {
@@ -355,7 +355,7 @@ class Player{
     if(target.dead){
       if(class_ == 'entity'){
         var loot = getRandomFromRate(target.loot);
-        if(loot == 'nothing' && Math.random() < lucky(this.luck))
+        if(loot == 'nothing' && Math.random() < finds(this.luck))
           loot = getRandomFromRate(target.loot);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);
@@ -427,7 +427,7 @@ class Player{
     if(target.dead){
       if(class_ == 'entity'){
         var loot = getRandomFromRate(target.loot);
-        if(loot == 'nothing' && Math.random() < lucky(this.luck))
+        if(loot == 'nothing' && Math.random() < finds(this.luck))
           loot = getRandomFromRate(target.loot);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);

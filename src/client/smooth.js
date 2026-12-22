@@ -3,7 +3,7 @@
 import { getCurrentState } from './state';
 
 const { RENDER_SIZE, TILE_SIZE, TICK_RATE } = require('../shared/constants');
-const { stepTicks } = require('../shared/stats');
+const { walkTicks } = require('../shared/stats');
 
 const HALF = Math.floor(RENDER_SIZE * 0.5);
 const MONSTER_STEP_MS = 350;
@@ -49,7 +49,7 @@ export function smoothOn() {
 
 // how long the server makes this player wait between steps
 function stepMs(agility) {
-  const ticks = stepTicks(agility);
+  const ticks = walkTicks(agility);
   // a bit slower than the steps come, so walking never stops for a moment on every tile
   return (ticks * 1000 / TICK_RATE) * 1.12;
 }

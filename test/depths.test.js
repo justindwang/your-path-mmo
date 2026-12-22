@@ -104,7 +104,8 @@ test('every boss warns first, hurts only who stays on the red, and a stun stops 
 test('there is no last floor, and every one has its own name', () => {
   expect(new Set(Array.from({ length: 5000 }, (_, i) => floorData(i + 5).name)).size).toBe(5000);
   DEEP.slice(1).forEach(n => {
-    ['hp', 'strength', 'exp', 'weapon'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k]));
+    ['hp', 'exp', 'weapon'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k]));
+    expect(curve(n).strength).toBeGreaterThanOrEqual(curve(n - 1).strength); // whole numbers, and it climbs slowly down there
     expect(goldAt(n)).toBeGreaterThan(goldAt(n - 1));
     expect(goldAt(n)).toBeLessThan(120);
   });
