@@ -364,6 +364,10 @@ class Game {
       if(item.group == 'revive'){
         player.dead = false;
         player.sprite = player.outfit.sprite;
+        // the dead are taken off their floor, so they're put back where they fell
+        var manager = this.floors[player.floor].entityManager;
+        manager.remove(player);
+        manager.add(player.floor, player.x, player.y, player);
         player.heal(item.healAmount);
         if(amount>1)
             player.inventory[index][1]--;

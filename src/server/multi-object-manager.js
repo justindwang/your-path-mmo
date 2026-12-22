@@ -70,12 +70,14 @@ class MultiObjectManager {
         arr.push(obj);
         return obj;
     }
+    // Nothing happens if it's already gone, like somebody dead who respawns. splice(-1) would take out whoever moved last,
+    // and a player who isn't in objects never gets to take another step
     remove(obj) {
-        var arr = this.map.get(obj.x, obj.y);
-        var index = arr.indexOf(obj);
-        arr.splice(index, 1);
-        index = this.objects.indexOf(obj);
-        this.objects.splice(index, 1);
+        [this.map.get(obj.x, obj.y), this.objects].forEach(list => {
+            var index = list.indexOf(obj);
+            if(index !== -1)
+                list.splice(index, 1);
+        });
     }
     move(x, y, object) {
         this.remove(object);
