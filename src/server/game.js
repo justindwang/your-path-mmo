@@ -8,6 +8,7 @@ const Floor = require('./floor');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
 const { FLOOR_DATA } = require('../shared/constants');
 
+const STAT_NAMES = ['strength', 'vitality', 'agility', 'intelligence', 'luck'];
 const STARTING_JOBS = ['knight', 'knightess', 'warrior', 'warrioress', 'ranger', 'archeress', 'mage', 'sorceress', 'ninja', 'kunoichi'];
 
 // Anything can be sent by a page, and an error nobody catches stops the game for everyone. So what comes in is checked,
@@ -465,11 +466,18 @@ class Game {
   }
 
   playerIncreaseStat(player, stat){
+    if(!(player.statPoints > 0) || STAT_NAMES.indexOf(stat) === -1)
+      return;
     player.statPoints--;
     player[stat]++;
+    if(stat == 'agility')
+      player.applyAgility();
   }
 
   playerRespawn(player){
+    // it heals fully, so it's only for the dead
+    if(!player.dead)
+      return;
     let pos = this.generatePlayerStartPosition(1);
     player.fullHeal();
     player.sprite = player.outfit.sprite;

@@ -178,7 +178,7 @@ class Player{
     var cd = 10;
     if(this.agility >= 100)
       cd = 5;
-    else if (this.agiliy >= 75)
+    else if (this.agility >= 75)
       cd = 6;
     else if (this.agility >= 50)
       cd = 7;
