@@ -1,5 +1,5 @@
 // What a monster can drop, in a corner of the map. A right click on it shows it until the next click, or another right click
-// on the same kind. A tap shows it for a few seconds
+// on the same kind. A tap shows it for a few seconds. A controller has a button for it (hand/pad.js)
 import { getCurrentState } from './state';
 import { getHoveredCoords, updateHoveredTile } from './renderer';
 import { rankToColorHtml } from '../shared/util';
@@ -15,9 +15,8 @@ let byMouse = true;
 let shown = null; // { name, left, low, until }
 let drawn = '';
 
-function pointedAt() {
+function monsterAt({ x, y }) {
   const { sprites, drops } = getCurrentState();
-  const { x, y } = getHoveredCoords();
   const thing = drops && sprites && x !== null && sprites[x] && sprites[x][y];
   // players can be called anything, and they're the ones with an id
   return thing && !thing.socketId && drops[thing.name] ? { name: thing.name, left: x < sprites.length / 2, low: y >= sprites.length / 2 } : null;
@@ -42,12 +41,20 @@ function draw() {
 }
 draw();
 
+// at: a tile in view. The same kind again puts it away, and so does no monster there
+export function toggleDrops(at) {
+  const on = at && monsterAt(at);
+  shown = on && !(shown && shown.name === on.name) ? { ...on, until: Infinity } : null;
+}
+export function hideDrops() {
+  shown = null;
+}
+
 canvas.addEventListener('contextmenu', (event) => {
   event.preventDefault();
   if (!byMouse) return; // a long press
   updateHoveredTile(event);
-  const on = pointedAt();
-  shown = on && !(shown && shown.name === on.name) ? { ...on, until: Infinity } : null;
+  toggleDrops(getHoveredCoords());
 });
 document.addEventListener('pointerdown', (event) => {
   byMouse = event.pointerType === 'mouse';
@@ -56,6 +63,6 @@ document.addEventListener('pointerdown', (event) => {
 canvas.addEventListener('pointerdown', (event) => {
   if (byMouse) return;
   updateHoveredTile(event);
-  const on = pointedAt();
+  const on = monsterAt(getHoveredCoords());
   shown = on && { ...on, until: performance.now() + SHOW_MS };
 });

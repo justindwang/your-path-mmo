@@ -87,6 +87,10 @@ body.hand.pad #h-walk { display: none; }
 body.hand.pad kbd { display: inline-block; }
 body.hand.pad .h-btn kbd { position: absolute; left: 50%; top: calc(-10px * var(--s)); transform: translateX(-50%); padding: 0 calc(7px * var(--s)); border-radius: calc(9px * var(--s)); background: #e5e5e5; color: #2f1e14; font-size: calc(15px * var(--s)); line-height: calc(19px * var(--s)); white-space: nowrap; }
 body.hand.pad #h-menu kbd { display: none; }
+body.hand #h-drops { display: none; }
+body.hand.pad #h-drops { display: block; position: fixed; z-index: 9; right: calc(var(--r) + var(--edge)); top: calc(var(--t) + var(--edge) + 58px * var(--s)); margin: 0; font-size: calc(17px * var(--s)); line-height: calc(19px * var(--s)); color: #e5e5e5; text-shadow: 0 1px 3px #000; }
+body.hand #h-drops.h-off { visibility: hidden; }
+body.hand.pad #h-drops kbd { margin-right: calc(6px * var(--s)); padding: 0 calc(7px * var(--s)); border-radius: calc(9px * var(--s)); background: #e5e5e5; color: #2f1e14; text-shadow: none; font-size: calc(15px * var(--s)); }
 body.hand.pad #h-buttons { row-gap: calc(18px * var(--s)); }
 
 /* ---- the menus: one sheet over the game ---- */
