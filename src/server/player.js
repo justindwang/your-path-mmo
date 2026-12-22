@@ -605,9 +605,9 @@ class Player{
   }
 
   loadSavedData(playerData){
-    this.sprite = this.outfit.sprite; // not the saved one, which can be a picture that's gone
     this.job = new Job(playerData.job);
     this.outfit = new Outfit(playerData.outfit);
+    this.sprite = this.outfit.sprite; // not the saved one, which can be a picture that's gone
     this.level = playerData.level;
     this.title = playerData.title;
     this.gold = playerData.gold;

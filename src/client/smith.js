@@ -16,7 +16,7 @@ let asked = '';      // the bag and gold the last answer was for
 let shownGold = null;
 
 const same = (w, at) => at && w.type === at.type && w.index === at.index;
-const button = (what, text, cls = '') => `<button class="smith-button ${cls}" data-smith="${what}">${text}</button>`;
+const button = (what, text, cls = '') => `<button class="menu-button ${cls}" data-smith="${what}">${text}</button>`;
 const price = (cost, gold) => `<span class="smith-price${gold < cost ? ' short' : ''}"><img src="assets/icons/gold.png"/>${count(cost)}</span>`;
 
 function row(w, i) {

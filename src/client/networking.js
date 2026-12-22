@@ -2,7 +2,7 @@
 // https://victorzhou.com/blog/build-an-io-game-part-1/#4-client-networking
 import io from 'socket.io-client';
 import { processGameUpdate } from './state';
-import { manageLogin, stopGame } from './index';
+import { manageLogin, lostGame, foundAgain } from './index';
 import { log } from './input';
 import { smithAnswer } from './smith';
 const Constants = require('../shared/constants');
@@ -23,10 +23,11 @@ export const connect = onGameOver => (
     socket.on(Constants.MSG_TYPES.AUTHENTICATED, manageLogin);
     socket.on(Constants.MSG_TYPES.LOG_MESSAGE, log);
     socket.on(Constants.MSG_TYPES.SMITH, smithAnswer);
-    socket.on('disconnect', () => {
+    socket.on('disconnect', (reason) => {
       console.log('Disconnected from server.');
-      stopGame();
+      lostGame(reason);
     });
+    socket.on('connect', foundAgain); // not the first time, which was before this
   })
 );
 

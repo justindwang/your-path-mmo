@@ -277,18 +277,20 @@ test('a save with a picture that is gone wears its outfit', () => {
   expect(p.sprite).toBe('knight.png');
 });
 
-test('shop weapons cost what they do, and none sells back for more than half', () => {
-  const { Item, ITEM_TYPES, shopCost } = require('../src/server/item');
+test('shop weapons cost what they earn, and none sells back for more than half', () => {
   const cost = type => new Item({}, type).cost;
   expect(['stinger', 'kings_resent', 'desolation', 'heavens_arrow', 'whip_of_fortune', 'barans_blades', 'excalibur'].map(cost))
-    .toEqual([430, 1100, 3100, 17000, 35000, 75000, 95000]);
+    .toEqual([500, 1000, 2000, 30000, 41000, 86000, 47000]);
   Object.keys(ITEM_TYPES).filter(t => ITEM_TYPES[t].group === 'weapon').forEach(t => {
     const item = new Item({}, t);
     expect([t, item.sellPrice() * 2 <= item.cost]).toEqual([t, true]);
   });
-  const sword = (Str, range = 1) => shopCost({ stat1: 'Str', stat1Modifier: Str, range });
-  expect(sword(200)).toBeGreaterThan(sword(100));
-  expect(sword(100, 3)).toBeGreaterThan(sword(100));
+});
+
+test('a save wears the outfit they had on, not their job\'s', () => {
+  const p = new Player(game, null, 'Old', 'knight', 0, 0, null);
+  p.loadSavedData({ ...p.exportSavedData(), hp: 10, outfit: 'keikogi' });
+  expect(p.sprite).toBe(OUTFIT_TYPES.keikogi.sprite);
 });
 
 test('the stats menu says what the next point really does', () => {

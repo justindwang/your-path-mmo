@@ -1,7 +1,7 @@
 const { merge, mapRankToColor, selectRandomElement, arrFind } = require('../shared/util');
 const Constants = require('../shared/constants');
 const { deepItem } = require('./depths');
-const { worked, readType, extras, tidy, gives } = require('./smith');
+const { worked, readType } = require('./smith');
 const Job = require('./job');
 const Outfit = require('./outfit');
 const Skill = require('./skill');
@@ -16,14 +16,6 @@ var makeMpRecoveryItem = function(obj){
 
 var makeWeapon = function(obj){
     return merge(obj, Defaults.weapon);
-};
-
-// What the shop asks for a weapon, from what it does: 1,000 gold for 10 Strength at arm's length, and 2.35 times as much
-// for every doubling. Its reach and its other stats count for what they're worth (extras in smith.js). `sells` keeps what a
-// shop gives for one as it was
-const shopCost = (weapon) => tidy(1000 * (gives(weapon, 'Str') * extras(weapon) / 10) ** 1.234);
-var makeShopWeapon = function(obj){
-    return makeWeapon({ ...obj, cost: shopCost(obj) });
 };
 
 var makeMaterial = function(obj){
@@ -280,7 +272,7 @@ var ITEM_TYPES = {
         range: 1,
         cost: 10,
     }),
-    kings_resent: makeShopWeapon({
+    kings_resent: makeWeapon({
         name: 'King\'s Resent',
         sprite: 'kings_resent.png',
         rank: 'C',
@@ -290,6 +282,7 @@ var ITEM_TYPES = {
         stat2Modifier: 5,
         range: 1,
         sells: 500,
+        cost: 1000,
     }),
 
     // melee weapons
@@ -481,7 +474,7 @@ var ITEM_TYPES = {
     }),
 
     // fillin rank items
-    stinger: makeShopWeapon({
+    stinger: makeWeapon({
         name: 'Stinger',
         sprite: 'stinger.png',
         rank: 'D',
@@ -490,13 +483,14 @@ var ITEM_TYPES = {
         stat2: 'Agi',
         stat2Modifier: 2,
         range: 1,
+        cost: 500,
     }),
     secret_rocks: makeMaterial({
         name: 'Secret Rocks',
         rank: 'B',
         cost: 2000,
     }),
-    desolation: makeShopWeapon({
+    desolation: makeWeapon({
         name: 'Desolation',
         sprite: 'desolation.png',
         rank: 'B',
@@ -506,8 +500,12 @@ var ITEM_TYPES = {
         stat2Modifier: 10,
         range: 1,
         sells: 1000,
+        cost: 2000,
     }),
-    whip_of_fortune: makeShopWeapon({
+    // The big four's prices come from what each earns, measured with a bot at level 15 on floors 1 to 6 and level 25 on floors 7 to 12:
+    // about two hours of the gold it brings in beyond King's Resent, with the first six floors and the best floor it can farm counting
+    // the same. Reach is worth a lot there, since it's less walking between monsters. `sells` is what a shop gives for one
+    whip_of_fortune: makeWeapon({
         name: 'Whip of Fortune',
         sprite: 'whip_of_fortune.png',
         rank: 'A',
@@ -517,8 +515,9 @@ var ITEM_TYPES = {
         stat2Modifier: 50,
         range: 3,
         sells: 2500,
+        cost: 41000,
     }),
-    barans_blades: makeShopWeapon({
+    barans_blades: makeWeapon({
         name: 'Baran\'s Blades',
         sprite: 'barans_blades.png',
         rank: 'S',
@@ -528,8 +527,9 @@ var ITEM_TYPES = {
         stat2Modifier: 100,
         range: 1,
         sells: 5000,
+        cost: 86000,
     }),
-    excalibur: makeShopWeapon({
+    excalibur: makeWeapon({
         name: 'Excalibur',
         sprite: 'excalibur.png',
         rank: 'S',
@@ -537,8 +537,9 @@ var ITEM_TYPES = {
         stat1Modifier: 400,
         range: 1,
         sells: 7500,
+        cost: 47000,
     }),
-    heavens_arrow: makeShopWeapon({
+    heavens_arrow: makeWeapon({
         name: 'Heaven\'s Arrow',
         sprite: 'heavens_arrow.png',
         rank: 'S',
@@ -546,6 +547,7 @@ var ITEM_TYPES = {
         stat1Modifier: 50,
         range: 5,
         sells: 7500,
+        cost: 30000,
     }),
 }
 
@@ -619,4 +621,4 @@ class Item {
         };
     }
 }
-module.exports = {Item: Item, ITEM_TYPES: ITEM_TYPES, shopCost};
+module.exports = {Item: Item, ITEM_TYPES: ITEM_TYPES};
