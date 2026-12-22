@@ -8,7 +8,7 @@ const Skill = require('./skill');
 const FusedSkill = require('./fused-skill');
 const { Stat, STAT_TYPES } = require('./stat');
 const { goldAt, LAST_MADE } = require('./depths');
-const { walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky, finds } = require('../shared/stats');
+const { START, walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky, finds } = require('../shared/stats');
 
 class Player{
   constructor(game, socketId, name, job, x, y, discordId) {
@@ -50,13 +50,10 @@ class Player{
     this.exp = 0;
     this.expForNext = 10;
 
-    this.strength = 2;
-    this.vitality = 1,
-    this.agility = 1,
-    this.intelligence = 1,
-    this.luck = 1,
+    Object.assign(this, START);
 
-    this.statPoints = 0,
+    this.statPoints = 0;
+    this.statReset = 0; // stat resets they can still use. Only characters from before stats changed have one (loadSavedData)
 
     this.pendingAction = false;
     this.bleeds = true;
@@ -204,6 +201,25 @@ class Player{
     this.grow(healthFor(this.level, this.own('vitality')) - had[0], mpFor(this.level, this.own('intelligence')) - had[1]);
     this.enoughOfBoth();
     this.applyAgility();
+  }
+  // every point they've put into their stats, which a reset gives back
+  pointsSpent(){
+    return Object.keys(START).reduce((sum, stat) => sum + Math.max(0, this.own(stat) - START[stat]), 0);
+  }
+  // All of it back to spend again, once. Their health and MP are then what the rules give, so what they had over that goes
+  resetStats(){
+    var points = this.pointsSpent();
+    if(this.dead || !(this.statReset > 0) || !points)
+      return 0;
+    this.statReset--;
+    Object.keys(START).forEach(stat => { this[stat] -= Math.max(0, this.own(stat) - START[stat]); });
+    this.statPoints += points;
+    this.hpOwn = healthFor(this.level, this.own('vitality'));
+    this.mpMax = mpFor(this.level, this.own('intelligence'));
+    this.wearHealth();
+    this.enoughOfBoth();
+    this.applyAgility();
+    return points;
   }
   levelUp(){
     this.growing(() => {
@@ -632,6 +648,7 @@ class Player{
     this.skills = this.loadArrFromSave(Skill, playerData.skills, true);
     this.fusedSkill.load(playerData.fusedSkill);
     this.statPoints = playerData.statPoints || 0;
+    this.statReset = playerData.statReset == null ? 1 : playerData.statReset; // a save from before there was one
     this.uid = playerData.uid || this.uid;
     this.enoughOfBoth();
     // as quick as their agility makes them, from the start and not only from the next level up
@@ -668,6 +685,7 @@ class Player{
       jobs: exportArr(this.jobs),
       stats: this.exportStats(),
       statPoints: this.statPoints,
+      statReset: this.statReset,
       uid: this.uid,
 
       exp: this.exp,
@@ -716,6 +734,7 @@ class Player{
       intelligence: this.intelligence,
       luck: this.luck,
       statPoints: this.statPoints,
+      canReset: this.statReset > 0 && !this.dead ? this.pointsSpent() : 0, // points a reset would give back
 
       weapon: this.weapon.serializeForMenuUpdate(),
       inventory: this.inventory.map(function(arr){

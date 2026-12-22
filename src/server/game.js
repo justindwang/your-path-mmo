@@ -509,6 +509,12 @@ class Game {
     player.growing(() => { player[stat]++; });
   }
 
+  playerResetStats(player, socket){
+    const points = player.resetStats();
+    if(points)
+      socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- You got ' + points + ' stat points back -'});
+  }
+
   playerSmith(player, { index, weapon, what, cost, uses }, socket){
     const { no, done, type } = smith.work(this, player, { index, type: weapon, what, cost, uses });
     // what it did shows on the weapon itself, so only a no needs saying
@@ -944,6 +950,7 @@ class Game {
         case 'smith-look': socket.emit(Constants.MSG_TYPES.SMITH, { list: smith.look(this, player) }); return;
         case 'smith-work': this.playerSmith(player, input, socket); return;
         case 'up-stat': this.playerIncreaseStat(player, input.stat); return;
+        case 'reset-stats': this.playerResetStats(player, socket); return;
         case 'respawn': this.playerRespawn(player); return;
       }
     }

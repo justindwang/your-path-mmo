@@ -17,6 +17,7 @@ function stepTicks(agility) {
 // Walking starts closer to its fastest than attacking does, since getting to the next monster is most of a fight
 const walkTicks = agility => Math.min(stepTicks(agility), 7.5 - 2.5 * Math.min(agility, 100) / 100);
 const attackTicks = agility => stepTicks(agility) / (1 + Math.max(0, agility - 100) / 400);
+const START = { strength: 2, vitality: 1, agility: 1, intelligence: 1, luck: 1 }; // what everybody begins with
 const healthAt = level => 20 + 10 * (level - 1);
 const healthFor = (level, vitality) => Math.floor(healthAt(level) * (1 + vitality / 50));
 const mpFor = (level, intelligence) => 20 + level + intelligence;
@@ -57,4 +58,4 @@ function explain(stat, me) {
   return lines;
 }
 
-module.exports = { explain, stepTicks, walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky, finds };
+module.exports = { START, explain, stepTicks, walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky, finds };

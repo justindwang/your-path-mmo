@@ -322,3 +322,42 @@ test('the cooldown circle starts full for anybody', () => {
   const f = p.fusedSkill.serializeForMenuUpdate();
   expect([f.currCd, f.fromCd, f.cd]).toEqual([50, 50, 2.5]);
 });
+
+test('a character from before stats changed gets one reset, with every point back and none made', () => {
+  const said = [], socket = { id: 'before', emit: (type, m) => said.push(m.message) };
+  game.addPlayer(socket, 'before', 'knight');
+  const q = game.players.before;
+  const saved = q.exportSavedData();
+  const load = more => q.loadSavedData({ ...saved, ...more });
+  const reset = () => game.handleMenuInput(socket, { type: 'reset-stats' });
+  const own = () => ['strength', 'vitality', 'agility', 'intelligence', 'luck'].map(s => q.own(s));
+  // a new character has none, saved or not
+  q.strength += 5;
+  reset();
+  expect([q.strength - q.fromWeapon('strength'), q.statPoints, q.exportSavedData().statReset]).toEqual([7, 0, 0]);
+
+  load({ statReset: null, level: 50, hpMax: 5000, hp: 5000, strength: 22, vitality: 106, agility: 6, intelligence: 1, luck: 3, statPoints: 4, weapon: 'desolation' });
+  // a save counts what the weapon in hand adds, which is the weapon's own and stays on it
+  const [gearStr, gearVit] = [q.fromWeapon('strength'), q.fromWeapon('vitality')];
+  expect([gearStr, gearVit]).toEqual([10, 75]);
+  const total = own().reduce((a, b) => a + b, 0) + q.statPoints;
+  const spent = q.pointsSpent();
+  reset();
+  expect(own()).toEqual([2, 1, 1, 1, 1]);
+  expect(own().reduce((a, b) => a + b, 0) + q.statPoints).toBe(total);
+  expect([q.strength, q.vitality]).toEqual([2 + gearStr, 1 + gearVit]);
+  expect(q.hpOwn).toBe(Math.floor(510 * (1 + 1 / 50)));
+  expect(q.hp).toBeLessThanOrEqual(q.hpMax);
+  expect(said.filter(m => /points back/.test(m))).toEqual([`- You got ${spent} stat points back -`]);
+  // once: not again now, after spending them, or after a save and a load
+  const points = q.statPoints;
+  reset();
+  game.playerIncreaseStat(q, 'luck');
+  reset();
+  expect([q.statPoints, q.own('luck')]).toEqual([points - 1, 2]);
+  const kept = q.exportSavedData();
+  expect(kept.statReset).toBe(0);
+  q.loadSavedData(kept);
+  reset();
+  expect([q.statPoints, q.own('luck')]).toEqual([points - 1, 2]);
+});
