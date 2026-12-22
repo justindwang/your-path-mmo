@@ -1,13 +1,17 @@
 const { request } = require('undici');
 const { isGuest, sign, good } = require('./link');
 
-// Level, enemies killed, gold earned and the highest floor reached go to PokeLabyrinth's leaderboards, for people it knows. Signed with the secret the
-// two servers share, so nobody else can send any. Guests are never sent. PokeLabyrinth drops the ones it doesn't know.
+// Level, enemies killed, gold earned, the highest floor reached, jobs changed and skills used go to PokeLabyrinth's leaderboards and quests, for people
+// it knows. Signed with the secret the two servers share, so nobody else can send any. Guests are never sent. PokeLabyrinth
+// drops the ones it doesn't know.
 const HOME = (process.env.POKELABYRINTH_URL || 'https://pokelabyrinth.com').replace(/\/$/, '');
 const MOST = 100; // in one go
 
 const count = (stats, key) => { try { return JSON.parse(stats)[key].count || 0; } catch (error) { return 0; } };
-const lineOf = (save) => ({ id: save.discordId, level: save.level, kills: count(save.stats, 'enemies_killed'), gold: count(save.stats, 'gold_earned'), floor: count(save.stats, 'highest_floor') });
+const lineOf = (save) => ({
+  id: save.discordId, uid: save.uid, level: save.level, kills: count(save.stats, 'enemies_killed'), gold: count(save.stats, 'gold_earned'),
+  floor: count(save.stats, 'highest_floor'), jobs: count(save.stats, 'jobs_changed'), skills: count(save.stats, 'skills_used'),
+});
 
 function makeReporter(secret) {
   const sent = new Map(); // what PokeLabyrinth has already been told, so only news goes

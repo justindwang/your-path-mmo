@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const Constants = require('../shared/constants');
 const { getOffsetCoordsFromDirection, COLORS, mapAbbrToStat, randomColor, getRandomFromRate, serializeArray, exportArr } = require('../shared/util');
 const { Item } = require('./item');
@@ -20,6 +21,8 @@ class Player{
     this.jobs = [];
     this.outfits = [new Outfit('casual_hoodie'), new Outfit('casual_blouse')];
     this.stats = this.initializeStats();
+    // this character's own id, for good: it stays the same when they're linked to another account (PokeLabyrinth's quests)
+    this.uid = crypto.randomBytes(16).toString('hex');
 
     // other players' pages put it in their HTML
     this.name = String(name).replace(/[<>]/g, '').slice(0, 30);
@@ -74,9 +77,6 @@ class Player{
     this.dodges = 0;
     this.damageReduction = 0;
 
-    if(name == 'tests'){
-      this.inventory.push([new Item(this.game, 'job_change_ticket'), 30]);
-    }
   }
   getClass(){
     return 'player';
@@ -572,6 +572,7 @@ class Player{
     this.skills = this.loadArrFromSave(Skill, playerData.skills, true);
     this.fusedSkill.load(playerData.fusedSkill);
     this.statPoints = playerData.statPoints || 0;
+    this.uid = playerData.uid || this.uid;
     // as quick as their agility makes them, from the start and not only from the next level up
     this.applyAgility();
     // left while dead: they come back the way Respawn would have brought them
@@ -606,6 +607,7 @@ class Player{
       jobs: exportArr(this.jobs),
       stats: this.exportStats(),
       statPoints: this.statPoints,
+      uid: this.uid,
 
       exp: this.exp,
       expForNext: this.expForNext,
