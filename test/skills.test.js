@@ -275,3 +275,17 @@ test('a save with a picture that is gone wears its outfit', () => {
   p.loadSavedData({ ...p.exportSavedData(), hp: 10, sprite: 'gen/hero-knight.svg' });
   expect(p.sprite).toBe('knight.png');
 });
+
+test('shop weapons cost what they do, and none sells back for more than half', () => {
+  const { Item, ITEM_TYPES, shopCost } = require('../src/server/item');
+  const cost = type => new Item({}, type).cost;
+  expect(['stinger', 'kings_resent', 'desolation', 'heavens_arrow', 'whip_of_fortune', 'barans_blades', 'excalibur'].map(cost))
+    .toEqual([430, 1000, 1000, 17000, 27000, 75000, 95000]);
+  Object.keys(ITEM_TYPES).filter(t => ITEM_TYPES[t].group === 'weapon').forEach(t => {
+    const item = new Item({}, t);
+    expect([t, item.sellPrice() * 2 <= item.cost]).toEqual([t, true]);
+  });
+  const sword = (Str, range = 1) => shopCost({ stat1: 'Str', stat1Modifier: Str, range });
+  expect(sword(200)).toBeGreaterThan(sword(100));
+  expect(sword(100, 3)).toBeGreaterThan(sword(100));
+});
