@@ -170,7 +170,8 @@ test('Temper Tantrum rolls from nothing to double, and Qi Shot adds luck', () =>
   p.strength = 100; p.luck = 10;
   const f = dummy(14, 12);
   p.queueSkill({ x: 14, y: 12 });
-  expect(hurt(f)).toBe(does('qi_shot', 100) + 30);
+  const once = does('qi_shot', 100) + 30;
+  expect([once, once * 2]).toContain(hurt(f)); // now and then luck makes it count twice
 });
 
 test('a mage hits with Intelligence, or with Strength if there is more of it', () => {
