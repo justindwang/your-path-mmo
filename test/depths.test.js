@@ -1,6 +1,8 @@
 const Game = require('../src/server/game');
 const { Item } = require('../src/server/item');
 const { floorData, deepItem, curve, isBossFloor } = require('../src/server/depths');
+const Entity = require('../src/server/entity');
+const { useSpecial, SPECIALS, WARN_TICKS } = require('../src/server/boss');
 const { draw } = require('../src/shared/art');
 const Constants = require('../src/shared/constants');
 
@@ -56,6 +58,46 @@ test('hand-made floors are untouched, and an empty deep floor is let go', () => 
   game.closeEmptyFloors();
   expect(game.floors[7]).toBe(undefined);
   expect(game.floors[2]).toBeTruthy();
+});
+
+test('floors 5 to 30 have the names written down for them', () => {
+  expect([5, 6, 15, 30, 31, 100].map(n => floorData(n).name)).toEqual(['Misty Lake', 'Bamboo Woods', "Ocean's Edge", 'Magma Chambers', 'Deep Misty Lake', 'Last Stone Mountain']);
+});
+
+test('every boss warns first, hurts only who stays on the red, and a stun stops it', () => {
+  Object.keys(SPECIALS).forEach((shape) => {
+    game.openFloor(10);
+    const floor = game.floors[10];
+    floor.warned = null;
+    floor.entityManager.objects.slice().forEach(o => floor.entityManager.remove(o));
+    floor.furnitureManager.objects.slice().forEach(o => floor.furnitureManager.remove(o));
+    const boss = new Entity(game, floor.boss);
+    boss.special = shape;
+    floor.entityManager.add(10, 12, 12, boss);
+    game.addPlayer({ id: shape, emit() {} }, shape, 'warrior');
+    const player = game.players[shape];
+    game.floors[player.floor].entityManager.remove(player);
+    floor.entityManager.add(10, 12, 14, player);
+    player.hp = player.hpMax = 1e6;
+    const until = (done) => { let n = 0; while (!done() && n++ < 300) useSpecial(boss); return n; };
+    until(() => floor.warned);
+    expect(floor.warned.size).toBeGreaterThan(0);
+    const spots = [...floor.warned].map(k => k.split(',').map(Number));
+    const [x, y] = spots.find(([a, b]) => a !== 12 || b !== 12);
+    if (!floor.entityManager.getFirst(x, y)) floor.entityManager.move(x, y, player);
+    expect(player.hp).toBe(1e6);
+    expect(until(() => !floor.warned)).toBeLessThanOrEqual(WARN_TICKS + 1);
+    if (shape !== 'bat') expect(player.hp).toBeLessThan(1e6);
+    until(() => floor.warned);
+    boss.stunCd = 5;
+    const hp = player.hp;
+    useSpecial(boss);
+    expect(floor.warned).toBe(null);
+    expect(player.hp).toBe(hp);
+    floor.entityManager.remove(player);
+    delete game.players[shape];
+    delete game.sockets[shape];
+  });
 });
 
 test('floor 100 is the last, and every deep floor has its own name', () => {

@@ -200,6 +200,34 @@ var ITEM_TYPES = {
         healAmount: 100,
         cost: 75,
     }),
+    big_hp_potion: makeHealingItem({
+        name: 'Big HP Potion',
+        sprite: 'hp_potion.png',
+        rank: 'C',
+        healAmount: 500,
+        cost: 300,
+    }),
+    great_hp_potion: makeHealingItem({
+        name: 'Great HP Potion',
+        sprite: 'hp_potion.png',
+        rank: 'A',
+        healAmount: 2000,
+        cost: 1000,
+    }),
+    mp_potion: makeMpRecoveryItem({
+        name: 'MP Potion',
+        sprite: 'mp_potion.png',
+        rank: 'E',
+        healAmount: 30,
+        cost: 75,
+    }),
+    big_mp_potion: makeMpRecoveryItem({
+        name: 'Big MP Potion',
+        sprite: 'mp_potion.png',
+        rank: 'C',
+        healAmount: 120,
+        cost: 300,
+    }),
 
     // enemy weapons
     // goo: makeWeapon({

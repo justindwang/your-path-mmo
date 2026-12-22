@@ -6,30 +6,63 @@ const SIZE = Constants.MAP_SIZE;
 const LAST_MADE = Math.max(...Object.keys(Constants.FLOOR_DATA).map(Number));
 const BOSS_EVERY = 5;
 
-// speed: ticks between steps, 20 a second. chase: how many tiles away it notices somebody and comes after them
+// speed: ticks between steps, 20 a second. chase: how many tiles away it notices somebody and comes after them.
+// color: what it wears where a theme doesn't say otherwise
 const MONSTERS = {
-  flamelet: { name: 'Flamelet', hp: 1, strength: 1, speed: 20 },
-  bat: { name: 'Gloom Bat', hp: 0.6, strength: 0.8, speed: 10, chase: 4 },
-  sporeling: { name: 'Sporeling', hp: 1.2, strength: 0.8, speed: 20 },
-  prickle: { name: 'Prickle', hp: 1.3, strength: 1.3, speed: 30 },
-  ghost: { name: 'Wisp', hp: 0.8, strength: 0.9, speed: 16, chase: 4 },
-  golem: { name: 'Shardback', hp: 1.8, strength: 1.2, speed: 30, chase: 2 },
+  flamelet: { name: 'Flamelet', color: 'ember', hp: 1, strength: 1, speed: 20 },
+  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4 },
+  sporeling: { name: 'Sporeling', color: 'spore', hp: 1.2, strength: 0.8, speed: 20 },
+  prickle: { name: 'Prickle', color: 'dune', hp: 1.3, strength: 1.3, speed: 30 },
+  ghost: { name: 'Wisp', color: 'crypt', hp: 0.8, strength: 0.9, speed: 16, chase: 4 },
+  golem: { name: 'Shardback', color: 'crystal', hp: 1.8, strength: 1.2, speed: 30, chase: 2 },
+  frog: { name: 'Croaker', color: 'leaf', hp: 1, strength: 0.9, speed: 14 },
+  crab: { name: 'Pincher', color: 'coral', hp: 1.4, strength: 1.2, speed: 20, chase: 2 },
+  cub: { name: 'Bamboo Cub', color: 'leaf', hp: 1.6, strength: 1, speed: 24 },
+  snowling: { name: 'Snowling', color: 'snow', hp: 1.1, strength: 1, speed: 20, chase: 3 },
+  woolly: { name: 'Woolly', color: 'stone', hp: 1.5, strength: 0.7, speed: 24 },
+  petal: { name: 'Petalkin', color: 'rose', hp: 0.8, strength: 1.1, speed: 16 },
+};
+// Floors 5 to 30, by the names Justin wrote down for them in the first Your Path (js/floor.js there, January 2023).
+// Misty Lake was going to be 4, but Salty Flats took its place. The colors are the floor's and the walls'
+const theme = (name, floor, wall, common, rare, block, ground, weapon, adj = name.split(' ')[0]) => {
+  const [a, b, c, d] = [common, rare, block, ground].map(x => x.split('-'));
+  return { name, floor, wall, common: a, rare: b, block: c, ground: d, weapon, adj };
 };
 const THEMES = [
-  { name: 'Ember Hollow', color: 'ember', floor: '#6b3a34', wall: '#2a1a24', monsters: ['flamelet', 'bat'], block: 'rubble', ground: 'patch', weapon: 'hammer', adj: 'Ember' },
-  { name: 'Spore Grotto', color: 'spore', floor: '#3f5a52', wall: '#33264a', monsters: ['sporeling', 'bat'], block: 'shrooms', ground: 'patch', weapon: 'staff', adj: 'Spore' },
-  { name: 'Frozen Reach', color: 'frost', floor: '#b9d6e4', wall: '#3d5f86', monsters: ['golem', 'ghost'], block: 'crystal', ground: 'patch', weapon: 'sabre', adj: 'Frost' },
-  { name: 'Thorn Dunes', color: 'dune', floor: '#d3b27c', wall: '#7a5236', monsters: ['prickle', 'flamelet'], block: 'deadtree', ground: 'rubble', weapon: 'hammer', adj: 'Thorn' },
-  { name: 'Moonlit Crypt', color: 'crypt', floor: '#4a4d68', wall: '#1f2033', monsters: ['ghost', 'bat'], block: 'grave', ground: 'patch', weapon: 'sabre', adj: 'Moon' },
-  { name: 'Crystal Vein', color: 'crystal', floor: '#2f5f64', wall: '#1d2c40', monsters: ['golem', 'sporeling'], block: 'crystal', ground: 'patch', weapon: 'staff', adj: 'Shard' },
+  theme('Misty Lake', '#6f9aa8', '#3c5a70', 'frog-water', 'ghost-frost', 'reeds-marsh', 'lily-rose', 'staff'),
+  theme('Bamboo Woods', '#6d8f4e', '#3b5230', 'cub-leaf', 'bat-leaf', 'bamboo-leaf', 'tuft-leaf', 'staff'),
+  theme('Frozen Fields', '#b9d6e4', '#3d5f86', 'snowling-snow', 'golem-frost', 'crystal-frost', 'patch-frost', 'sabre'),
+  theme('Crater of Fire', '#6b3a34', '#2a1a24', 'flamelet-ember', 'golem-ember', 'rubble-ember', 'patch-ember', 'hammer', 'Fire'),
+  theme('Peaceful Pastures', '#7fae55', '#8a6a42', 'woolly-stone', 'petal-gold', 'hay-gold', 'tuft-leaf', 'hammer'),
+  theme('Sunken Marsh', '#566246', '#2d3529', 'sporeling-marsh', 'frog-marsh', 'reeds-marsh', 'patch-marsh', 'staff'),
+  theme('Forgotten City', '#8b8778', '#4a4842', 'golem-stone', 'ghost-stone', 'pillar-stone', 'rubble-stone', 'sabre'),
+  theme('Sunset Shore', '#e2b184', '#a35a58', 'crab-coral', 'flamelet-coral', 'shell-coral', 'patch-water', 'sabre'),
+  theme('Enchanted Garden', '#5f9a78', '#5a4478', 'petal-spore', 'sporeling-rose', 'flowers-spore', 'tuft-leaf', 'staff'),
+  theme('Windswept Mesa', '#c98f62', '#7e4836', 'bat-ember', 'prickle-dune', 'rubble-sand', 'tuft-sand', 'sabre'),
+  theme("Ocean's Edge", '#d9c79a', '#2f6a94', 'crab-water', 'frog-coral', 'shell-rose', 'patch-water', 'hammer', 'Ocean'),
+  theme('Boulder Field', '#8d9273', '#545a52', 'golem-stone', 'woolly-marsh', 'rubble-stone', 'tuft-marsh', 'hammer'),
+  theme('Arid Wasteland', '#c4a06a', '#7a5236', 'prickle-dune', 'flamelet-sand', 'deadtree-sand', 'rubble-sand', 'hammer'),
+  theme('Snowy Steppes', '#d3dfe9', '#6b7f95', 'snowling-snow', 'woolly-frost', 'pine-crystal', 'patch-frost', 'staff'),
+  theme('Wildflower Woods', '#5e9150', '#4c3a2c', 'petal-rose', 'bat-rose', 'flowers-rose', 'tuft-leaf', 'sabre'),
+  theme('Mythic Glade', '#3f7a74', '#2f2f5e', 'petal-crystal', 'ghost-crystal', 'shrooms-crystal', 'lily-spore', 'staff'),
+  theme('Serene Pond', '#6aa79a', '#3c6670', 'frog-leaf', 'petal-rose', 'bamboo-leaf', 'lily-rose', 'staff'),
+  theme('Stone Mountain', '#7d8290', '#3f4350', 'golem-stone', 'bat-stone', 'rubble-stone', 'patch-stone', 'hammer'),
+  theme('Pine Hills', '#5a8a5a', '#463a30', 'cub-crystal', 'sporeling-ember', 'pine-leaf', 'tuft-leaf', 'hammer'),
+  theme('Desolate Marsh', '#4d5248', '#25282a', 'ghost-marsh', 'sporeling-crypt', 'deadtree-crypt', 'patch-marsh', 'sabre'),
+  theme('Moonlit Path', '#4a4d68', '#1f2033', 'ghost-crypt', 'bat-crypt', 'pine-crypt', 'tuft-crypt', 'sabre'),
+  theme('Fertile Fields', '#8a7a3e', '#5d4327', 'woolly-gold', 'sporeling-ember', 'hay-gold', 'tuft-gold', 'hammer'),
+  theme('Underground Lake', '#2f5f7a', '#182338', 'frog-crystal', 'golem-water', 'crystal-water', 'lily-crystal', 'staff'),
+  theme('Ancient Catacombs', '#5b5648', '#26221f', 'ghost-gold', 'bat-stone', 'grave-stone', 'rubble-gold', 'sabre'),
+  theme('Shifting Sands', '#d9b873', '#96683c', 'prickle-gold', 'crab-sand', 'cactus-dune', 'tuft-sand', 'hammer'),
+  theme('Magma Chambers', '#5a2a2a', '#1c1218', 'golem-ember', 'flamelet-coral', 'crystal-ember', 'patch-ember', 'hammer'),
 ];
 const WEAPONS = {
   hammer: { name: 'Hammer', stat2: 'Vit', range: 1, power: 1.15 },
   sabre: { name: 'Sabre', stat2: 'Agi', range: 1, power: 1 },
   staff: { name: 'Staff', stat2: 'Int', range: 3, power: 0.7 },
 };
-// the themes come round again deeper down, each time under a new name, darker, and with another second monster
-const ROUNDS = ['', 'Deep', 'Lost', 'Silent', 'Broken', 'Hungry', 'Forgotten', 'Cursed', 'Hollowed', 'Ancient', 'Drowned', 'Starless', 'Nameless', 'Endless', 'Dying', 'Last'];
+// past floor 30 they come round again under another name, darker, and with another second monster
+const ROUNDS = ['', 'Deep', 'Lost', 'Last'];
 
 // Health, exp and weapons grow by a share each floor, so a weapon from the floor you're on always takes about as many hits.
 // Past floor 30 the share is smaller, or floor 100 would be counted in trillions. Damage only grows by a set amount:
@@ -46,6 +79,8 @@ const curve = n => ({
 });
 const rankAt = n => (n < 10 ? 'D' : n < 15 ? 'C' : n < 20 ? 'B' : n < 30 ? 'A' : 'S');
 
+const potionAt = n => (n < 10 ? 'hp_potion' : n < 30 ? 'big_hp_potion' : 'great_hp_potion');
+
 const isFloor = n => Number.isInteger(n) && n >= 1 && n <= Constants.LAST_FLOOR;
 const isBossFloor = n => n > LAST_MADE && n % BOSS_EVERY === 0;
 const themeOf = n => THEMES[(depth(n) - 1) % THEMES.length];
@@ -53,10 +88,11 @@ const roundOf = n => Math.floor((depth(n) - 1) / THEMES.length);
 const nameOf = n => `${ROUNDS[roundOf(n)]} ${themeOf(n).name}`.trim();
 // the first round has the pair that suits the theme, and after that the second one is somebody new, in their own color
 function livesOn(n) {
-  const [common, second] = themeOf(n).monsters;
-  const others = Object.keys(MONSTERS).filter(shape => shape !== common);
-  const rare = others[(others.indexOf(second) + roundOf(n)) % others.length];
-  return { common, rare, rareColor: roundOf(n) ? THEMES[(depth(n) - 1 + roundOf(n)) % THEMES.length].color : themeOf(n).color };
+  const { common, rare } = themeOf(n);
+  if (!roundOf(n)) return { common, rare };
+  const others = Object.keys(MONSTERS).filter(shape => shape !== common[0]);
+  const next = others[(others.indexOf(rare[0]) + roundOf(n) * 4) % others.length];
+  return { common, rare: [next, MONSTERS[next].color] };
 }
 const darker = (hex, by) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - by)).toString(16).padStart(2, '0')).join('');
 
@@ -74,7 +110,7 @@ function deepItem(type) {
   return {
     group: 'weapon',
     name: (king ? 'Royal ' : '') + theme.adj + ' ' + kind.name + ' +' + n,
-    sprite: `gen/${theme.weapon}-${theme.color}.svg`,
+    sprite: `gen/${theme.weapon}-${theme.common[1]}.svg`,
     rank: king ? rankAt(n + 5) : rankAt(n),
     stat1: 'Str', stat1Modifier: power,
     stat2: kind.stat2, stat2Modifier: second,
@@ -84,7 +120,7 @@ function deepItem(type) {
   };
 }
 
-function monster(n, shape, color, king) {
+function monster(n, [shape, color], king) {
   const base = MONSTERS[shape];
   const at = curve(n);
   const hp = Math.round(at.hp * base.hp * (king ? 15 : 1));
@@ -99,16 +135,17 @@ function monster(n, shape, color, king) {
     maxMoveCd: base.speed,
     chase: king ? 6 : base.chase || 0,
     boss: !!king,
+    special: king ? shape : null,
     size: king ? 1.6 : 1,
-    loot: king ? { [`deep_${n}_king`]: 1 } : { nothing: 0.45, [`deep_${n}_shard`]: 0.5, [`deep_${n}`]: 0.05 },
+    loot: king ? { [`deep_${n}_king`]: 1 } : { nothing: 0.4, [`deep_${n}_shard`]: 0.47, [`deep_${n}`]: 0.05, [potionAt(n)]: 1 },
   };
   return type;
 }
 
-function furniture(theme, shape, solid) {
-  const type = `deep_${shape}_${theme.color}`;
+function furniture([shape, color], solid) {
+  const type = `deep_${shape}_${color}${solid ? '' : '_flat'}`;
   Constants.FURNITURE_TYPES[type] = {
-    name: shape, sprite: `gen/${shape}-${theme.color}.svg`, hp: solid ? 40 : 1, hpMax: solid ? 40 : 1,
+    name: shape, sprite: `gen/${shape}-${color}.svg`, hp: solid ? 40 : 1, hpMax: solid ? 40 : 1,
     passable: !solid, blocksLos: false, attackable: true, pushable: false,
   };
   return type;
@@ -122,16 +159,16 @@ function floorData(n) {
   if (made[n]) return made[n];
   const theme = themeOf(n);
   const lives = livesOn(n);
-  const common = monster(n, lives.common, theme.color);
-  const rare = monster(n, lives.rare, lives.rareColor);
-  const shade = roundOf(n) * 0.025;
-  const block = furniture(theme, theme.block, true);
-  const ground = furniture(theme, theme.ground, false);
+  const common = monster(n, lives.common);
+  const rare = monster(n, lives.rare);
+  const shade = roundOf(n) * 0.12;
+  const block = furniture(theme.block, true);
+  const ground = furniture(theme.ground, false);
   const boss = isBossFloor(n);
   made[n] = {
     name: nameOf(n),
     monsterTarget: boss ? 12 : 30,
-    boss: boss ? monster(n, lives.common, theme.color, true) : null,
+    boss: boss ? monster(n, lives.common, true) : null,
     layout: boss ? arena : [rooms, cave][n % 2],
     entities: { a: boss ? 0.015 : 0.04, b: boss ? 0.008 : 0.02, p: boss ? 0.02 : 0.1, q: 0.08, '-': boss ? 0.004 : 0.002, '.': 1 },
     entitySpawner: { [common]: 0.65, [rare]: 1 },

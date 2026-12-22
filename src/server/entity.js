@@ -1,5 +1,6 @@
 const { merge, COLORS, getOffsetCoordsFromDirection, randomColor } = require('../shared/util');
 const Constants = require('../shared/constants');
+const { useSpecial } = require('./boss');
 // const Game = require('./game');
 
 class Entity {
@@ -188,6 +189,8 @@ class Entity {
   }
 
   update() {
+    if(this.special && useSpecial(this))
+      return true;
     var result = this._update();
     return result;
   }

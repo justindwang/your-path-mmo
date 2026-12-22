@@ -323,7 +323,7 @@ class Game {
   }
 
   generateShop(){
-    let items = ['tiny_hp_potion', 'tiny_mp_potion', 'wooden_sword', 'wooden_shield', 'sharp_rock', 'twig', 'nails', 'javelin', 'hp_potion', 'stinger', 'kings_resent', 'desolation', 'whip_of_fortune', 'barans_blades', 'excalibur', 'heavens_arrow', 'job_change_ticket'];
+    let items = ['tiny_hp_potion', 'tiny_mp_potion', 'wooden_sword', 'wooden_shield', 'sharp_rock', 'twig', 'nails', 'javelin', 'hp_potion', 'mp_potion', 'big_hp_potion', 'big_mp_potion', 'great_hp_potion', 'stinger', 'kings_resent', 'desolation', 'whip_of_fortune', 'barans_blades', 'excalibur', 'heavens_arrow', 'job_change_ticket'];
     // let temp = [new Item(this, 'tiny_hp_potion'), new Item(this, 'tiny_mp_potion')];
     // temp.push(new Item(this, this.randomItemOfRank('D')));
     // temp.push(new Item(this, this.randomItemOfRank('C')));

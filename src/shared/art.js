@@ -10,6 +10,15 @@ const PALETTES = {
   dune: { main: '#8fc97a', extra: '#ffcf8a', glow: '#fff8dc' },
   crypt: { main: '#7d82b8', extra: '#c9b8f0', glow: '#ffe9a8' },
   crystal: { main: '#5fc9b8', extra: '#c5f5e6', glow: '#ffffff' },
+  water: { main: '#5b9fe0', extra: '#a9d8ff', glow: '#ffffff' },
+  leaf: { main: '#6fbf73', extra: '#d3ee9a', glow: '#ffffff' },
+  marsh: { main: '#8a9a5b', extra: '#d9c77a', glow: '#fff6c9' },
+  coral: { main: '#ef7f73', extra: '#ffd0a6', glow: '#ffffff' },
+  sand: { main: '#e0b36a', extra: '#fbe6b0', glow: '#fffaf0' },
+  rose: { main: '#f09ac0', extra: '#ffe08a', glow: '#ffffff' },
+  stone: { main: '#9aa3b5', extra: '#d7dce8', glow: '#ffffff' },
+  snow: { main: '#e6eefb', extra: '#ff9d7a', glow: '#ffffff' },
+  gold: { main: '#f2c14e', extra: '#fff0b8', glow: '#ffffff' },
 };
 const INK = '#2f2b3d';
 
@@ -73,11 +82,43 @@ const MONSTERS = {
     + path('M176 262 L230 168 L350 160 L428 250 L420 420 L360 476 L214 476 L170 420Z', p.main)
     + path('M230 168 L350 160 L428 250 L300 226Z', light(p.main, 0.25))
     + face(330, p, 74, 296),
+  frog: p => both(path('M120 420 C60 410 40 450 60 482 L180 482 L190 430Z', dark(p.main)) + oval(162, 148, 62, 62, p.main) + oval(162, 142, 38, 40, '#ffffff') + oval(170, 146, 19, 24, INK) + oval(176, 136, 7, 8, '#ffffff'))
+    + lit('b', 'M66 330 C66 220 150 170 256 170 C362 170 446 220 446 330 C446 440 370 480 256 480 C142 480 66 440 66 330Z', p.main, oval(324, 324, 186, 176, light(p.main, 0.12)) + oval(268, 450, 128, 76, p.extra))
+    + line('M176 310 Q256 372 336 310', INK, 14) + oval(128, 310, 26, 15, '#f7a9c4', 'opacity=".8"') + oval(384, 310, 26, 15, '#f7a9c4', 'opacity=".8"'),
+  crab: p => both(line('M128 390 L62 420 L46 464 M150 420 L98 456 L92 488', dark(p.main, 0.3), 22) + line('M110 300 C60 290 50 250 66 210', dark(p.main), 30)
+      + path('M66 216 C10 200 0 130 40 84 C44 116 56 130 76 136 C78 110 92 92 116 84 C146 130 126 206 66 216Z', p.main))
+    + both(line('M206 250 L200 180', dark(p.main), 18) + oval(200, 160, 30, 32, '#ffffff') + oval(205, 164, 15, 19, INK))
+    + lit('b', 'M76 340 C76 260 160 226 256 226 C352 226 436 260 436 340 C436 420 360 452 256 452 C152 452 76 420 76 340Z', p.main, oval(330, 330, 200, 130, light(p.main, 0.12)) + oval(330, 268, 24, 14, p.extra) + oval(384, 296, 14, 10, p.extra))
+    + smile(256, 348) + oval(170, 350, 24, 14, light(p.main, 0.45)) + oval(342, 350, 24, 14, light(p.main, 0.45)),
+  // a panda cub
+  cub: p => both(oval(136, 130, 60, 60, INK) + oval(136, 134, 30, 30, dark('#5a566b', 0)) + oval(158, 462, 56, 32, INK))
+    + lit('b', 'M66 290 C66 170 150 96 256 96 C362 96 446 170 446 290 C446 410 370 474 256 474 C142 474 66 410 66 290Z', '#f3f1f6', oval(330, 284, 200, 220, '#ffffff'))
+    + both(`<ellipse cx="172" cy="270" rx="44" ry="56" transform="rotate(24 172 270)" fill="${INK}"/>` + oval(180, 264, 16, 20, '#ffffff'))
+    + oval(256, 320, 22, 15, INK) + smile(256, 344, 18) + oval(122, 346, 26, 15, '#f7a9c4') + oval(390, 346, 26, 15, '#f7a9c4')
+    + path('M318 390 L436 290 L454 312 L336 412Z', p.main) + path('M436 290 C440 240 470 222 504 226 C504 264 482 292 446 300Z', light(p.main, 0.2)),
+  snowling: p => both(line('M112 330 L40 270 M62 290 L30 300 M66 292 L58 250', '#8a6250', 14))
+    + lit('b', 'M96 372 C96 290 166 250 256 250 C346 250 416 290 416 372 C416 450 350 486 256 486 C162 486 96 450 96 372Z', p.main, oval(320, 370, 170, 140, '#ffffff'))
+    + lit('c', 'M126 180 C126 104 184 56 256 56 C328 56 386 104 386 180 C386 256 328 298 256 298 C184 298 126 256 126 180Z', p.main, oval(310, 178, 144, 136, '#ffffff'))
+    + pill(202, 164, 24, 46, INK) + pill(310, 164, 24, 46, INK) + path('M246 184 L330 206 L246 216Z', p.extra) + smile(250, 236, 20)
+    + path('M136 262 C200 304 312 304 376 262 L390 300 C312 346 200 346 122 300Z', '#ef5b6b') + path('M318 318 L368 306 L380 402 L332 408Z', '#d9485a')
+    + oval(256, 380, 15, 15, INK) + oval(256, 432, 15, 15, INK),
+  // a sheep
+  woolly: p => both(path('M170 420 L170 484 L212 484 L212 420Z', INK))
+    + [[130, 210], [200, 140], [300, 136], [384, 206], [404, 300], [366, 388], [256, 420], [146, 388], [108, 300]].map(([x, y]) => oval(x, y, 76, 72, x < 200 ? dark(p.glow, 0.2) : p.glow)).join('') + oval(262, 280, 160, 150, p.glow)
+    + both(path('M154 230 C110 210 84 236 88 270 C118 286 146 276 166 258Z', dark(p.main, 0.1)))
+    + lit('b', 'M150 270 C150 200 200 170 256 170 C312 170 362 200 362 270 C362 350 318 392 256 392 C194 392 150 350 150 270Z', p.main, oval(300, 280, 110, 130, light(p.main, 0.2)))
+    + pill(210, 276, 22, 44, INK) + pill(302, 276, 22, 44, INK) + smile(256, 316, 18) + oval(256, 158, 66, 44, p.glow),
+  // a flower with legs
+  petal: p => both(line('M224 420 L212 482 L186 484', dark('#6fbf73'), 18)) + path('M244 330 L268 330 L272 440 L240 440Z', '#6fbf73')
+    + both(path('M244 400 C190 340 130 350 96 390 C140 436 200 440 244 420Z', '#6fbf73'))
+    + [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<g transform="rotate(${a} 256 200)">${oval(256, 74, 54, 72, a > 180 ? dark(p.main) : light(p.main, 0.08))}</g>`).join('')
+    + lit('b', 'M138 200 C138 130 190 84 256 84 C322 84 374 130 374 200 C374 270 322 316 256 316 C190 316 138 270 138 200Z', p.extra, oval(306, 200, 126, 136, light(p.extra, 0.3)))
+    + pill(210, 192, 22, 46, INK) + pill(302, 192, 22, 46, INK) + smile(256, 222, 20) + oval(178, 236, 20, 12, '#f7a9c4') + oval(334, 236, 20, 12, '#f7a9c4'),
 };
 
 // Bosses are the floor's own monster with a crown and a bad mood, like the Goblin King is a goblin
-const HEAD = { flamelet: 120, bat: 130, sporeling: 40, prickle: 50, ghost: 40, golem: 74 };
-const BROW = { flamelet: [268, 270, 105], bat: [268, 230, 74], sporeling: [256, 316, 52], prickle: [268, 222, 78], ghost: [256, 176, 66], golem: [296, 284, 74] };
+const HEAD = { flamelet: 120, bat: 130, sporeling: 40, prickle: 50, ghost: 40, golem: 74, frog: 20, crab: 50, cub: 92, snowling: 54, woolly: 110, petal: 10 };
+const BROW = { flamelet: [268, 270, 105], bat: [268, 230, 74], sporeling: [256, 316, 52], prickle: [268, 222, 78], ghost: [256, 176, 66], golem: [296, 284, 74], frog: [256, 112, 88], crab: [256, 124, 56], cub: [256, 206, 80], snowling: [256, 122, 54], woolly: [256, 236, 46], petal: [256, 150, 46] };
 const crowned = (shape, p) => {
   const [x, y, gap] = BROW[shape];
   const c = HEAD[shape];
@@ -101,6 +142,26 @@ const THINGS = {
     + path('M250 440 L262 300 L330 246 L424 290 L456 440Z', c) + path('M330 246 L424 290 L456 440 L356 440Z', dark(c)) + path('M262 300 L330 246 L350 330Z', light(c)); },
   grave: p => { const c = mix(p.main, '#a9aec4', 0.6); return lit('b', 'M120 450 L120 210 C120 120 180 70 256 70 C332 70 392 120 392 210 L392 450Z', c, `<rect x="190" y="60" width="220" height="400" fill="${light(c, 0.15)}"/>`)
     + line('M256 170 L256 290 M206 212 L306 212', dark(c, 0.45), 24) + line('M330 330 l22 34 l-16 30', dark(c, 0.4), 9) + path('M70 436 L442 436 C462 436 462 474 442 474 L70 474 C50 474 50 436 70 436Z', mix(p.main, '#5b7a58', 0.6)); },
+  bamboo: p => [[110, 0], [236, 0], [362, 0]].map(([x], i) => { const c = i === 1 ? p.main : dark(p.main, 0.14); const top = [90, 20, 60][i];
+    return `<rect x="${x}" y="${top}" width="46" height="${476 - top}" rx="10" fill="${dark(c)}"/><rect x="${x + 14}" y="${top}" width="32" height="${476 - top}" rx="10" fill="${c}"/>` + [180, 290, 400].map(y => pill(x + 23, y + i * 14, 58, 14, dark(c, 0.3))).join(''); }).join('')
+    + path('M282 170 C320 120 370 120 400 146 C366 180 320 190 282 170Z', p.extra) + path('M112 250 C76 206 40 210 14 232 C40 266 80 274 112 250Z', light(p.main, 0.2)) + path('M404 300 C440 262 476 264 500 284 C474 316 436 322 404 300Z', p.extra),
+  pine: p => path('M226 400 L286 400 L292 484 L220 484Z', '#8a5a3c') + [[250, 440, 190], [140, 330, 156], [36, 220, 116]].map(([t, b, w]) => path(`M256 ${t} L${256 + w} ${b} L${256 - w} ${b}Z`, dark(p.main, 0.22)) + path(`M256 ${t} L${256 + w} ${b} L${240} ${b}Z`, p.main)).join('')
+    + path('M256 36 L306 116 L276 106 L254 126 L230 104 L208 114Z', p.glow),
+  reeds: p => [[120, 190, -14], [210, 90, -4], [310, 130, 6], [400, 220, 16]].map(([x, y, a]) => line(`M${256 + (x - 256) * 0.6} 476 Q${x - a} ${y + 160} ${x} ${y}`, dark(p.main, 0.1), 14) + `<rect x="${x - 21}" y="${y - 10}" width="42" height="124" rx="21" fill="#8a5a3c"/><rect x="${x}" y="${y - 10}" width="21" height="124" rx="10" fill="#a9744f"/>`).join('')
+    + path('M170 476 C130 380 90 340 40 330 C70 400 110 450 150 476Z', p.main) + path('M330 476 C370 370 420 330 474 316 C450 400 400 456 352 476Z', light(p.main, 0.15)),
+  flowers: p => [[130, 230, 1], [270, 130, 1.25], [396, 260, 0.95]].map(([x, y, k]) => line(`M${x} ${y} Q${x + 12} 380 ${256 + (x - 256) * 0.6} 474`, '#5fa865', 14) + `<g transform="translate(${x} ${y}) scale(${k})">` + [0, 72, 144, 216, 288].map(a => `<g transform="rotate(${a})">${oval(0, -44, 30, 40, a > 180 ? dark(p.main) : p.main)}</g>`).join('') + oval(0, 0, 24, 24, p.extra) + '</g>').join('')
+    + path('M250 474 C200 400 150 400 110 420 C140 466 200 480 250 474Z', '#6fbf73') + path('M270 474 C310 410 370 400 414 424 C380 468 320 482 270 474Z', '#82cf86'),
+  pillar: p => { const c = mix(p.main, '#c9c4b8', 0.6); return `<rect x="96" y="430" width="320" height="50" rx="10" fill="${dark(c)}"/><rect x="180" y="430" width="236" height="50" rx="10" fill="${c}"/>`
+    + path('M140 430 L140 120 L190 76 L226 128 L278 60 L330 116 L372 96 L372 430Z', dark(c)) + path('M200 430 L200 92 L226 128 L278 60 L330 116 L372 96 L372 430Z', c)
+    + line('M230 170 L230 410 M284 150 L284 410 M336 170 L336 410', dark(c, 0.14), 14) + path('M140 330 C190 310 200 350 240 334 C230 380 160 390 140 370Z', '#6fae6c'); },
+  shell: p => lit('b', 'M256 440 L196 440 L186 400 C90 380 40 290 70 200 C100 120 180 84 256 84 C332 84 412 120 442 200 C472 290 422 380 326 400 L316 440Z', p.extra, path('M256 440 L316 440 L326 400 C422 380 472 290 442 200 C412 120 332 84 256 84 C200 84 170 110 160 150 L200 440Z', light(p.extra, 0.3)))
+    + line('M240 396 C190 320 160 240 160 140 M256 396 L256 100 M272 396 C322 320 352 240 352 140', p.main, 16),
+  cactus: p => MONSTERS.prickle(p).replace(/<rect[^>]*>/g, '').replace(/<path d="M246[^>]*>/, ''),
+  hay: p => lit('b', 'M60 300 C60 200 150 150 256 150 C362 150 452 200 452 300 L452 470 L60 470Z', p.main, `<rect x="160" y="140" width="300" height="340" fill="${light(p.main, 0.15)}"/>`)
+    + line('M110 250 L150 330 M200 210 L180 300 M300 200 L330 290 M400 260 L370 350 M250 330 L280 420 M130 380 L170 440 M390 400 L350 450', dark(p.main, 0.16), 11) + `<rect x="60" y="340" width="392" height="26" fill="#a9744f"/>`,
+  lily: p => path('M60 330 C60 270 150 236 256 236 C362 236 452 270 452 330 C452 390 362 424 256 424 C150 424 60 390 60 330Z', dark('#6fbf73')) + path('M76 318 C80 268 160 240 256 240 C356 240 440 270 440 322 C440 376 356 408 262 408 L256 322 L170 396 C110 380 74 350 76 318Z', '#6fbf73')
+    + both(path('M256 312 C200 300 180 250 190 220 C230 226 254 260 256 312Z', p.main)) + path('M256 312 C222 270 226 220 256 190 C286 220 290 270 256 312Z', light(p.main, 0.3)),
+  tuft: p => [[110, -30], [160, -14], [215, 0]].map(([x, a]) => path(`M${x} 420 Q${x + a} 330 ${x + a - 10} 270 Q${x + 34} 340 ${x + 40} 420Z`, dark(p.main, 0.05))).join('') + [[290, 10], [340, 30], [380, 46]].map(([x, a]) => path(`M${x} 420 Q${x + a * 0.4} 330 ${x + a} 286 Q${x + 36} 350 ${x + 36} 420Z`, light(p.main, 0.15))).join(''),
   patch: p => oval(256, 330, 200, 74, dark(p.main, 0.3)) + oval(272, 322, 168, 56, p.main) + oval(300, 312, 92, 26, light(p.main, 0.4)) + oval(110, 240, 18, 14, p.main) + oval(398, 226, 24, 18, dark(p.main)),
 };
 

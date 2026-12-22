@@ -63,6 +63,9 @@ class Map extends Array2d {
                 if(tile){
                     var floorData = tile.serializeForUpdate();
                     var shaded = this.floor.lighting.shadeTile(tileX, tileY, floorData);              
+                    // about to be hit by a boss (boss.js)
+                    if(this.floor.warned && this.floor.warned.has(tileX + ',' + tileY))
+                        shaded.bgColor = '#e8432f';
                     result[x][y] = shaded;
                 }
             }
