@@ -1,5 +1,6 @@
 // Learn more about this file at:
 // https://victorzhou.com/blog/build-an-io-game-part-1/#6-client-input-%EF%B8%8F
+import { explain } from '../shared/stats';
 import { keyInput, mouseMapInput, menuInput, skillInput } from './networking';
 import { mouseToPixelCoords, updateHoveredTile, clearHoveredTile, getHoveredCoords } from './renderer';
 import { getCurrentState } from './state';
@@ -71,6 +72,8 @@ var outfitsCache = [];
 var fusedSkillCache = [];
 var skillCdCache = null;
 var statPointsCache = null;
+var skillWaitCache = null;
+var statShown = null; // the stat being explained
 var deadCache = null;
 var weaponCache = null;
 
@@ -120,11 +123,12 @@ function renderSkill(skipCache){
     return;
   }
   if(!skipCache){
-    if(compareArraysOfObjects(fusedSkillCache, fusedSkill.list) && fusedSkill.currCd == skillCdCache)
+    if(compareArraysOfObjects(fusedSkillCache, fusedSkill.list) && fusedSkill.currCd == skillCdCache && fusedSkill.cd == skillWaitCache)
       return;
   }
   fusedSkillCache = fusedSkill.list;
   skillCdCache = fusedSkill.currCd;
+  skillWaitCache = fusedSkill.cd;
   var html = '';
   if(fusedSkillCache.length > 0)
     html += '<div class="skill-icon"><div id="skill-overlay-container"><div id="skill-overlay"></div></div><div class="skill-icon-img" id="skill-icon-img"></div></div>';
@@ -186,8 +190,7 @@ function renderSkill(skipCache){
   var overlay = document.getElementById('skill-overlay');
   if(overlay){
     var currCd = fusedSkill.currCd;
-    var maxCd = fusedSkill.maxCd;
-    var cooldownPercentage =  (1 - currCd / maxCd) * 100;
+    var cooldownPercentage =  (1 - currCd / (fusedSkill.fromCd || 1)) * 100;
 
     // Scale the cooldown overlay to the calculated percentage
     overlay.style.transform = `scaleX(${1 - cooldownPercentage / 100})`;
@@ -394,7 +397,21 @@ function renderStats(){
   statsBody.innerHTML = html;
 }
 
+// what a stat does and what the next point changes, while the mouse is on it or after a tap
+function renderStatHelp(){
+  var player = getCurrentState().player;
+  var help = document.getElementById('stat-help');
+  help.hidden = !(statShown && player && player.gear);
+  if(help.hidden)
+    return;
+  var html = '<h4>' + statShown[0].toUpperCase() + statShown.slice(1) + '</h4>' + explain(statShown, player).map(l =>
+    (l.does ? '<p>' + l.does + '</p>' : '') + '<p class="stat-next">' + l.say + ': ' + l.now + '</p>' + '<p class="stat-next">After ' + l.points + ' more point' + (l.points > 1 ? 's' : '') + ': ' + l.next + '</p>').join('');
+  if(html != help.dataset.shown)
+    help.innerHTML = help.dataset.shown = html;
+}
+
 function renderStatPoints(){
+  renderStatHelp();
   var player = getCurrentState().player;
   if(!player)
     return;
@@ -796,6 +813,18 @@ function startMenuListeners(){
       hide(elements[i]);
     }
     });
+  ['strength', 'vitality', 'agility', 'intelligence', 'luck'].forEach(stat => {
+    ['stat-', 'up-'].forEach(part => {
+      const el = document.getElementById(part + stat);
+      el.addEventListener('pointerenter', (event) => { if(event.pointerType == 'mouse') { statShown = stat; renderStatHelp(); } });
+      el.addEventListener('pointerleave', (event) => { if(event.pointerType == 'mouse') { statShown = null; renderStatHelp(); } });
+      el.addEventListener('click', () => { statShown = stat; renderStatHelp(); });
+    });
+  });
+  // on a phone a tap opens it, and a tap anywhere else closes it
+  document.addEventListener('pointerdown', (event) => {
+    if(!/^(stat|up)-(strength|vitality|agility|intelligence|luck)$/.test(event.target.id)) { statShown = null; renderStatHelp(); }
+  });
   document.getElementById('up-strength').addEventListener('click', () => { menuInput({type: 'up-stat', stat: 'strength'}); });
   document.getElementById('up-vitality').addEventListener('click', () => { menuInput({type: 'up-stat', stat: 'vitality'}); });
   document.getElementById('up-agility').addEventListener('click', () => { menuInput({type: 'up-stat', stat: 'agility'}); });

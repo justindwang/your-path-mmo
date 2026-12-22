@@ -120,7 +120,7 @@ class Player{
   queueSkill(coords){
     if(this.fusedSkill.currCd <= 0 && this.mp >= this.fusedSkill.mpCost){
       this.mp -= this.fusedSkill.mpCost;
-      this.fusedSkill.currCd = skillTicks(this.fusedSkill.maxCd, this.intelligence);
+      this.fusedSkill.fromCd = this.fusedSkill.currCd = skillTicks(this.fusedSkill.maxCd, this.intelligence);
       if(this.fusedSkill.list.length > 0)
         this.countStat('skills_used');
       return this.fusedSkill.cast(coords);
@@ -697,6 +697,8 @@ class Player{
       exp: this.exp,
       expForNext: this.expForNext,
       job: this.job.name,
+      jobStat: this.job.stat,
+      gear: { strength: this.fromWeapon('strength'), vitality: this.fromWeapon('vitality'), agility: this.fromWeapon('agility'), intelligence: this.fromWeapon('intelligence'), luck: this.fromWeapon('luck') }, // what the weapon adds
       title: this.title,
       gold: this.gold,
 
