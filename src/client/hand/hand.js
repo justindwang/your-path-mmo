@@ -218,7 +218,7 @@ function frame() {
   text('h-level', `Lvl ${player.level}`);
   text('h-floor', `Floor ${floor}`);
   text('h-gold', `${truncateToFiveCharacters(player.gold)} gold`);
-  bar('hp', player.hp, player.hpMax, true);
+  bar('hp', Math.max(0, player.hp), player.hpMax, true);
   bar('mp', player.mp, player.mpMax, true);
   bar('exp', player.exp, player.expForNext);
   put('points', player.statPoints > 0 ? String(player.statPoints) : '', (n) => { byId('h-menu').querySelector('em').textContent = n; });
