@@ -345,18 +345,7 @@ class Game {
   }
 
   serializePlayerList() {
-    const playerArray = Object.keys(this.players).map((key) => ({
-      key,
-      ...this.players[key],
-    }));
-    // Sort the array of objects by the 'age' property in ascending order
-    playerArray.sort((a, b) => b.level - a.level);
-
-    var arr = [];
-    for(var i = 0; i < playerArray.length; i++){
-      arr.push(this.players[playerArray[i].key].serializeForPlayerList());
-    }
-    return arr;
+    return Object.values(this.players).sort((a, b) => b.level - a.level).map(player => player.serializeForPlayerList());
   }
 
   playerUseItem(player, index, socket){
@@ -1005,11 +994,15 @@ class Game {
     //   }
     // });
 
+    // the shop and the list of players are the same for everybody, so they're only put together once
+    const shop = this.serializeShop(), playerList = this.serializePlayerList();
+    this.sameForAll = { shop, playerList, texts: { shop: JSON.stringify(shop), playerList: JSON.stringify(playerList) } };
     Object.keys(this.sockets).forEach(playerID => {
       const player = this.players[playerID];
       if(player)
         this.sendChanges(this.sockets[playerID], this.createUpdate(player));
     });
+    this.sameForAll = null;
   }
 
   // Only what's different from what this page already has goes out, and nothing if nothing is. The page keeps the rest
@@ -1020,7 +1013,7 @@ class Game {
       const out = {};
       Object.keys(parts).forEach(key => {
         const value = parts[key] === undefined ? null : parts[key];
-        const text = JSON.stringify(value);
+        const text = this.sameForAll && this.sameForAll.texts[key] && this.sameForAll[key] === value ? this.sameForAll.texts[key] : JSON.stringify(value);
         if(sent[prefix + key] === text)
           return;
         sent[prefix + key] = text;
@@ -1056,8 +1049,8 @@ class Game {
       sprites: spriteLayer,
       smash: smashLayer,
       damage: damageLayer,
-      shop: this.serializeShop(),
-      playerList: this.serializePlayerList(),
+      shop: this.sameForAll ? this.sameForAll.shop : this.serializeShop(),
+      playerList: this.sameForAll ? this.sameForAll.playerList : this.serializePlayerList(),
     };
   }
 }

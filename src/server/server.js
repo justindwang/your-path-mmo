@@ -36,14 +36,14 @@ console.log(DISCORD_CLIENT_SECRET ? 'Discord secret found' : 'No DISCORD_CLIENT_
 // Setup an Express server
 const PORT = process.env.PORT || 3000;
 const app = express();
-app.use(express.static(path.join(__dirname, '../../public')));
+// pictures and fonts are kept for an hour, so coming back doesn't ask about every one of them again
+app.use(express.static(path.join(__dirname, '../../public'), { maxAge: '1h' }));
 // pictures drawn by code (shared/art.js)
 app.get('/assets/gen/:file', (req, res) => {
   const svg = draw('gen/' + req.params.file);
   if (svg) res.set('Cache-Control', 'public, max-age=3600').type('svg').send(svg);
   else res.sendStatus(404);
 });
-app.use('/assets', express.static(path.join(__dirname, '../../public/assets')));
 app.use(express.static(path.join(__dirname, '../client')));
 
 if (process.env.NODE_ENV === 'development') {
