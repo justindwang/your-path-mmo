@@ -9,14 +9,14 @@ const BOSS_EVERY = 5;
 // speed: ticks between steps, 20 a second. chase: how many tiles away it notices somebody and comes after them.
 // color: what it wears where a theme doesn't say otherwise
 const MONSTERS = {
-  flamelet: { name: 'Flamelet', color: 'ember', hp: 1, strength: 1, speed: 20, pay: 0.8 },
-  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4, pay: 0.4 },
+  flamelet: { name: 'Flamelet', color: 'ember', hp: 1, strength: 1, speed: 20, slow: 0.8 },
+  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4, slow: 0.4 },
   sporeling: { name: 'Sporeling', color: 'spore', hp: 1.2, strength: 0.8, speed: 20 },
-  prickle: { name: 'Prickle', color: 'dune', hp: 1.3, strength: 1.3, speed: 30, pay: 0.8 },
-  ghost: { name: 'Wisp', color: 'crypt', hp: 0.8, strength: 0.9, speed: 16, chase: 4, pay: 0.5 },
+  prickle: { name: 'Prickle', color: 'dune', hp: 1.3, strength: 1.3, speed: 30, slow: 0.8 },
+  ghost: { name: 'Wisp', color: 'crypt', hp: 0.8, strength: 0.9, speed: 16, chase: 4, slow: 0.5 },
   golem: { name: 'Shardback', color: 'crystal', hp: 1.8, strength: 1.2, speed: 30, chase: 2 },
   frog: { name: 'Croaker', color: 'leaf', hp: 1, strength: 0.9, speed: 14 },
-  crab: { name: 'Pincher', color: 'coral', hp: 1.4, strength: 1.2, speed: 20, chase: 2, pay: 0.8 },
+  crab: { name: 'Pincher', color: 'coral', hp: 1.4, strength: 1.2, speed: 20, chase: 2, slow: 0.8 },
   cub: { name: 'Bamboo Cub', color: 'leaf', hp: 1.6, strength: 1, speed: 24 },
   snowling: { name: 'Snowling', color: 'snow', hp: 1.1, strength: 1, speed: 20, chase: 3 },
   woolly: { name: 'Woolly', color: 'stone', hp: 1.5, strength: 0.7, speed: 24 },
@@ -89,9 +89,9 @@ const roundName = (round) => {
 const STEEP = 30;
 const depth = n => n - LAST_MADE;
 const grow = (n, early, late) => early ** (Math.min(n, STEEP) - LAST_MADE) * (Math.max(n, STEEP) / STEEP) ** late;
-// About what one kill on a floor is worth, in gold: 34 on floor 10, 94 on floor 30, and never quite 120. Whatever sells is
-// priced from this. Selling pays half of what something costs
-const goldAt = n => 120 * n * n / (n * n + 250);
+// About what one kill on a floor is worth, in gold: 19 on floor 5, 43 on floor 10, 94 on floor 30, and never quite 120.
+// Whatever sells is priced from this. Selling pays half of what something costs
+const goldAt = n => 120 * n ** 1.7 / (n ** 1.7 + 90);
 const curve = n => ({
   hp: Math.round(60 * grow(n, 1.308, 4.1)),
   strength: Math.round((10 + 4 * Math.min(depth(n), STEEP - LAST_MADE)) * (Math.max(n, STEEP) / STEEP) ** 0.45),
@@ -144,13 +144,19 @@ function deepItem(type) {
   };
 }
 
-// How often a monster drops something to sell, next to the others. Some are over much quicker than the rest, mostly the ones
-// that come running, and deep down those paid twice as much an hour. It starts at floor 20 and is all there by 40
-const payAt = (n, { pay = 1 }) => 1 - (1 - pay) * Math.min(1, Math.max(0, (n - 20) / 20));
-function drops(n, base, scrolls) {
-  const share = payAt(n, base);
+// Some are over much quicker than the rest, mostly the ones that come running. It starts to count at floor 20 and is all there by 40
+const slowAt = (n, { slow = 1 }) => 1 - (1 - slow) * Math.min(1, Math.max(0, (n - 20) / 20));
+// How tough the monsters on a floor are next to the usual, going by how many of each live there. Each floor's health and
+// damage are divided by it, or a floor of Shardbacks takes twice as long and twice the potions as the one after it, for the
+// same gold. One that comes running lands about twice the hits. No floor is made to hit harder than its number says
+function toughness(n) {
+  const { common, rare } = livesOn(n);
+  const usual = of => 0.65 * of(MONSTERS[common[0]]) + 0.35 * of(MONSTERS[rare[0]]);
+  return { hp: usual(m => m.hp * slowAt(n, m)), strength: Math.max(1, usual(m => m.strength * (m.chase ? 2 : 1))) };
+}
+function drops(n, scrolls) {
   const potion = 0.08;
-  const [shard, weapon] = [0.47 * share, 0.05 * share];
+  const [shard, weapon] = [0.47, 0.05];
   const scroll = Object.values(scrolls).reduce((a, b) => a + b, 0);
   return { nothing: 1 - potion - shard - weapon - scroll, ...scrolls, [`deep_${n}_shard`]: shard, [`deep_${n}`]: weapon, [potionAt(n)]: 1 };
 }
@@ -158,21 +164,22 @@ function drops(n, base, scrolls) {
 function monster(n, [shape, color], king) {
   const base = MONSTERS[shape];
   const at = curve(n);
-  const hp = Math.round(at.hp * base.hp * (king ? 30 : 1));
+  const by = king ? { hp: 1, strength: 1 } : toughness(n); // a boss is as strong as it is
+  const hp = Math.round(at.hp * base.hp / by.hp * (king ? 30 : 1));
   const type = `deep_${n}_${king ? 'king_' : ''}${shape}`;
   Constants.ENTITY_TYPES[type] = {
     name: king ? base.name + ' King' : base.name,
     sprite: `gen/${king ? 'king-' : ''}${shape}-${color}.svg`,
     maxTurnsWithoutStumble: 10,
     hp, hpMax: hp,
-    strength: Math.round(at.strength * base.strength * (king ? 2 : 1)),
-    exp: Math.round(at.exp * base.hp * (king ? 12 : 1)),
+    strength: Math.round(at.strength * base.strength / by.strength * (king ? 2 : 1)),
+    exp: Math.round(at.exp * base.hp / by.hp * (king ? 12 : 1)),
     maxMoveCd: base.speed,
     chase: king ? 6 : base.chase || 0,
     boss: !!king,
     special: king ? shape : null,
     size: king ? 1.6 : 1,
-    loot: king ? { [`deep_${n}_king`]: 1 } : drops(n, base, scrollsOn(n, shape)),
+    loot: king ? { [`deep_${n}_king`]: 1 } : drops(n, scrollsOn(n, shape)),
   };
   return type;
 }
