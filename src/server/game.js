@@ -8,6 +8,7 @@ const Job = require('./job');
 const Outfit = require('./outfit');
 const Floor = require('./floor');
 const { isFloor, LAST_MADE } = require('./depths');
+const { Earned } = require('./earned');
 // const LightingROT = require('./lighting-rot');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
 
@@ -30,6 +31,8 @@ class Game {
     this.players = {};
     this.lastUpdateTime = Date.now();
     this.shop = this.generateShop();
+    this.earned = new Earned();
+    setInterval(() => this.earned.second(Object.values(this.players)), 1000);
     this.keep = new Set(); // guests given something (grants.js), so they're saved whatever they've done
 
     this.floors = {};
@@ -153,6 +156,8 @@ class Game {
     var item = this.floors[floorNumber].itemManager.getFirst(x, y);
     if(item && item.canAttachTo(entity)){
         this.addItemToInventory(item, entity);
+        if(entity.getClass() == 'player')
+          this.earned.pickedUp(entity, item);
         if(item.group == 'weapon')
           entity.countStat('weapons_collected');
         this.floors[floorNumber].itemManager.remove(item);
@@ -442,6 +447,7 @@ class Game {
     var item = this.shop[index];
     if(player.gold >= item.cost){
         player.gold -= item.cost;
+        this.earned.add(player, 'spent', item.cost);
         this.addItemToInventory(item, player);
         socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Purchased 1x ' + item.name + ' -'});
     }
@@ -463,6 +469,7 @@ class Game {
     }
     var count = all ? amount : 1;
     player.earnGold(item.sellPrice() * count);
+    this.earned.add(player, 'sold', item.sellPrice() * count);
     socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold ' + count + 'x ' + item.name + ' for ' + item.sellPrice() * count + ' gold -'});
     if(all)
       player.inventory.splice(index, 1);
@@ -784,8 +791,9 @@ class Game {
 
   // everyone who has somewhere to be saved, as they are now: every minute, and before the server stops
   saveEveryone(){
-    return Promise.all(Object.values(this.players).filter((p) => p.discordId).map((p) =>
-      this.addOrUpdatePlayer(p.exportSavedData()).catch((error) => console.error('Error saving player:', error))));
+    const players = Object.values(this.players).filter((p) => p.discordId).map((p) =>
+      this.addOrUpdatePlayer(p.exportSavedData()).catch((error) => console.error('Error saving player:', error)));
+    return Promise.all([...players, this.earned.save((task) => this.write(task))]);
   }
 
   // Whoever's playing on this account in another window is saved and let go, so what's loaded next is up to date
@@ -833,6 +841,7 @@ class Game {
   onInput(socket, action) {
     var player = this.players[socket.id];
     if (player) {
+      this.earned.acted(player);
       if(player.dead)
         return;
       // a direction, or { move: direction } for a key that was just pressed
@@ -850,6 +859,7 @@ class Game {
   onSkillInput(socket, coords) {
     var player = this.players[socket.id];
     if (player) {
+      this.earned.acted(player);
       if(player.dead)
         return;
       var mapCoords = player.hoverToTileCoords(coords.x, coords.y);
@@ -868,6 +878,7 @@ class Game {
       return;
     var player = this.players[socket.id];
     if(player){
+      this.earned.acted(player);
       if (player.dead)
         return;
       var mapCoords = player.pixelToTileCoords(coords.x, coords.y),

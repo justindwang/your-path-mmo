@@ -139,6 +139,7 @@ class Player{
         this.color = COLORS.hp_red;
         this.dead = true;
         this.sprite = 'tombstone.png';
+        this.game.earned.add(this, 'deaths');
     }
   }
   // the counters in stat.js, saved with the character
@@ -359,6 +360,7 @@ class Player{
           loot = getRandomFromRate(target.loot);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);
+            this.game.earned.dropped(this, loot);
             this.game.floors[this.floor].itemManager.add(target.floor, target.x, target.y, loot);
         }
         this.game.floors[this.floor].entityManager.remove(target);
@@ -369,6 +371,7 @@ class Player{
         else
           this.game.floors[this.floor].spawnEnemy();
         this.countStat('enemies_killed');
+        this.game.earned.add(this, 'kills');
       }
       else if (class_ == 'furniture'){
         this.game.floors[this.floor].furnitureManager.remove(target);
@@ -431,6 +434,7 @@ class Player{
           loot = getRandomFromRate(target.loot);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);
+            this.game.earned.dropped(this, loot);
             this.game.floors[this.floor].itemManager.add(target.floor, target.x, target.y, loot);
         }
         this.game.floors[this.floor].entityManager.remove(target);
@@ -441,6 +445,7 @@ class Player{
         else
           this.game.floors[this.floor].spawnEnemy();
         this.countStat('enemies_killed');
+        this.game.earned.add(this, 'kills');
       }
     }
     if(target.bleeds){
@@ -465,6 +470,7 @@ class Player{
       this.game.floors[this.floor].furnitureManager.remove(target);
       // need to change for diff floors
       var loot = new Item(this.game, this.game.generateCrateLoot(this.game.floors[this.floor].crateLoot));
+      this.game.earned.dropped(this, loot);
       this.game.floors[this.floor].itemManager.add(target.floor, target.x, target.y, loot);
       return true;
   }
