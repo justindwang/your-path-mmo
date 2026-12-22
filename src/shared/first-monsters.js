@@ -1,12 +1,9 @@
-// The monsters of floors 1, 3 and 4 and the wolf of floor 2, in the same look as the ones further down (art.js).
+// The wolf, the goblins and the rock snail, in the same look as the monsters further down (art.js). The slime and the goober
+// aren't here: the slime is Justin's own character, so it keeps its own picture, and the goober is one too.
 // h: art.js's drawing helpers
-module.exports = ({ INK, dark, light, path, line, oval, pill, both, lit, smile, star }) => {
+module.exports = ({ INK, dark, light, path, line, oval, pill, both, lit, smile }) => {
   const blush = (x, y, w = 24) => oval(x, y, w, w * 0.58, '#f7a9c4', 'opacity=".75"');
   const eye = (x, y) => pill(x, y, 30, 54, INK) + oval(x + 4, y - 12, 7, 9, '#ffffff');
-  // a drop of jelly, its tip leaning over, with bubbles inside
-  const DROP = 'M282 44 C268 96 300 128 352 172 C416 226 456 288 456 356 C456 440 372 476 256 476 C140 476 56 440 56 356 C56 260 128 204 176 150 C208 114 236 72 282 44Z';
-  const jelly = (p, inside) => oval(256, 470, 214, 24, dark(p.main, 0.34))
-    + lit('b', DROP, p.main, oval(318, 324, 196, 210, light(p.main, 0.14)) + inside) + eye(196, 330) + eye(324, 330) + smile(260, 354, 22) + blush(146, 372) + blush(374, 372);
   const ear = (p, tip) => path(`M150 236 C100 180 50 166 4 176 C16 236 60 290 142 300Z`, dark(p.main, 0.1)) + path('M140 250 C104 212 68 198 36 198 C52 236 84 266 134 280Z', tip);
   const goblin = (p, wear, hat) => both(ear(p, p.extra)) + wear
     + lit('b', 'M106 246 C106 150 170 92 256 92 C342 92 406 150 406 246 C406 338 344 392 256 392 C168 392 106 338 106 246Z', p.main, oval(316, 240, 164, 176, light(p.main, 0.12)))
@@ -15,10 +12,6 @@ module.exports = ({ INK, dark, light, path, line, oval, pill, both, lit, smile, 
     + line('M190 326 Q256 368 322 326', INK, 13) + path('M206 334 L232 346 L214 366Z', '#fffaf0') + path('M306 334 L280 346 L298 366Z', '#fffaf0') + hat;
 
   return {
-    slime: p => jelly(p, oval(150, 420, 20, 20, light(p.main, 0.5)) + oval(394, 420, 14, 14, light(p.main, 0.5)) + oval(268, 190, 17, 17, light(p.main, 0.5)) + oval(310, 236, 10, 10, light(p.main, 0.5))),
-    // the rare one: a nugget in the jelly and a shine all over
-    goober: p => jelly(p, path('M214 178 L262 146 L314 172 L322 226 L270 258 L218 232Z', dark(p.main, 0.2)) + path('M262 146 L314 172 L270 200Z', '#ffffff') + path('M270 200 L314 172 L322 226 L270 258Z', p.extra))
-      + star(98, 146, 50, p.glow) + star(428, 128, 62, p.glow) + star(462, 236, 28, p.glow),
     // sitting, with its tail up behind it
     wolf: p => path('M372 440 C470 440 506 350 474 262 C446 292 424 292 414 330 C404 368 384 384 350 390Z', dark(p.main, 0.2)) + path('M474 262 C446 292 424 292 418 318 C444 322 470 318 486 306 C484 290 480 276 474 262Z', p.extra)
       + lit('c', 'M136 484 C120 400 150 320 256 320 C362 320 392 400 376 484Z', p.main, oval(300, 410, 110, 110, light(p.main, 0.1)) + oval(256, 420, 56, 80, p.extra))

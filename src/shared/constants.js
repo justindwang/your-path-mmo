@@ -198,7 +198,7 @@ module.exports = Object.freeze({
   ENTITY_TYPES: {
     slime: {
         name: 'Slime',
-        sprite: 'gen/slime-frost.svg',
+        sprite: 'slime.png',
         consoleColor: COLORS.blue,
   
         maxTurnsWithoutStumble: 3,
@@ -222,7 +222,7 @@ module.exports = Object.freeze({
     },
     goober: {
       name: 'Goober',
-      sprite: 'gen/goober-gold.svg',
+      sprite: 'goober.png',
 
       maxTurnsWithoutStumble: 2,
       hp: 30,

@@ -179,8 +179,12 @@ test('sell all sells every one of that item and nothing else', () => {
   expect(p.gold).toBe(shard.sellPrice() * 5);
 });
 
-test('every monster has a picture drawn by code', () => {
+test('every monster has a picture, and the slime has its own', () => {
   const { draw } = require('../src/shared/art');
   [5, 20, 60].forEach(n => floorData(n));
-  Object.values(Constants.ENTITY_TYPES).filter(e => e.sprite).forEach(e => expect([e.name, !!draw(e.sprite)]).toEqual([e.name, true]));
+  Object.values(Constants.ENTITY_TYPES).filter(e => e.sprite).forEach(e => {
+    const has = e.sprite.startsWith('gen/') ? !!draw(e.sprite) : require('fs').existsSync(`public/assets/${e.sprite}`);
+    expect([e.name, has]).toEqual([e.name, true]);
+  });
+  expect(Constants.ENTITY_TYPES.slime.sprite).toBe('slime.png');
 });

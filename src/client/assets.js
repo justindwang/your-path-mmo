@@ -2,10 +2,10 @@ const Constants = require('../shared/constants');
 
 export const assets = {};
 
-// Every picture is drawn by code (shared/art.js) and fetched the first time it's needed. It's kept as a canvas,
-// because drawing an SVG from scratch on every frame is slow
+// Each picture is fetched the first time it's needed. Nearly all are drawn by code (shared/art.js), and they're kept as a
+// canvas, because drawing an SVG from scratch on every frame is slow
 export const getAsset = (assetName) => {
-  if (assets[assetName] === undefined && assetName && assetName.startsWith('gen/')) {
+  if (assets[assetName] === undefined && assetName) {
     assets[assetName] = null;
     const picture = new Image();
     picture.onload = () => {
