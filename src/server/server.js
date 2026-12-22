@@ -11,6 +11,7 @@ const Constants = require('../shared/constants');
 const Game = require('./game');
 const { makeChecker, guestKey, isGuest } = require('./link');
 const { makeReporter } = require('./report');
+const { makeAdmin } = require('./admin');
 const webpackConfig = require('../../webpack.dev.js');
 
 // The Discord app's client secret is never in the code. It comes from the environment, or from a file called .env
@@ -382,6 +383,9 @@ async function newPlayer(player) {
     console.error('New player failed:', error);
   }
 }
+
+// PokeLabyrinth's admin dashboard (admin.js)
+app.post('/api/admin', express.text({ type: '*/*', limit: '16kb' }), makeAdmin({ game, secret: LINK_SECRET, oneAtATime }));
 
 function handleInput(action) {
   game.handleInput(this, action);
