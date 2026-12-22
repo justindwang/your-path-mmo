@@ -4,3 +4,5 @@ node_modules/
 playerdata.db
 dist/
 .env
+
+bind-log.jsonl
