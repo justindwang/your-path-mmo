@@ -276,3 +276,33 @@ test('a save with a picture that is gone wears its outfit', () => {
   p.loadSavedData({ ...p.exportSavedData(), hp: 10, sprite: 'gen/hero-knight.svg' });
   expect(p.sprite).toBe('knight.png');
 });
+
+test('the stats menu says what the next point really does', () => {
+  const { explain } = require('../src/shared/stats');
+  const seen = p => JSON.parse(JSON.stringify(p.serializeForUpdate()));
+  const num = s => +String(s).replace(/[^0-9.]/g, '');
+  ['knight', 'ninja'].forEach(job => ['strength', 'vitality', 'agility', 'intelligence', 'luck'].forEach(stat => {
+    const p = new Player(game, null, 'Me', job, 0, 0, null);
+    for (let i = 0; i < 40; i++) p.levelUp();
+    p.weapon = new Item(game, 'desolation'); p.applyWeaponStats(p.weapon); p.wearHealth();
+    const said = explain(stat, seen(p)), once = said.map(l => l.points == 1);
+    game.playerIncreaseStat(p, stat);
+    const after = explain(stat, seen(p));
+    said.forEach((l, i) => expect(after[i].now).toBe(once[i] ? l.next : l.now));
+    const next = num(said[0].next);
+    if (stat == 'strength') expect(next).toBe(Math.floor(p.hitStrength()));
+    if (stat == 'vitality') expect(next).toBe(p.hpMax);
+    if (stat == 'intelligence') expect(next).toBe(p.mpMax);
+    if (stat == 'agility') expect(next).toBeCloseTo(20 / p.maxActionCd, 2);
+    if (job == 'ninja' && stat == 'agility') expect(num(said[2].next)).toBe(Math.floor(require('../src/shared/power').might(p)));
+  }));
+});
+
+test('the cooldown circle starts full for anybody', () => {
+  const p = new Player(game, null, 'Me', 'knight', 0, 0, null);
+  p.intelligence = 200; p.mp = p.mpMax = 999;
+  p.fusedSkill.maxCd = 100; p.fusedSkill.cast = () => {};
+  p.queueSkill({ x: 0, y: 0 });
+  const f = p.fusedSkill.serializeForMenuUpdate();
+  expect([f.currCd, f.fromCd, f.cd]).toEqual([50, 50, 2.5]);
+});

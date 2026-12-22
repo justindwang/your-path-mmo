@@ -3026,6 +3026,15 @@ progress::-webkit-progress-bar {
 
 #stat-points {display: table-cell; padding: 0 0 3px; color: #797979; font-size: 18px; text-align: right; visibility: hidden; opacity: 0;}
 
+#status-window {position: relative;}
+[id^="stat-"].td_right {cursor: help;}
+#stat-help {position: absolute; top: calc(100% - 8px); left: -3px; right: -3px; z-index: 20; padding: 10px 14px 12px; box-sizing: border-box; pointer-events: none; box-shadow: 0 4px 12px rgba(0,0,0,.6);}
+#stat-help[hidden] {display: none;}
+#stat-help h4 {margin: 0 0 4px; font-size: 18px;}
+#stat-help p {margin: 0 0 6px; font-size: 16px; line-height: 1.2; color: #e5e5e5;}
+#stat-help .stat-next {margin: 0; color: #f0d9a8;}
+#stat-help .stat-next + p:not(.stat-next) {margin-top: 8px;}
+
 #controls-window { position: relative; margin-top: 15px; margin-bottom: 15px; width: 280px; height: 50px; padding: 10px; box-sizing: border-box;}
 #controls-window h3{position: absolute; top: 25%; font-size: 20px; margin: 0 0 0 10px; display: inline;}
 #controls-window span {position: absolute; left: 30%; color: #ffffff33; top: 25%}
