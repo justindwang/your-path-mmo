@@ -474,6 +474,16 @@ class Game {
     this.removeItemFromInventory(item, player);            
   }
 
+  // everything 'sell all' sells, in one go
+  playerSellAll(player, socket){
+    const { count, gold } = player.spareLoot();
+    if(!count)
+      return;
+    player.inventory = player.inventory.filter(([item]) => !player.isSpare(item));
+    player.earnGold(gold);
+    socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Sold ' + count + (count == 1 ? ' item' : ' items') + ' for ' + gold + ' gold -'});
+  }
+
   playerChangeJob(player, index, socket){
     var newJob = player.jobs[index];
     if(!newJob)
@@ -703,7 +713,7 @@ class Game {
     }
     player.inventory.unshift([new Item(this, 'ascension_crystal'), 1]);
     player.inventory.push([new Item(this, 'hp_potion'), 50]);
-    Object.entries({ hpMax: 400, mpMax: 100, strength: 40, vitality: 40, agility: 50, gold: 5000 }).forEach(([key, least]) => {
+    Object.entries({ hpMax: 400, strength: 40, vitality: 40, agility: 50, gold: 5000 }).forEach(([key, least]) => {
       player[key] = Math.max(player[key], least);
     });
     // every scroll, and the jobs that would take a lucky ticket
@@ -934,6 +944,7 @@ class Game {
         case 'use-inventory': this.playerUseItem(player, input.index, socket); return;
         case 'use-shop': this.playerBuyItem(player, input.index, socket); return;
         case 'use-sell': this.playerSellItem(player, input.index, socket); return;
+        case 'sell-all': this.playerSellAll(player, socket); return;
         case 'fuse-skills': this.playerFuseSkill(player, input.index, socket); return;
         case 'use-job': this.playerChangeJob(player, input.index, socket); return;
         case 'use-outfit': this.playerChangeOutfit(player, input.index, socket); return;

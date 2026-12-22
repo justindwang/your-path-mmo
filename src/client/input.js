@@ -270,6 +270,10 @@ function renderSell(skipCache){
   var color = '';
   var html = '';
             
+  // everything spare at once, what it comes to, and a second click to be sure
+  var spare = player.spareLoot;
+  if(spare && spare.count)
+    html += '<div class="menu-item" id="sell-item-all"><div class="menu-item-icon"><img src="assets/icons/gold.png"/></div><div class="menu-item-info"><h4>Sell all loot (' + spare.count + ')<br> <span>Materials and old weapons</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(spare.gold) + '</p></div><div class="menu-item-confirm" id="sell-item-confirm-all"><h4> <span> Sell for ' + truncateToFiveCharacters(spare.gold) + '?</span><br><p id="sell-item-confirm-yes-all"> ✔</p> <p id="sell-item-confirm-no-all">✘</p></h4></div></div>';
   for(var i = 0; i<inventory.length; i++){
     icon = '<img src="assets/' +  inventory[i].sprite + '"/>';
     color = rankToColorHtml(inventory[i].rank);
@@ -277,6 +281,8 @@ function renderSell(skipCache){
   }
   shopBody.innerHTML = html;
   addBodyListeners(inventory, 'sell', 'use-sell');
+  if(spare && spare.count)
+    addItemListeners('sell', 'all', {type: 'sell-all'});
 }
 
 function renderSkills(){
@@ -657,12 +663,15 @@ function toggleShow(element){
 }
 
 function addBodyListeners(arr, type, message){
-  // var inventory = this.game.player.inventory;
-  for(let i = 0; i<arr.length; i++){
-      document.getElementById(type + '-item-' + i).addEventListener('click', (event) => {event.stopPropagation(); toggleShow(document.getElementById(type + '-item-confirm-' + i)); });
-      document.getElementById(type + '-item-confirm-yes-' + i).addEventListener('click', (event) => { event.stopPropagation(); hide(document.getElementById(type + '-item-confirm-' + i)); menuInput({type: message, index: i});});
-      document.getElementById(type + '-item-confirm-no-' + i).addEventListener('click', (event) => {event.stopPropagation(); hide(document.getElementById(type + '-item-confirm-' + i));});
-  }
+  for(let i = 0; i<arr.length; i++)
+    addItemListeners(type, i, {type: message, index: i});
+}
+// a click on a row asks if they're sure, and yes sends the message
+function addItemListeners(type, id, message){
+  const confirm = document.getElementById(type + '-item-confirm-' + id);
+  document.getElementById(type + '-item-' + id).addEventListener('click', (event) => {event.stopPropagation(); toggleShow(confirm); });
+  document.getElementById(type + '-item-confirm-yes-' + id).addEventListener('click', (event) => {event.stopPropagation(); hide(confirm); menuInput(message);});
+  document.getElementById(type + '-item-confirm-no-' + id).addEventListener('click', (event) => {event.stopPropagation(); hide(confirm);});
 }
 
 export function log(obj){
