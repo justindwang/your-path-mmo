@@ -495,7 +495,9 @@ class Game {
       this.floors[floor].entityManager.add(floor, pos[0], pos[1], player);
     }
     else{
-      console.log('floor does not exist');
+      var socket = this.sockets[player.socketId];
+      if(socket)
+        socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: floor < 1 ? '- You\'re already on the first floor -' : '- This is the last floor for now -'});
     }
   }
 
