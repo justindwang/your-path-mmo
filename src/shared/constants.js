@@ -11,6 +11,7 @@ module.exports = Object.freeze({
   TILE_SIZE: 60,
   TICK_RATE: 20,
   DEFAULT_CD: 20,
+  MONSTER_REFILL_MS: 2000, // a floor below its monsterTarget gets one more monster this often
 
   MSG_TYPES: {
     NEW_PLAYER: 'new_player',
@@ -32,6 +33,7 @@ module.exports = Object.freeze({
   FLOOR_DATA: {
     1: {
         name: 'Rolling Meadows',
+        monsterTarget: 40,
         entities: {
           '.': 0.747,
           'b': 0.2,
@@ -66,6 +68,7 @@ module.exports = Object.freeze({
     },
     2: {
         name: 'Verdant Forest',
+        monsterTarget: 30,
         entities: {
             '.': 0.649,
             'm': 0.2,
@@ -100,6 +103,7 @@ module.exports = Object.freeze({
     },
     3: {
         name: 'Goblin Caverns',
+        monsterTarget: 30,
         entities: {
             '.': 0.593,
             'g': 0.05,
@@ -143,6 +147,7 @@ module.exports = Object.freeze({
     },
     4: {
         name: 'Salty Flats',
+        monsterTarget: 30,
         entities: {
             '.': 0.649,
             'r': 0.05,

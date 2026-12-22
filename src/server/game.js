@@ -22,6 +22,7 @@ class Game {
     Object.keys(Constants.FLOOR_DATA).forEach(floorNumber => {
       this.floors[floorNumber] = new Floor(this, floorNumber);
     });
+    setInterval(() => Object.values(this.floors).forEach(floor => floor.refillMonsters()), Constants.MONSTER_REFILL_MS);
   }
 
   generatePlayerStartPosition(floorNumber){

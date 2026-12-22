@@ -173,12 +173,22 @@ class Floor {
     spawnEnemy(){
         let spawnX = null;
         let spawnY = null;
+        let tries = 0;
         do {
+            // a floor with no room left (say, covered in loot) skips the spawn instead of looking forever
+            if(++tries > 1000)
+                return;
             spawnX = random(1, Constants.MAP_SIZE - 1);
             spawnY = random(1, Constants.MAP_SIZE - 1);
         } while (this.game.getObjectsAtPostion(this.number, spawnX, spawnY).length > 0 || this.map.get(spawnX, spawnY).name !='Floor');
         var newEntity = new Entity(this.game, getRandomFromRate(this.entitySpawner));
         this.entityManager.add(this.number, spawnX, spawnY, newEntity);
+    }
+    // adds one monster if the floor has fewer than it should. Players are in entityManager too, so they don't count
+    refillMonsters(){
+        var monsters = this.entityManager.objects.filter(o => o.type != 'player').length;
+        if(monsters < this.monsterTarget)
+            this.spawnEnemy();
     }
     spawnFurniture(){
         let spawnX = null;

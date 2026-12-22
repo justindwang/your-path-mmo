@@ -346,6 +346,7 @@ class Player{
         }
         this.game.floors[this.floor].entityManager.remove(target);
         this.gainExp(target.exp);
+        this.game.floors[this.floor].spawnEnemy();
         // RL.Util.arrFind(this.game.menu.stats, 'enemies_killed').increment();
       }
     }
