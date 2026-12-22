@@ -178,3 +178,9 @@ test('sell all sells every one of that item and nothing else', () => {
   expect(bag()).toEqual([['hp_potion', 4], ['ascension_crystal', 2]]);
   expect(p.gold).toBe(shard.sellPrice() * 5);
 });
+
+test('every monster has a picture drawn by code', () => {
+  const { draw } = require('../src/shared/art');
+  [5, 20, 60].forEach(n => floorData(n));
+  Object.values(Constants.ENTITY_TYPES).filter(e => e.sprite).forEach(e => expect([e.name, !!draw(e.sprite)]).toEqual([e.name, true]));
+});

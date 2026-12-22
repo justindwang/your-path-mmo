@@ -198,7 +198,7 @@ module.exports = Object.freeze({
   ENTITY_TYPES: {
     slime: {
         name: 'Slime',
-        sprite: 'slime.png',
+        sprite: 'gen/slime-frost.svg',
         consoleColor: COLORS.blue,
   
         maxTurnsWithoutStumble: 3,
@@ -222,7 +222,7 @@ module.exports = Object.freeze({
     },
     goober: {
       name: 'Goober',
-      sprite: 'goober.png',
+      sprite: 'gen/goober-gold.svg',
 
       maxTurnsWithoutStumble: 2,
       hp: 30,
@@ -245,7 +245,7 @@ module.exports = Object.freeze({
   },
     wolf: {
       name: 'Wolf',
-      sprite: 'wolf.png',
+      sprite: 'gen/wolf-stone.svg',
       consoleColor: COLORS.dark_gray,
       maxTurnsWithoutStumble: 10,
       hp: 30,
@@ -269,7 +269,7 @@ module.exports = Object.freeze({
     },
     goblin: {
       name: 'Goblin',
-      sprite: 'goblin.png',
+      sprite: 'gen/goblin-leaf.svg',
       consoleColor: COLORS.green,
       maxTurnsWithoutStumble: 15,
       hp: 50,
@@ -292,7 +292,7 @@ module.exports = Object.freeze({
     },
     goblin_king: {
       name: 'Goblin King',
-      sprite: 'goblin_king.png',
+      sprite: 'gen/goblinking-leaf.svg',
       consoleColor: COLORS.dark_green,
       maxTurnsWithoutStumble: 10,
       hp: 100,
@@ -313,7 +313,7 @@ module.exports = Object.freeze({
     },
     rock_snail: {
         name: 'Rock Snail',
-        sprite: 'rock_snail.png',
+        sprite: 'gen/rocksnail-spore.svg',
         consoleColor: COLORS.green,
         maxTurnsWithoutStumble: 2,
         hp: 60,

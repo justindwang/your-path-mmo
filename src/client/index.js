@@ -3,7 +3,6 @@
 import { connect, newPlayer, authenticate, link, playAsGuest } from './networking';
 import { startRendering, stopRendering } from './renderer';
 import { startCapturingInput, stopCapturingInput } from './input';
-import { downloadAssets } from './assets';
 import { initState } from './state';
 
 // I'm using a tiny subset of Bootstrap here for convenience - there's some wasted CSS,
@@ -104,10 +103,7 @@ function announcePlaying() {
   if (framed) window.parent.postMessage({ type: 'yourpath-playing' }, '*');
 }
 
-Promise.all([
-  connect(stopGame),
-  downloadAssets(),
-]).then(() => {
+connect(stopGame).then(() => {
 
   const fragment = new URLSearchParams(window.location.search);
   const code = fragment.get('code');
