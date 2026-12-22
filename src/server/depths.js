@@ -152,6 +152,10 @@ const slowAt = (n, { slow = 1 }) => 1 - (1 - slow) * Math.min(1, Math.max(0, (n 
 // HEALTH evens out what's left, like the weapon to be had by then. It's from bots with only what these floors drop, so that an
 // hour's gold after potions climbs a little on every floor. Measure again after changing what lives on one or what drops there
 const HEALTH = { 6: 0.95, 8: 0.9, 9: 1.2, 10: 1.3, 11: 1.4, 12: 1.2, 13: 1.15, 14: 1.1, 15: 1.35, 16: 1.1, 17: 1.3, 18: 0.9, 19: 1.05, 20: 0.8 };
+// The share of a monster's hit that lands on these floors, where people died most in the first day of real play (12-22).
+// Floor 5 isn't here: it's the boss that kills there, and softer hits didn't change how often
+const SOFTER = { 3: 0.8, 4: 0.8, 6: 0.8, 7: 0.65 };
+const hitShare = n => SOFTER[n] || 1;
 function toughness(n) {
   const { common, rare } = livesOn(n);
   const usual = of => 0.65 * of(MONSTERS[common[0]]) + 0.35 * of(MONSTERS[rare[0]]);
@@ -288,4 +292,4 @@ function layOut(floor) {
   return map;
 }
 
-module.exports = { floorData, deepItem, layOut, isBossFloor, isFloor, curve, goldAt, LAST_MADE };
+module.exports = { hitShare, floorData, deepItem, layOut, isBossFloor, isFloor, curve, goldAt, LAST_MADE };

@@ -1,4 +1,5 @@
 const Game = require('../src/server/game');
+const Player = require('../src/server/player');
 const { Item } = require('../src/server/item');
 const { floorData, deepItem, curve, goldAt, isBossFloor } = require('../src/server/depths');
 const Entity = require('../src/server/entity');
@@ -331,4 +332,21 @@ test("a boss's red attack hurts 30% less with a melee weapon too", () => {
   const [close] = hurtWith('excalibur', 'redclose');
   expect(far).toBe(full);
   expect(close).toBe(Math.floor(full * 0.7));
+});
+
+test('monsters on floors 3, 4, 6 and 7 hit softer, and everywhere else as hard as their numbers say', () => {
+  const p = new Player(game, null, 'Tester', 'knight', 12, 12, null);
+  p.weapon = new Item(game, 'deep_5'); // it reaches past the next tile, so nothing else softens the hit
+  p.reading = false;
+  const hit = (floor) => {
+    game.openFloor(floor);
+    const monster = new Entity(game, Object.keys(floorData(floor).entitySpawner)[0]);
+    Object.assign(monster, { floor, x: 5, y: 5 });
+    monster.strength = 100;
+    p.floor = floor;
+    p.hp = p.hpMax = 1000;
+    monster.attack(p);
+    return 1000 - p.hp;
+  };
+  expect([2, 3, 4, 5, 6, 7, 8, 20].map(hit)).toEqual([100, 80, 80, 100, 80, 65, 100, 100]);
 });

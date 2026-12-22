@@ -1,6 +1,7 @@
 const { merge, COLORS, getOffsetCoordsFromDirection, randomColor } = require('../shared/util');
 const Constants = require('../shared/constants');
 const { useSpecial } = require('./boss');
+const { hitShare } = require('./depths');
 // const Game = require('./game');
 
 class Entity {
@@ -148,7 +149,7 @@ class Entity {
     if(target.dead)
       return false;
     // mob damage formula
-    var finalDamage = target.hurtBy(this.strength);
+    var finalDamage = target.hurtBy(this.strength * hitShare(this.floor));
     var smash = {
       cd: Constants.DEFAULT_CD/2,
       source: this,
