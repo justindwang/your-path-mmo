@@ -397,6 +397,8 @@ class Game {
             this.addItemToInventory(currWeapon, player);
             player.removeWeaponStats(currWeapon);
             player.applyWeaponStats(item);
+            player.wearHealth();
+            player.applyPace(); // its Agility counts at once
             socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'inventory', message: '- Equipped ' + item.name + ' -'});
         }
         else if (item.group == 'skill_scroll'){
@@ -476,7 +478,7 @@ class Game {
     jobs.splice(index, 1);
     jobs.push(currJob);
     player.job = newJob;
-    player.enoughMp();
+    player.enoughOfBoth();
     player.countStat('jobs_changed');
     // currJob.unequipEffect(player);
     // newJob.equipEffect(player);
@@ -503,9 +505,7 @@ class Game {
     if(!(player.statPoints > 0) || STAT_NAMES.indexOf(stat) === -1)
       return;
     player.statPoints--;
-    player[stat]++;
-    if(stat == 'agility')
-      player.applyAgility();
+    player.growing(() => { player[stat]++; });
   }
 
   playerRespawn(player){
@@ -696,9 +696,11 @@ class Game {
     }
     player.inventory.unshift([new Item(this, 'ascension_crystal'), 1]);
     player.inventory.push([new Item(this, 'hp_potion'), 50]);
-    Object.entries({ hpMax: 400, strength: 40, vitality: 40, agility: 50, gold: 5000 }).forEach(([key, least]) => {
+    Object.entries({ strength: 40, vitality: 40, agility: 50, gold: 5000 }).forEach(([key, least]) => {
       player[key] = Math.max(player[key], least);
     });
+    player.hpOwn = Math.max(player.hpOwn, 400);
+    player.enoughOfBoth();
     // every scroll, and the jobs that would take a lucky ticket
     Object.keys(ITEM_TYPES).filter(type => type.endsWith('_skill_scroll')).forEach(type => player.inventory.push([new Item(this, type), 1]));
     ['healer', 'valkyrie'].map(type => new Job(type)).forEach(job => {

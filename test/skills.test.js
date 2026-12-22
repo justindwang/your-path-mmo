@@ -158,6 +158,7 @@ test('Vampiric heals 2%, and Quick Heal and Photosynthesis go by health', () => 
 
 test('Temper Tantrum rolls from nothing to double, and Qi Shot adds luck', () => {
   ready('temper_tantrum');
+  p.luck = 0;
   p.strength = 100;
   const e = dummy(13, 12);
   let last = 0;
@@ -190,14 +191,14 @@ test('skills count the weapon like a normal attack does', () => {
   p.weapon = new Item(game, 'desolation');
   p.applyWeaponStats(p.weapon);
   expect(might(p)).toBe(p.hitStrength());
-  expect(might(p)).toBe(115);
+  expect(might(p)).toBe(120);
 });
 
 test('there is always enough MP for the job in use: new, levelled, changed and loaded', () => {
   const fresh = new Player(game, null, 'New', 'knight', 0, 0, null);
-  expect([fresh.mp, fresh.mpMax]).toEqual([21, 21]);
+  expect([fresh.mp, fresh.mpMax]).toEqual([22, 22]);
   for (let i = 0; i < 9; i++) fresh.levelUp();
-  expect(fresh.mpMax).toBe(30);
+  expect(fresh.mpMax).toBe(31);
   fresh.jobs.push(new Job('ivory_reaper'));
   game.playerChangeJob(fresh, fresh.jobs.length - 1, { emit() {} });
   expect(fresh.mpMax).toBe(50);
@@ -209,7 +210,7 @@ test('there is always enough MP for the job in use: new, levelled, changed and l
     p2.loadSavedData({ ...fresh.exportSavedData(), hp: 10, level: 40, mp: 3, ...more });
     return [p2.mp, p2.mpMax];
   };
-  expect(load({ job: 'knight', mpMax: 10 })).toEqual([53, 60]);
+  expect(load({ job: 'knight', mpMax: 10 })).toEqual([54, 61]);
   expect(load({ job: 'businessman', mpMax: 300 })).toEqual([3, 300]);
 });
 
@@ -288,4 +289,34 @@ test('shop weapons cost what they do, and none sells back for more than half', (
   const sword = (Str, range = 1) => shopCost({ stat1: 'Str', stat1Modifier: Str, range });
   expect(sword(200)).toBeGreaterThan(sword(100));
   expect(sword(100, 3)).toBeGreaterThan(sword(100));
+});
+
+test('the stats menu says what the next point really does', () => {
+  const { explain } = require('../src/shared/stats');
+  const seen = p => JSON.parse(JSON.stringify(p.serializeForUpdate()));
+  const num = s => +String(s).replace(/[^0-9.]/g, '');
+  ['knight', 'ninja'].forEach(job => ['strength', 'vitality', 'agility', 'intelligence', 'luck'].forEach(stat => {
+    const p = new Player(game, null, 'Me', job, 0, 0, null);
+    for (let i = 0; i < 40; i++) p.levelUp();
+    p.weapon = new Item(game, 'desolation'); p.applyWeaponStats(p.weapon); p.wearHealth();
+    const said = explain(stat, seen(p)), once = said.map(l => l.points == 1);
+    game.playerIncreaseStat(p, stat);
+    const after = explain(stat, seen(p));
+    said.forEach((l, i) => expect(after[i].now).toBe(once[i] ? l.next : l.now));
+    const next = num(said[0].next);
+    if (stat == 'strength') expect(next).toBe(Math.floor(p.hitStrength()));
+    if (stat == 'vitality') expect(next).toBe(p.hpMax);
+    if (stat == 'intelligence') expect(next).toBe(p.mpMax);
+    if (stat == 'agility') expect(next).toBeCloseTo(20 / p.maxActionCd, 2);
+    if (job == 'ninja' && stat == 'agility') expect(num(said[2].next)).toBe(Math.floor(require('../src/shared/power').might(p)));
+  }));
+});
+
+test('the cooldown circle starts full for anybody', () => {
+  const p = new Player(game, null, 'Me', 'knight', 0, 0, null);
+  p.intelligence = 200; p.mp = p.mpMax = 999;
+  p.fusedSkill.maxCd = 100; p.fusedSkill.cast = () => {};
+  p.queueSkill({ x: 0, y: 0 });
+  const f = p.fusedSkill.serializeForMenuUpdate();
+  expect([f.currCd, f.fromCd, f.cd]).toEqual([50, 50, 2.5]);
 });

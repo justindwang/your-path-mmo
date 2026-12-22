@@ -1,4 +1,5 @@
 const Constants = require('../shared/constants');
+const { skillTicks } = require('../shared/stats');
 const { serializeArray, sortedArrayOfObjectsCopy, mapRankToColor } = require('../shared/util');
 const Skill = require('./skill');
 
@@ -11,6 +12,7 @@ class FusedSkill {
         this.rank = null;
         this.color = null;
         this.currCd = 0;
+        this.fromCd = 0; // what it started counting down from, for the circle on the icon
         this.maxCd = 0;
     }
 
@@ -83,8 +85,9 @@ class FusedSkill {
             rank: this.rank,
             color: this.color,
             mpCost: this.mpCost,
-            cd: Math.round(this.maxCd / Constants.TICK_RATE * 10) / 10, // rounding to 1 decimal place
+            cd: Math.round(skillTicks(this.maxCd, this.player.intelligence) / Constants.TICK_RATE * 10) / 10, // rounding to 1 decimal place
             currCd: this.currCd,
+            fromCd: this.fromCd,
             maxCd: this.maxCd,
         };
     }
