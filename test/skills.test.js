@@ -291,6 +291,12 @@ test('shop weapons cost what they do, and none sells back for more than half', (
   expect(sword(100, 3)).toBeGreaterThan(sword(100));
 });
 
+test('a save wears the outfit they had on, not their job\'s', () => {
+  const p = new Player(game, null, 'Old', 'knight', 0, 0, null);
+  p.loadSavedData({ ...p.exportSavedData(), hp: 10, outfit: 'keikogi' });
+  expect(p.sprite).toBe(OUTFIT_TYPES.keikogi.sprite);
+});
+
 test('the stats menu says what the next point really does', () => {
   const { explain } = require('../src/shared/stats');
   const seen = p => JSON.parse(JSON.stringify(p.serializeForUpdate()));
