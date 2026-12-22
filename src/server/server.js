@@ -9,6 +9,8 @@ const path = require('path');
 
 const Constants = require('../shared/constants');
 const Game = require('./game');
+const { makeChecker, guestKey, isGuest } = require('./link');
+const { makeReporter } = require('./report');
 const webpackConfig = require('../../webpack.dev.js');
 
 // The Discord app's client secret is never in the code. It comes from the environment, or from a file called .env
@@ -24,6 +26,9 @@ function readSecret(name) {
   }
 }
 const DISCORD_CLIENT_SECRET = readSecret('DISCORD_CLIENT_SECRET');
+const LINK_SECRET = readSecret('YOURPATH_LINK_SECRET');
+const checkPass = makeChecker(LINK_SECRET);
+const report = makeReporter(LINK_SECRET);
 console.log(DISCORD_CLIENT_SECRET ? 'Discord secret found' : 'No DISCORD_CLIENT_SECRET, so Discord login is off');
 
 // Setup an Express server
@@ -84,6 +89,8 @@ io.on('connection', socket => {
   console.log('Player connected!', socket.id);
 
   socket.on(Constants.MSG_TYPES.AUTHENTICATE, authenticate);
+  socket.on(Constants.MSG_TYPES.LINK, link);
+  socket.on(Constants.MSG_TYPES.GUEST, guest);
   socket.on(Constants.MSG_TYPES.NEW_PLAYER, newPlayer);
   socket.on(Constants.MSG_TYPES.INPUT, handleInput);
   socket.on(Constants.MSG_TYPES.SKILL_INPUT, handleSkillInput);
@@ -130,16 +137,20 @@ function createTable() {
       expForNext INTEGER,
       skillSlots INTEGER,
       skills TEXT,
-      fusedSkill TEXT
+      fusedSkill TEXT,
+      statPoints INTEGER
     )`;  
     db.run(query, [], function(err) {
-      db.close();
-
       if (err) {
-        reject(err);
-      } else {
-        resolve();
+        db.close();
+        return reject(err);
       }
+      // saves from before stat points were kept
+      db.all('PRAGMA table_info(players)', [], (error, columns) => {
+        const finish = (e) => { db.close(); if (e) reject(e); else resolve(); };
+        if (error || columns.some((c) => c.name === 'statPoints')) return finish(error);
+        db.run('ALTER TABLE players ADD COLUMN statPoints INTEGER', [], finish);
+      });
     });
   });
 }
@@ -148,6 +159,7 @@ function createTable() {
 function fetchPlayer(discordId) {
   return new Promise((resolve, reject) => {
     const db = new sqlite3.Database('./playerdata.db');
+    db.configure('busyTimeout', 5000);
 
     // Prepare the SQL query to fetch player data
     const sql = 'SELECT * FROM players WHERE discordId = ?';
@@ -209,7 +221,40 @@ setInterval(function(){
   game.game_update();
 }, 1000 / Constants.TICK_RATE);
 
-async function authenticate(code){
+// Everyone's saved every minute and before the server stops, so a restart costs nobody more than a reconnect.
+// What was saved goes on to PokeLabyrinth's leaderboards a little after (report.js)
+let toReport = [];
+game.onSaved = (saves) => { toReport.push(...saves); };
+const tellPokelabyrinth = () => {
+  const saves = [...new Map(toReport.map((s) => [s.discordId, s])).values()];
+  toReport = [];
+  return report(saves);
+};
+setInterval(() => game.saveEveryone(), 60 * 1000);
+setInterval(tellPokelabyrinth, 15 * 1000);
+// and once at the start, everybody saved from before
+setTimeout(() => {
+  const db = new sqlite3.Database('./playerdata.db');
+  db.configure('busyTimeout', 5000);
+  db.all('SELECT discordId, level, stats FROM players', [], (err, rows) => {
+    db.close();
+    if (err) console.error('Error reading players:', err);
+    else toReport.unshift(...rows); // anything saved since is newer, and wins
+  });
+}, 10 * 1000);
+
+let stopping = false;
+async function stop() {
+  if (stopping) return;
+  stopping = true;
+  await game.saveEveryone();
+  await Promise.race([tellPokelabyrinth(), new Promise((resolve) => setTimeout(resolve, 3000))]);
+  process.exit(0);
+}
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);
+
+async function authenticate(code, token){
   try {
     console.log('authenticating..');
     const tokenResponseData = await request('https://discord.com/api/oauth2/token', {
@@ -238,17 +283,9 @@ async function authenticate(code){
 		    authorization: `${oauthData.token_type} ${oauthData.access_token}`,
 	    },
     });
-    data = await userResult.body.json();
-    fetchPlayer(data.id)
-      .then((playerData) => {
-        if(playerData){
-          this.emit(Constants.MSG_TYPES.AUTHENTICATED, {message: 'returningPlayer', discordId: data.id});
-          game.connectPlayer(this, playerData);
-        }
-        else{
-          this.emit(Constants.MSG_TYPES.AUTHENTICATED, {message: 'newPlayer', discordId: data.id});
-        }
-    });
+    const data = await userResult.body.json();
+    if (!data.id) return;
+    await login(this, data.id, guestsOf(token));
   } catch (error) {
     // NOTE: An unauthorized token will not throw an error
     // tokenResponseData.statusCode will be 401
@@ -256,8 +293,94 @@ async function authenticate(code){
   }
 }
 
-function newPlayer(player) {
-  game.addPlayer(this, player.name, player.job, player.discordId);
+// One thing at a time for each account, so two logins at once can't both load the same character
+const busy = new Map();
+function oneAtATime(discordId, task) {
+  const run = (busy.get(discordId) || Promise.resolve()).then(task);
+  const done = run.catch(() => {}).then(() => { if (busy.get(discordId) === done) busy.delete(discordId); });
+  busy.set(discordId, done);
+  return run;
+}
+
+const holding = (keys, task) => (keys.length ? oneAtATime(keys[0], () => holding(keys.slice(1), task)) : task());
+
+// Somebody we know, by the key their character is saved under (link.js). It opens if they have one, and if not, the next one
+// this socket makes is saved to that key. `was`: keys of theirs from before, like a guest who has now logged in with Discord.
+// With no character on the new key, the first of those with one gives it over. Otherwise the old ones are left alone.
+// The keys always come in the same order (Discord, PokeLabyrinth, guest), so two logins can't wait on each other
+function login(socket, key, was = []) {
+  return holding([key, ...was], async () => {
+    if (game.players[socket.id]) return; // already playing: nobody's character is swapped out from under them
+    await game.releaseAccount(key, socket.id);
+    let playerData = await fetchPlayer(key);
+    for (const old of was) {
+      if (playerData) break;
+      await game.releaseAccount(old, socket.id);
+      if (await game.moveSave(old, key)) playerData = await fetchPlayer(key);
+    }
+    if (!socket.connected || game.players[socket.id]) return;
+    socket.data.key = key;
+    socket.emit(Constants.MSG_TYPES.AUTHENTICATED, {message: playerData ? 'returningPlayer' : 'newPlayer'});
+    if (playerData) game.connectPlayer(socket, playerData);
+    tellIfGuest(socket);
+  });
+}
+const guestsOf = (token) => (guestKey(token) ? [guestKey(token)] : []);
+
+// Signed in from PokeLabyrinth (link.js)
+async function link(pass, token) {
+  const who = checkPass(pass);
+  try {
+    if (who) return await login(this, who.key, [...who.was, ...guestsOf(token)]);
+    console.log(LINK_SECRET ? 'Link refused: the pass was old, used or signed with another secret' : 'Link refused: no YOURPATH_LINK_SECRET here');
+  } catch (error) {
+    console.error('Link failed:', error);
+  }
+  this.emit(Constants.MSG_TYPES.AUTHENTICATED, {message: 'linkFailed'});
+}
+
+// Playing as a guest: saved under a key their browser made and keeps
+async function guest(token) {
+  const key = guestKey(token);
+  try {
+    if (key) return await login(this, key);
+  } catch (error) {
+    console.error('Guest login failed:', error);
+  }
+  this.emit(Constants.MSG_TYPES.AUTHENTICATED, {message: 'newPlayer'}); // still gets to play, only not saved
+}
+
+// said once they're in the game
+function tellIfGuest(socket) {
+  const player = game.players[socket.id];
+  if (!player || !isGuest(player.discordId)) return;
+  socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type: 'map', time: 9000, message: player.discordId
+    ? '- Saved in this browser only. Log in with Discord to keep this character anywhere -'
+    : "- This character can't be saved here, and is gone when you leave. Log in with Discord to keep one -"});
+}
+
+// The account a new character is saved to is the one this socket logged in with, never one the page sends:
+// anybody could send somebody else's, and write over their character
+async function newPlayer(player) {
+  if (!player) return;
+  const key = this.data.key;
+  if (!key) {
+    game.addPlayer(this, player.name, player.job);
+    return tellIfGuest(this);
+  }
+  try {
+    await oneAtATime(key, async () => {
+      if (game.players[this.id]) return;
+      await game.releaseAccount(key, this.id);
+      const playerData = await fetchPlayer(key); // made one in another window since: that one, not a new one over it
+      if (!this.connected || game.players[this.id]) return;
+      if (playerData) game.connectPlayer(this, playerData);
+      else game.addPlayer(this, player.name, player.job, key);
+      tellIfGuest(this);
+    });
+  } catch (error) {
+    console.error('New player failed:', error);
+  }
 }
 
 function handleInput(action) {

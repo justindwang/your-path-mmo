@@ -56,11 +56,21 @@ export const menuInput = input => {
     console.log('Not connected to server.');
 };
 
-export const authenticate = code => {
+export const authenticate = (code, guest) => {
   if (socket.connected)
-    socket.emit(Constants.MSG_TYPES.AUTHENTICATE, code);
+    socket.emit(Constants.MSG_TYPES.AUTHENTICATE, code, guest);
   else 
     console.log('Not connected to server.');
+};
+
+export const link = (pass, guest) => {
+  if (socket.connected)
+    socket.emit(Constants.MSG_TYPES.LINK, pass, guest);
+};
+
+export const playAsGuest = guest => {
+  if (socket.connected)
+    socket.emit(Constants.MSG_TYPES.GUEST, guest);
 };
 
 export const skillInput = coords => {

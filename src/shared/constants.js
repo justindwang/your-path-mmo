@@ -25,6 +25,8 @@ module.exports = Object.freeze({
     SKILL_INPUT: 'skill_input',
     AUTHENTICATE: 'authenticate',
     AUTHENTICATED: 'authenticated',
+    LINK: 'link',
+    GUEST: 'guest',
     RESPAWN: 'respawn',
   },
   MAP_CHAR_TO_TYPE: {

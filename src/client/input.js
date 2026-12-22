@@ -670,7 +670,7 @@ export function log(obj){
   show(document.getElementById(obj.type + '-console'));
   setTimeout(() => {
     hide(document.getElementById(obj.type + '-console'));
-  }, 3000);
+  }, obj.time || 3000);
 }
 
 function getActionFromKeyCode(keyCode) {

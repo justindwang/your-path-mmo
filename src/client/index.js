@@ -1,6 +1,6 @@
 // Learn more about this file at:
 // https://victorzhou.com/blog/build-an-io-game-part-1/#3-client-entrypoints
-import { connect, newPlayer, authenticate } from './networking';
+import { connect, newPlayer, authenticate, link, playAsGuest } from './networking';
 import { startRendering, stopRendering } from './renderer';
 import { startCapturingInput, stopCapturingInput } from './input';
 import { downloadAssets } from './assets';
@@ -21,7 +21,21 @@ const select = document.getElementById('class-select');
 const loginButton = document.getElementById('login-button');
 export var intervalId = null;
 let job = '';
-let discordId = null;
+
+// A guest's character is saved under a key only this browser has (src/server/link.js). Null where the browser won't keep one
+const GUEST_KEY = 'yourpath-guest';
+function guestToken(make) {
+  try {
+    if (make && !localStorage.getItem(GUEST_KEY)) {
+      localStorage.setItem(GUEST_KEY, Array.from(window.crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join(''));
+    }
+    return localStorage.getItem(GUEST_KEY);
+  } catch (error) {
+    return null;
+  }
+}
+const guestWords = () => (guestToken() ? 'Continue as Guest' : 'Play as Guest');
+start.textContent = guestWords();
 
 // Logging in with Discord while the game is inside another page (the Low-Key Cafe in PokeLabyrinth).
 // Discord won't open inside a frame, so it gets a window of its own. That window comes back here with
@@ -52,9 +66,39 @@ if (framed) {
     const data = event.data || {};
     if (!waitingFor || !HOMES.includes(event.origin) || data.type !== 'yourpath-login' || data.state !== waitingFor || !data.code) return;
     waitingFor = null; // one login for each press of the button
-    authenticate(data.code);
+    authenticate(data.code, guestToken());
   });
 }
+
+// Playing at a cafe computer in PokeLabyrinth: once this page is ready it says so, and the page it's in sends a pass for their
+// account there (src/server/link.js). It's only good on our server, once, so what it says is checked there and not here.
+// Anyone who has already started as a guest is left alone.
+let linking = null;
+let settingUp = false;
+let asked = false; // to play as a guest
+function askForLink() {
+  window.addEventListener('message', (event) => {
+    const data = event.data || {};
+    if (event.source !== window.parent || data.type !== 'yourpath-link' || typeof data.pass !== 'string' || linking || settingUp || asked) return;
+    start.textContent = 'Signing in...';
+    loginButton.style.display = 'none';
+    linking = setTimeout(linkOver, 6000);
+    link(data.pass, guestToken());
+  });
+  window.parent.postMessage({ type: 'yourpath-ready' }, '*');
+}
+// no answer, or not a good one: the start screen as it always was
+function linkOver() {
+  clearTimeout(linking);
+  linking = null;
+  start.textContent = guestWords();
+  if (!settingUp) loginButton.style.display = '';
+}
+
+// Enter opens the chat of the page the game is in. Nothing here uses it but the name box
+if (framed) document.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && !event.repeat && !event.target.matches('input, textarea')) window.parent.postMessage({ type: 'yourpath-enter' }, '*');
+});
 
 // tells the page the game is in that somebody's playing now, so it can show its how to play
 function announcePlaying() {
@@ -71,17 +115,23 @@ Promise.all([
   if(handedOver) return; // the game that opened this window has it
   if(code) {
     console.log('code sending');
-    authenticate(code);
+    authenticate(code, guestToken());
   }
   else{
     // guest play
     startButton.onclick = () => {
-    characterSetup();
-  };
+      if (linking || settingUp || asked) return;
+      const token = guestToken(true);
+      if (!token) return characterSetup();
+      asked = true;
+      playAsGuest(token); // manageLogin takes it from there: their character, or making one
+    };
+    if (framed) askForLink();
   }
 }).catch(console.error);
 
 function characterSetup(){
+  settingUp = true;
   // Start!
   document.getElementById('start-arrow').style.display = 'none';
   loginButton.style.display = 'none';
@@ -132,7 +182,6 @@ function startGame() {
   let player = {
     name: input.value,
     job: job,
-    discordId: discordId,
   }
   newPlayer(player);
   announcePlaying();
@@ -147,9 +196,15 @@ function startGame() {
 }
 
 export function manageLogin(obj){
+  if(obj.message == 'linkFailed')
+    return linkOver();
+  if(linking){
+    clearTimeout(linking);
+    linking = null;
+    window.parent.postMessage({ type: 'yourpath-linked' }, '*');
+  }
   if(obj.message == 'newPlayer'){
     characterSetup();
-    discordId = obj.discordId;
   }
   else{
     // returning player

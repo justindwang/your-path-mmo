@@ -548,6 +548,14 @@ class Player{
     this.skillSlots = playerData.skillSlots;
     this.skills = this.loadArrFromSave(Skill, playerData.skills, true);
     this.fusedSkill.load(playerData.fusedSkill);
+    this.statPoints = playerData.statPoints || 0;
+    // as quick as their agility makes them, from the start and not only from the next level up
+    this.applyAgility();
+    // left while dead: they come back the way Respawn would have brought them
+    if(this.hp <= 0){
+      this.fullHeal();
+      this.sprite = this.outfit.sprite;
+    }
   }
 
   exportSavedData(){
@@ -574,6 +582,7 @@ class Player{
       outfits: exportArr(this.outfits),
       jobs: exportArr(this.jobs),
       stats: this.exportStats(),
+      statPoints: this.statPoints,
 
       exp: this.exp,
       expForNext: this.expForNext,

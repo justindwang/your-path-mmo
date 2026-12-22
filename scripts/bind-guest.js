@@ -6,7 +6,7 @@
 //   node scripts/bind-guest.js <guest> <discordId>  bind one. <guest> is the short code from the list
 //   node scripts/bind-guest.js undo                 take back the last one, once that player has left
 //
-// It only works while the guest is still in the game: a guest is never written down, so once they leave they're gone.
+// It only works while the guest is still in the game.
 // A Discord account that already has a character is refused, unless you add --replace. What was there is kept in the
 // log (bind-log.jsonl, which git ignores), and undo puts it back.
 //
@@ -87,7 +87,7 @@ async function attach(pid) {
 }
 
 const everyone = (game) => Object.values(game.players).map((p) => ({
-  socketId: p.socketId, name: p.name, level: p.level, job: p.job.type, gold: p.gold, floor: p.floor, discordId: p.discordId || null,
+  socketId: p.socketId, name: p.name, level: p.level, job: p.job.type, gold: p.gold, floor: p.floor, discordId: p.discordId && !p.discordId.startsWith('g_') ? p.discordId : null,
 }));
 const code = (p) => p.socketId.slice(0, 6);
 const about = (p) => `${JSON.stringify(p.name)}, level ${p.level} ${p.job}, ${p.gold} gold`;
@@ -116,7 +116,7 @@ async function bind({ cwd, inGame }, log) {
   const picked = on.filter((p) => p.socketId.startsWith(who) && who.length >= 4);
   if (picked.length !== 1) stop(picked.length ? 'More than one player matches that code' : "Nobody in the game has that code. Run it with nothing after it to see who's on");
   const guest = picked[0];
-  if (guest.discordId) stop(`${about(guest)} already has Discord account ${guest.discordId}`);
+  if (guest.discordId) stop(`${about(guest)} already has an account (${guest.discordId})`);
   if (on.some((p) => p.discordId === discordId)) stop("That Discord account is in the game now. They'd write over this when they leave, so have them leave first");
   const db = database(cwd);
   try {
@@ -129,10 +129,11 @@ async function bind({ cwd, inGame }, log) {
     await inGame(async (game, socketId, id) => {
       const p = game.players[socketId];
       if (!p) throw new Error('They left before you confirmed, so nothing changed');
-      if (p.discordId) throw new Error('They have a Discord account now, so nothing changed');
+      if (p.discordId && !p.discordId.startsWith('g_')) throw new Error('They have an account now, so nothing changed');
       if (Object.values(game.players).some((q) => q.discordId === id)) throw new Error('That Discord account just joined, so nothing changed');
+      const had = p.discordId;
       p.discordId = id;
-      try { await game.addOrUpdatePlayer(p.exportSavedData()); } catch (e) { p.discordId = undefined; throw e; }
+      try { await game.addOrUpdatePlayer(p.exportSavedData()); } catch (e) { p.discordId = had; throw e; }
     }, guest.socketId, discordId).catch((e) => { note(log, { did: 'failed', discordId }); throw e; });
     const after = await db.saved(discordId);
     if (!after || after.name !== guest.name) stop('The save is not there after binding. Check bind-log.jsonl');
@@ -169,7 +170,7 @@ async function undo({ cwd, inGame }, log) {
     if (!who) {
       const on = await game.inGame(everyone);
       if (!on.length) console.log("Nobody's in the game.");
-      on.forEach((p) => console.log(`${code(p)}  ${p.discordId ? 'Discord' : 'GUEST  '}  ${about(p)}, floor ${p.floor}`));
+      on.forEach((p) => console.log(`${code(p)}  ${!p.discordId ? 'GUEST  ' : p.discordId.startsWith('pl_') ? 'PokeLab' : 'Discord'}  ${about(p)}, floor ${p.floor}`));
     } else if (who === 'undo') await undo(game, log);
     else await bind(game, log);
   } finally { await game.close(); }

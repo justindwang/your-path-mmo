@@ -1,0 +1,37 @@
+const { request } = require('undici');
+const { isGuest, sign, good } = require('./link');
+
+// Level, enemies killed and gold earned go to PokeLabyrinth's leaderboards, for people it knows. Signed with the secret the
+// two servers share, so nobody else can send any. Guests are never sent. PokeLabyrinth drops the ones it doesn't know.
+const HOME = (process.env.POKELABYRINTH_URL || 'https://pokelabyrinth.com').replace(/\/$/, '');
+const MOST = 100; // in one go
+
+const count = (stats, key) => { try { return JSON.parse(stats)[key].count || 0; } catch (error) { return 0; } };
+const lineOf = (save) => ({ id: save.discordId, level: save.level, kills: count(save.stats, 'enemies_killed'), gold: count(save.stats, 'gold_earned') });
+
+function makeReporter(secret) {
+  const sent = new Map(); // what PokeLabyrinth has already been told, so only news goes
+  return async (saves) => {
+    if (!good(secret)) return;
+    const news = saves.filter((s) => !isGuest(s.discordId)).map(lineOf).filter((l) => sent.get(l.id) !== JSON.stringify(l));
+    for (let i = 0; i < news.length; i += MOST) {
+      const lines = news.slice(i, i + MOST);
+      const body = JSON.stringify(lines);
+      const at = Date.now();
+      try {
+        const res = await request(`${HOME}/api/yourpath/stats`, {
+          method: 'POST', body, headersTimeout: 5000, bodyTimeout: 5000,
+          headers: { 'content-type': 'application/json', 'x-yourpath-sign': `${at}.${sign(secret, 'yourpath-stats', `${at}.${body}`).toString('hex')}` },
+        });
+        await res.body.text();
+        if (res.statusCode !== 200) { console.error('PokeLabyrinth refused the stats:', res.statusCode); return; }
+        lines.forEach((l) => sent.set(l.id, JSON.stringify(l)));
+      } catch (error) {
+        console.error("Couldn't send stats to PokeLabyrinth:", error.message);
+        return; // the next save tries again
+      }
+    }
+  };
+}
+
+module.exports = { makeReporter };

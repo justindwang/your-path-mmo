@@ -623,38 +623,68 @@ class Game {
     this.floors[1].entityManager.add(1, pos[0], pos[1], player);
     console.log('connecting player with id: ' + playerData.discordId);
   }
+  // Everything that writes to the saves goes through here, one at a time and in order: an older save can't land on a
+  // newer one, and two people leaving at once don't lock each other out of the file
+  write(task){
+    const run = (this.writing || Promise.resolve()).then(() => new Promise((resolve, reject) => {
+      const db = new sqlite3.Database('./playerdata.db');
+      db.configure('busyTimeout', 5000);
+      task(db, (err, result) => {
+        db.close();
+        if (err) reject(err);
+        else resolve(result);
+      });
+    }));
+    this.writing = run.catch(() => {});
+    return run;
+  }
+
   // Function to add or update a player in the database
   addOrUpdatePlayer(playerData){
-    return new Promise((resolve, reject) => {
-      const db = new sqlite3.Database('./playerdata.db');
+    // a guest who hasn't done anything yet isn't worth a row
+    if(playerData.discordId.startsWith('g_') && playerData.level === 1 && !playerData.exp && !playerData.gold)
+      return Promise.resolve();
 
-      const { discordId, ...fields } = playerData;
+    const { discordId, ...fields } = playerData;
 
-      // Extract field names and values from the player object
-      const fieldNames = Object.keys(fields);
-      const fieldValues = Object.values(fields);
+    // Extract field names and values from the player object
+    const fieldNames = Object.keys(fields);
+    const fieldValues = Object.values(fields);
 
-      // Generate placeholders for the SQL statement
-      const placeholders = fieldNames.map(() => '?').join(', ');
+    // Generate placeholders for the SQL statement
+    const placeholders = fieldNames.map(() => '?').join(', ');
 
-      // Generate the SQL statement dynamically
-      const sql = `
-        INSERT INTO players (discordId, ${fieldNames.join(', ')})
-        VALUES (?, ${placeholders})
-        ON CONFLICT(discordId) DO UPDATE SET ${fieldNames.map(field => `${field} = excluded.${field}`).join(', ')}
-      `;
+    // Generate the SQL statement dynamically
+    const sql = `
+      INSERT INTO players (discordId, ${fieldNames.join(', ')})
+      VALUES (?, ${placeholders})
+      ON CONFLICT(discordId) DO UPDATE SET ${fieldNames.map(field => `${field} = excluded.${field}`).join(', ')}
+    `;
+    return this.write((db, done) => db.run(sql, [discordId, ...fieldValues], (err) => done(err)))
+      .then(() => { if(this.onSaved) this.onSaved([playerData]); });
+  }
 
-      // Execute the SQL statement with the playerData values
-      db.run(sql, [discordId, ...fieldValues], (err) => {
-        db.close(); // Close the database connection
+  // A character saved under one key becomes another's, only if that one has none. True if it moved
+  moveSave(from, to){
+    return this.write((db, done) => db.run('UPDATE players SET discordId = ? WHERE discordId = ? AND NOT EXISTS (SELECT 1 FROM players WHERE discordId = ?)',
+      [to, from, to], function(err){ done(err, this && this.changes > 0); }));
+  }
 
-        if (err) {
-          reject(err);
-        } else {
-          resolve();
-        }
-      });
-    });
+  // everyone who has somewhere to be saved, as they are now: every minute, and before the server stops
+  saveEveryone(){
+    return Promise.all(Object.values(this.players).filter((p) => p.discordId).map((p) =>
+      this.addOrUpdatePlayer(p.exportSavedData()).catch((error) => console.error('Error saving player:', error))));
+  }
+
+  // Whoever's playing on this account in another window is saved and let go, so what's loaded next is up to date
+  async releaseAccount(discordId, exceptId) {
+    const others = Object.keys(this.players).filter((id) => id !== exceptId && this.players[id].discordId === discordId);
+    for (const id of others) {
+      const socket = this.sockets[id];
+      await this.checkForCharacterUpdateOrRemoval(socket || { id });
+      if (this.players[id]) throw new Error('could not save the character that was playing');
+      if (socket) socket.disconnect(true);
+    }
   }
 
   checkForCharacterUpdateOrRemoval(socket) {
@@ -664,8 +694,12 @@ class Game {
       return;
     }
     if(player.discordId){
-      this.addOrUpdatePlayer(player.exportSavedData())
+      delete this.sockets[socket.id];
+      return this.addOrUpdatePlayer(player.exportSavedData())
         .then(() => {
+          // another window's login may have let them go already
+          if(!this.players[socket.id])
+            return;
           this.floors[player.floor].entityManager.remove(player);
           delete this.players[socket.id];
         })
