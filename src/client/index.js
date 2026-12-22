@@ -4,6 +4,7 @@ import { connect, newPlayer, authenticate, link, playAsGuest } from './networkin
 import { startRendering, stopRendering } from './renderer';
 import { startCapturingInput, stopCapturingInput } from './input';
 import { initState } from './state';
+import './drops';
 
 // I'm using a tiny subset of Bootstrap here for convenience - there's some wasted CSS,
 // but not much. In general, you should be careful using Bootstrap because it makes it
