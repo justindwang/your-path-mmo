@@ -72,7 +72,8 @@ var Defaults = {
             };
         },
         getStats: function(){
-            return 'Teaches ' + this.skillName;
+            var skill = Constants.SKILL_TYPES[this.skillType];
+            return 'Teaches ' + this.skillName + (skill.passive ? ', always on' : ', uses ' + skill.mpCost + ' MP');
         },
     },
     weapon: {

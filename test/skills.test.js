@@ -186,19 +186,25 @@ test('skills count the weapon like a normal attack does', () => {
   expect(might(p)).toBe(115);
 });
 
+test('a scroll says how much MP its skill uses', () => {
+  const says = type => new Item(game, type + '_skill_scroll').getStats();
+  expect([says('burst_blade'), says('vampiric')]).toEqual(['Teaches Burst Blade, uses 100 MP', 'Teaches Vampiric, always on']);
+  Object.keys(ITEM_TYPES).filter(t => t.endsWith('_skill_scroll')).forEach(t => expect(new Item(game, t).getStats()).toMatch(/uses \d+ MP$|always on$/));
+});
+
 test('Cash Flow only pays for a monster beaten in time, once', () => {
   ready('cash_flow');
   const cast = () => { p.mp = 500; p.fusedSkill.currCd = 0; p.queueSkill({ x: 13, y: 12 }); };
   cast();
   expect(p.gold).toBe(0);
   p.attack(dummy(13, 12, 1));
-  expect(p.gold).toBe(12);
+  expect(p.gold).toBe(9);
   p.attack(dummy(13, 12, 1));
-  expect(p.gold).toBe(12);
+  expect(p.gold).toBe(9);
   cast();
   for (let i = 0; i < 200; i++) p.update();
   p.attack(dummy(13, 12, 1));
-  expect(p.gold).toBe(12);
+  expect(p.gold).toBe(9);
 });
 
 test('fusing takes the longest cooldown and both costs, and one of each', () => {

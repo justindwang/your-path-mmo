@@ -159,7 +159,7 @@ class Player{
     if(!(this.cashIn > 0))
       return;
     this.cashIn = 0;
-    this.earnGold(2 * this.killGold());
+    this.earnGold(Math.round(1.5 * this.killGold()));
   }
   // about what a kill on this floor is worth
   killGold(){
