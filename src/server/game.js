@@ -29,6 +29,7 @@ function safely(what, task) {
 
 class Game {
   constructor() {
+    this.madeAt = Date.now(); // which set of floors this is, for whereTheyWere
     this.sockets = {};
     this.players = {};
     this.lastUpdateTime = Date.now();
@@ -764,17 +765,40 @@ class Game {
     player.applyAgility();
   }
 
+  // The floor and tile somebody left from. When something's there now it's the closest free one, clear of a boss. Floor 1 for
+  // whoever has no spot saved
+  whereTheyWere(spot){
+    let at = null;
+    try { at = JSON.parse(spot); } catch(error) { /* floor 1, then */ }
+    const [floor, x, y, madeAt] = Array.isArray(at) && at.every(Number.isInteger) && isFloor(at[0]) ? at : [1];
+    this.openFloor(floor);
+    if(x === undefined || y === undefined)
+      return [floor, ...this.generatePlayerStartPosition(floor)];
+    const free = (a, b) => this.floors[floor].map.get(a, b).name == 'Floor' && !this.getObjectsAtPostion(floor, a, b).length;
+    const inside = n => n >= 1 && n < Constants.MAP_SIZE - 1;
+    const boss = this.floors[floor].entityManager.objects.find(o => o.boss);
+    const clear = (a, b) => !boss || Math.max(Math.abs(boss.x - a), Math.abs(boss.y - b)) >= travel.SAFE;
+    // every floor is laid out anew when the server starts, so a boss can be where there wasn't one
+    if(inside(x) && inside(y) && free(x, y) && (madeAt === this.madeAt || clear(x, y)))
+      return [floor, x, y];
+    const near = [];
+    for(let a = 1; a < Constants.MAP_SIZE - 1; a++)
+      for(let b = 1; b < Constants.MAP_SIZE - 1; b++)
+        if(free(a, b) && clear(a, b))
+          near.push([floor, a, b]);
+    const far = ([, a, b]) => Math.hypot(a - x, b - y);
+    return near.sort((p, q) => far(p) - far(q))[0] || [floor, ...this.generatePlayerStartPosition(floor)];
+  }
+
   connectPlayer(socket, playerData) {
     this.sockets[socket.id] = socket;
 
-    // // Generate a position to start this player at.
-    this.wakeFloor(1);
-    let pos = this.generatePlayerStartPosition(1);
-    var player = new Player(this, socket.id, playerData.name, playerData.job, pos[0], pos[1], playerData.discordId);
-    this.players[socket.id] = player;
+    var player = new Player(this, socket.id, playerData.name, playerData.job, 0, 0, playerData.discordId);
     player.loadSavedData(playerData);
+    const [floor, x, y] = this.whereTheyWere(player.spot);
+    this.players[socket.id] = player;
     this.readyToTry(player);
-    this.floors[1].entityManager.add(1, pos[0], pos[1], player);
+    this.floors[floor].entityManager.add(floor, x, y, player);
     console.log('connecting player with id: ' + playerData.discordId);
   }
   // Everything that writes to the saves goes through here, one at a time and in order: an older save can't land on a

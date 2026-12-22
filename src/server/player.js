@@ -661,6 +661,7 @@ class Player{
     this.statPoints = playerData.statPoints || 0;
     this.statReset = playerData.statReset == null ? 1 : playerData.statReset; // a save from before there was one
     this.uid = playerData.uid || this.uid;
+    this.spot = playerData.hp > 0 && playerData.spot || null; // where they left, for game.js to put them back. The dead start over
     this.enoughOfBoth();
     // as quick as their agility makes them, from the start and not only from the next level up
     this.applyAgility();
@@ -697,6 +698,8 @@ class Player{
       stats: this.exportStats(),
       statPoints: this.statPoints,
       statReset: this.statReset,
+      // whoever's only loaded for an admin to change isn't anywhere, and keeps the one they had
+      spot: !this.socketId ? this.spot || null : this.dead ? null : JSON.stringify([this.floor, this.x, this.y, this.game.madeAt]),
       uid: this.uid,
 
       exp: this.exp,

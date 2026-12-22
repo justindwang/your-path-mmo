@@ -3061,9 +3061,9 @@ progress::-webkit-progress-bar {
 #stat-help .stat-next {margin: 0; color: #f0d9a8;}
 #stat-help .stat-next + p:not(.stat-next) {margin-top: 8px;}
 
-#controls-window { position: relative; margin-top: 15px; margin-bottom: 15px; width: 280px; height: 50px; padding: 10px; box-sizing: border-box;}
+#controls-window { position: relative; margin-top: 15px; margin-bottom: 15px; width: 345px; height: 50px; padding: 10px; box-sizing: border-box;}
 #controls-window h3{position: absolute; top: 25%; font-size: 20px; margin: 0 0 0 10px; display: inline;}
-#controls-window span {position: absolute; left: 30%; color: #ffffff33; top: 25%}
+#controls-window span {position: absolute; left: 84px; white-space: nowrap; color: #ffffff33; top: 25%}
 
 #start-menu {position: relative; display: block; margin-top: 50px; height: 720px; width: 1280px; background-size: contain; background-image: url("/assets/backdrop.webp");}
 #game { overflow:auto; height: 0; opacity: 0; transition: height 0s, opacity 1.5s linear;;  background-size: cover; background-image: url("/assets/test3.webp"); }

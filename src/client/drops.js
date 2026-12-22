@@ -1,4 +1,5 @@
-// What the monster under the mouse can drop, in a corner of the map. A tap shows it too, for a few seconds
+// What a monster can drop, in a corner of the map. A right click on it shows it until the next click, or another right click
+// on the same kind. A tap shows it for a few seconds
 import { getCurrentState } from './state';
 import { getHoveredCoords, updateHoveredTile } from './renderer';
 import { rankToColorHtml } from '../shared/util';
@@ -11,7 +12,7 @@ box.hidden = true;
 canvas.parentElement.appendChild(box);
 
 let byMouse = true;
-let tapped = null; // { name, left, until }
+let shown = null; // { name, left, low, until }
 let drawn = '';
 
 function pointedAt() {
@@ -28,7 +29,7 @@ function draw() {
   requestAnimationFrame(draw);
   const now = performance.now();
   const { drops } = getCurrentState();
-  const on = byMouse ? pointedAt() : tapped && now < tapped.until && drops && drops[tapped.name] ? tapped : null;
+  const on = shown && now < shown.until && drops && drops[shown.name] ? shown : null;
   const html = on ? `<h4>${on.name}</h4>` + drops[on.name].map(d => `<div><img src="assets/${d.sprite}"/><span>${rankToColorHtml(d.rank)}${d.name}</span></span><b>${percent(d.chance)}</b></div>`).join('') : '';
   // out of the way: at the bottom, or on the other side when the monster is down there
   const side = on && on.low && on.left ? 'right' : '';
@@ -41,11 +42,20 @@ function draw() {
 }
 draw();
 
-canvas.addEventListener('pointermove', (event) => { byMouse = event.pointerType === 'mouse'; });
-canvas.addEventListener('pointerdown', (event) => {
+canvas.addEventListener('contextmenu', (event) => {
+  event.preventDefault();
+  if (!byMouse) return; // a long press
+  updateHoveredTile(event);
+  const on = pointedAt();
+  shown = on && !(shown && shown.name === on.name) ? { ...on, until: Infinity } : null;
+});
+document.addEventListener('pointerdown', (event) => {
   byMouse = event.pointerType === 'mouse';
+  if (byMouse && event.button === 0) shown = null;
+}, true);
+canvas.addEventListener('pointerdown', (event) => {
   if (byMouse) return;
   updateHoveredTile(event);
   const on = pointedAt();
-  tapped = on && { ...on, until: performance.now() + SHOW_MS };
+  shown = on && { ...on, until: performance.now() + SHOW_MS };
 });
