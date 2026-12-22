@@ -1,14 +1,17 @@
-// Thumbs: a stick that comes up wherever the left one lands, and the buttons on the right. The same way PokeLabyrinth does it
+// Thumbs: a stick on the left and the buttons on the right. The stick stays where it is, or comes up wherever the thumb lands
+// and follows it, whichever they've picked (hand.js, in the You tab)
 import { walk, wayOf, attack, setAim, skill, drink } from './play';
 
 const REACH = 46; // px the stick can lean
 const DEAD = 12;
 const AIM_FROM = 18; // px of drag before a press on the skill is aiming it
 
-export function bindStick(zone, stick) {
+// locked(): the stick keeps its place, and which way is from its own middle
+export function bindStick(zone, stick, locked) {
   const knob = stick.querySelector('i');
   let id = null;
   let from = null;
+  let fixed = true;
   const lean = (event) => {
     if (event.pointerId !== id) return;
     let dx = event.clientX - from.x;
@@ -17,6 +20,8 @@ export function bindStick(zone, stick) {
     if (far > REACH) {
       dx *= REACH / far;
       dy *= REACH / far;
+    }
+    if (far > REACH && !fixed) {
       // the stick comes along behind a thumb that slides further, so turning back is always a short way
       from.x = event.clientX - dx;
       from.y = event.clientY - dy;
@@ -41,10 +46,13 @@ export function bindStick(zone, stick) {
     // a finger whose letting go got lost (iOS drops it sometimes) gives way to the new one
     if (id !== null) end({ pointerId: id });
     id = event.pointerId;
-    from = { x: event.clientX, y: event.clientY };
+    fixed = locked();
+    const box = stick.getBoundingClientRect();
+    from = fixed ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: event.clientX, y: event.clientY };
     try { zone.setPointerCapture(id); } catch (error) { /* it's still ours while it's on the zone */ }
-    place();
+    if (!fixed) place();
     stick.classList.add('on');
+    lean(event); // landing on one side of a stick that's staying put is already leaning it
   });
   zone.addEventListener('pointermove', lean);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(name => zone.addEventListener(name, end));

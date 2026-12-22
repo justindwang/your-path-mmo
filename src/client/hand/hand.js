@@ -88,6 +88,21 @@ const nameLooks = keyed => [...looks.children].forEach((element, i) => {
 const credits = byId('console-container').parentElement.querySelector(':scope > p');
 const homes = [looks, credits].map(element => ({ element, parent: element.parentElement, before: element.nextSibling }));
 
+// the stick stays put unless they'd rather it followed their thumb
+const STICK = 'yourpath-stick';
+let stickLocked = true;
+try { stickLocked = localStorage.getItem(STICK) !== 'follows'; } catch (error) { /* not remembered, then */ }
+const stickRow = make('div', { className: 'h-own' }, '<span class="border-ui dark-background" id="h-stick-switch"></span>');
+stats.append(stickRow);
+const stickSwitch = byId('h-stick-switch');
+const nameStick = () => { stickSwitch.textContent = `Joystick: ${stickLocked ? 'Locked' : 'Follows thumb'}`; };
+nameStick();
+stickSwitch.addEventListener('click', () => {
+  stickLocked = !stickLocked;
+  try { localStorage.setItem(STICK, stickLocked ? 'locked' : 'follows'); } catch (error) { /* as above */ }
+  nameStick();
+});
+
 // ---- which of the three it is ----
 // In a PokeLabyrinth cafe computer the window is made for the page as it always was, so it's told which one this is. It
 // says back when something of its own is over the game (waiting), and whether they're on a controller already
@@ -113,7 +128,7 @@ function become(mode) {
     shut();
     nameLooks(true);
     homes.forEach(({ element, parent, before }) => parent.insertBefore(element, before));
-  } else if (!was) stats.append(looks, credits);
+  } else if (!was) stats.append(stickRow, looks, credits);
   size();
   tellFrame();
 }
@@ -198,7 +213,7 @@ document.addEventListener('keydown', event => event.isTrusted && body.classList.
 window.addEventListener('blur', letGoOfEverything);
 document.addEventListener('visibilitychange', () => document.hidden && letGoOfEverything());
 
-bindStick(byId('h-walk'), byId('h-stick'));
+bindStick(byId('h-walk'), byId('h-stick'), () => stickLocked);
 bindButtons(byId('h-buttons'));
 noZoom(hud);
 secondFingerTaps();
