@@ -1,0 +1,235 @@
+// Playing on a phone, or with a controller. Both get the whole screen: the map as big as it fits, health and buttons around
+// it, and the menus as one sheet over it. A keyboard and a mouse get the page as it always was.
+// Everything is laid out in hand.css, from three classes on the body: hand (either of them), touch and pad.
+import { getCurrentState } from '../state';
+import { bindStick, bindButtons, noZoom, secondFingerTaps } from './touch';
+import { potions, showTarget, letGoOfEverything } from './play';
+import { startPads, namesFor } from './pad';
+import * as nav from './nav';
+import './hand.css';
+
+const { truncateToFiveCharacters } = require('../../shared/util');
+
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+const framed = window.self !== window.top;
+const body = document.body;
+const byId = id => document.getElementById(id);
+const make = (tag, props, html) => {
+  const element = Object.assign(document.createElement(tag), props);
+  if (html) element.innerHTML = html;
+  return element;
+};
+
+// ---- what's added to the page ----
+const button = (does, label) => `<button class="h-btn" id="h-${does}" data-do="${does}" aria-label="${label}"><span class="h-art"></span><i class="h-wait"></i><b class="h-count"></b><kbd></kbd></button>`;
+const hud = make('div', { id: 'h-hud' }, `
+  <div id="h-bars" class="dark-background border-ui">
+    <p><span id="h-name"></span><span id="h-level"></span></p>
+    <div class="h-bar h-hp"><i></i><span></span></div>
+    <div class="h-bar h-mp"><i></i><span></span></div>
+    <div class="h-bar h-exp"><i></i></div>
+    <p><span id="h-floor"></span><span id="h-gold"></span></p>
+  </div>
+  <button id="h-menu" class="dark-background border-ui">Menu<kbd></kbd><em></em></button>
+  <div id="h-walk"><div id="h-stick"><i></i></div></div>
+  <div id="h-buttons">${button('attack', 'Attack')}${button('skill', 'Skill')}${button('healing', 'HP potion')}${button('mp_recovery', 'MP potion')}</div>`);
+const sheet = make('div', { id: 'h-sheet' });
+const lost = make('div', { id: 'h-lost' }, '<div class="border-ui"><p>The connection dropped</p><button id="h-back" class="border-ui">Come back</button></div>');
+const next = make('button', { id: 'h-next', className: 'border-ui', textContent: 'Next' });
+const keys = make('div', { id: 'h-keys' }, [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k => `<button id="h-key-${k}" data-key="${k}">${k}</button>`).join('')
+  + '<button id="h-key-space" data-key=" ">Space</button><button id="h-key-delete" data-key="">Delete</button><button id="h-key-done" data-key="done">Done</button>');
+body.append(hud, sheet, lost);
+byId('start-menu').append(next, keys);
+
+// ---- the menu's tabs: the six that were always there, one for yourself, and the way out ----
+const TABS = ['you', 'inventory', 'shop', 'skills', 'jobs', 'outfits', 'stats'];
+const tabs = byId('page-right');
+const you = make('div', { id: 'pr-you', className: 'dark-background' }, '<img alt=""/><div class="pr-you-bar"><p>You</p></div>');
+const close = make('div', { id: 'h-close', className: 'dark-background' }, '<div><p>Close</p></div>');
+tabs.prepend(you);
+tabs.append(close);
+const leave = framed && make('div', { id: 'h-leave', className: 'dark-background' }, '<div><p>Leave</p></div>');
+if (leave) {
+  tabs.append(leave);
+  leave.addEventListener('click', () => window.parent.postMessage({ type: 'yourpath-leave' }, '*'));
+}
+
+let tab = null;
+function open(name) {
+  if (!playing()) return;
+  letGoOfEverything();
+  tab = name;
+  body.dataset.tab = name;
+  body.classList.add('h-open');
+  nav.forget();
+  TABS.forEach(t => byId(`pr-${t}`).classList.toggle('h-tab', t === name));
+}
+function shut() {
+  tab = null;
+  delete body.dataset.tab;
+  body.classList.remove('h-open');
+  document.dispatchEvent(new MouseEvent('click')); // puts away any "are you sure"
+}
+TABS.forEach(name => byId(`pr-${name}`).addEventListener('click', () => body.classList.contains('hand') && tab !== name && open(name)));
+close.addEventListener('click', (event) => { event.stopPropagation(); shut(); });
+byId('h-menu').addEventListener('click', () => open('you'));
+byId('h-back').addEventListener('click', () => window.location.reload());
+
+// ---- your own tab also holds what sits around the map on a computer ----
+const stats = document.querySelector('.stats-container');
+const looks = byId('map-container').lastElementChild; // smooth.js's two switches
+const credits = byId('console-container').parentElement.querySelector(':scope > p');
+const homes = [looks, credits].map(element => ({ element, parent: element.parentElement, before: element.nextSibling }));
+
+// ---- which of the three it is ----
+function become(mode) {
+  if (body.classList.contains(mode || 'neither')) return;
+  const was = body.classList.contains('hand');
+  letGoOfEverything();
+  body.classList.toggle('hand', !!mode);
+  body.classList.toggle('touch', mode === 'touch');
+  body.classList.toggle('pad', mode === 'pad');
+  if (mode !== 'pad') nav.drop();
+  if (!mode) {
+    shut();
+    homes.forEach(({ element, parent, before }) => parent.insertBefore(element, before));
+  } else if (!was) stats.append(looks, credits);
+  size();
+}
+// text and buttons grow with the screen, so a tablet or a TV across the room is still readable
+function size() {
+  const least = Math.min(window.innerWidth, window.innerHeight);
+  document.documentElement.style.setProperty('--s', Math.max(1, Math.min(2.4, least / 560)).toFixed(3));
+}
+window.addEventListener('resize', size);
+
+function namePad(id) {
+  const names = namesFor(id);
+  hud.querySelectorAll('[data-do] kbd').forEach((k) => { k.textContent = names[k.parentElement.dataset.do]; });
+  byId('h-menu').querySelector('kbd').textContent = names.menu;
+  sheet.textContent = `${names.a} Pick   ${names.b} Back   ${names.tabs} Tabs`;
+}
+
+// ---- the start screen ----
+const nameBox = byId('name-input');
+const start = byId('start-menu');
+const starting = () => start.style.display !== 'none';
+const naming = () => starting() && nameBox.style.visibility === 'visible';
+const named = () => nameBox.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+next.addEventListener('click', named);
+keys.addEventListener('click', (event) => {
+  const { key } = event.target.dataset;
+  if (key === undefined) return;
+  if (key === 'done') named();
+  else if (key === '') nameBox.value = nameBox.value.slice(0, -1);
+  else nameBox.value = (nameBox.value + (/[a-z]$/i.test(nameBox.value) ? key.toLowerCase() : key)).slice(0, 30);
+});
+
+// ---- the controller's highlight ----
+const playing = () => !starting() && !!getCurrentState().player;
+const dead = () => { const { player } = getCurrentState(); return !!(player && player.dead); };
+const WINDOWS = { you: '.stats-container', inventory: '#inventory-window', shop: '#shop-window', skills: '#skills-window', jobs: '#jobs-window', outfits: '#outfits-window', stats: '#stats-window' };
+const PARTS = ['.menu-item', '.menu-head h3[id]', '.menu-foot span', '.player-stat-item', '.td_right[id^="stat-"]', 'span.border-ui'];
+
+function highlightable() {
+  if (body.classList.contains('h-lost')) return nav.choices('#h-back');
+  if (starting()) {
+    if (naming()) return nav.choices('#h-keys button');
+    return nav.choices('#class-select .class-icon, #start-button, #login-button').filter(e => !(e.id === 'start-button' && nav.choices('.class-icon').length));
+  }
+  if (tab) {
+    const sure = nav.choices(`${WINDOWS[tab]} .menu-item-confirm p`);
+    return sure.length ? sure : nav.choices(PARTS.map(part => `${WINDOWS[tab]} ${part}`).join(','));
+  }
+  return dead() ? nav.choices('#respawn-button') : [];
+}
+const wantsHighlight = () => starting() || !!tab || dead() || body.classList.contains('h-lost');
+
+startPads({
+  used: (id) => { become('pad'); if (padId !== id) namePad(padId = id); },
+  menu: wantsHighlight,
+  move: way => nav.move(way, highlightable()),
+  press: nav.press,
+  back: () => {
+    if (!tab) return;
+    const no = nav.choices(`${WINDOWS[tab]} [id*="-confirm-no-"]`)[0];
+    if (no) no.click();
+    else shut();
+  },
+  flip: by => tab && byId(`pr-${TABS[(TABS.indexOf(tab) + by + TABS.length) % TABS.length]}`).click(),
+  open: (name) => { open(name); byId(`pr-${name}`).click(); },
+});
+let padId = null;
+
+// back to what was used last
+if (isTouch) become('touch');
+document.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'touch') become('touch');
+  else if (event.isTrusted && !isTouch) become(null);
+}, true);
+document.addEventListener('keydown', event => event.isTrusted && body.classList.contains('pad') && become(isTouch ? 'touch' : null), true);
+window.addEventListener('blur', letGoOfEverything);
+document.addEventListener('visibilitychange', () => document.hidden && letGoOfEverything());
+
+bindStick(byId('h-walk'), byId('h-stick'));
+bindButtons(byId('h-buttons'));
+noZoom(hud);
+secondFingerTaps();
+hud.addEventListener('contextmenu', event => event.preventDefault());
+
+// A phone that's been locked comes back to a game that has let it go. The page starts over, and knows who you are
+document.addEventListener('yourpath-lost', () => { if (playing()) { letGoOfEverything(); shut(); body.classList.add('h-lost'); } });
+
+// ---- every frame: only what's changed is written ----
+const shown = {};
+const put = (key, value, write) => { if (shown[key] !== value) write(shown[key] = value); };
+const bar = (name, value, max, words) => {
+  put(name, `${value}/${max}`, () => {
+    const element = hud.querySelector(`.h-${name}`);
+    element.querySelector('i').style.width = `${Math.max(0, Math.min(100, (100 * value) / (max || 1)))}%`;
+    if (words) element.querySelector('span').textContent = `${name.toUpperCase()} ${truncateToFiveCharacters(value)} / ${truncateToFiveCharacters(max)}`;
+  });
+};
+const text = (id, words) => put(id, words, () => { byId(id).textContent = words; });
+const art = (does, pictures) => put(`${does}-art`, pictures.join(), () => {
+  // two fused skills share the button, half each, like the picture of them in the skill window
+  byId(`h-${does}`).querySelector('.h-art').innerHTML = pictures.map((picture, i) => `<img src="assets/${picture}" alt="" style="clip-path: inset(${(100 * i) / pictures.length}% 0 ${100 - (100 * (i + 1)) / pictures.length}% 0)"/>`).join('');
+});
+
+function frame() {
+  requestAnimationFrame(frame);
+  if (!body.classList.contains('hand')) return;
+  put('naming', naming(), on => body.classList.toggle('h-naming', on));
+  put('playing', playing(), on => body.classList.toggle('h-playing', on));
+  if (body.classList.contains('pad')) {
+    if (wantsHighlight()) nav.keep(highlightable());
+    else nav.drop();
+  }
+  const { player, floor } = getCurrentState();
+  if (!playing()) return;
+  text('h-name', player.name);
+  text('h-level', `Lvl ${player.level}`);
+  text('h-floor', `Floor ${floor}`);
+  text('h-gold', `${truncateToFiveCharacters(player.gold)} gold`);
+  bar('hp', player.hp, player.hpMax, true);
+  bar('mp', player.mp, player.mpMax, true);
+  bar('exp', player.exp, player.expForNext);
+  put('points', player.statPoints > 0 ? String(player.statPoints) : '', (n) => { byId('h-menu').querySelector('em').textContent = n; });
+  put('me', player.sprite, (sprite) => { you.querySelector('img').src = `assets/${sprite}`; });
+  if (player.weapon) art('attack', [player.weapon.sprite]);
+  const fused = player.fusedSkill;
+  if (fused) {
+    art('skill', fused.list.map(s => s.sprite));
+    put('wait', fused.currCd > 0 ? Math.round((100 * fused.currCd) / (fused.fromCd || fused.maxCd || 1)) : 0, (share) => { byId('h-skill').querySelector('.h-wait').style.height = `${Math.min(100, share)}%`; });
+    put('short', !fused.list.length || player.mp < fused.mpCost, on => byId('h-skill').classList.toggle('h-off', on));
+  }
+  ['healing', 'mp_recovery'].forEach((group) => {
+    art(group, [group === 'healing' ? 'hp_potion.png' : 'mp_potion.png']);
+    put(group, potions(group).count, (count) => {
+      byId(`h-${group}`).querySelector('.h-count').textContent = truncateToFiveCharacters(count);
+      byId(`h-${group}`).classList.toggle('h-off', !count);
+    });
+  });
+  showTarget();
+}
+requestAnimationFrame(frame);

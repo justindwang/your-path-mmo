@@ -10,6 +10,7 @@ import { initState } from './state';
 // easy to unnecessarily bloat your site.
 import './css/bootstrap-reboot.css';
 import './css/main.css';
+import './hand/hand'; // phones and controllers
 
 const startButton = document.getElementById('start-button');
 const input = document.getElementById('name-input');
@@ -169,6 +170,7 @@ function characterSetup(){
 }
 
 export function stopGame() {
+  document.dispatchEvent(new Event('yourpath-lost'));
   stopCapturingInput();
   stopRendering();
 }
