@@ -3196,6 +3196,24 @@ input[type="text"] ,textarea{ outline: none; box-shadow: none !important; border
 #drop-list {position: absolute; z-index: 3; bottom: 16px; left: 12px; min-width: 200px; max-width: 70%; box-sizing: border-box; padding: 6px 12px 8px; text-align: left; background: #2f1e14; border: 3px solid #e5e5e5; border-radius: 10px; box-shadow: 5px 5px 5px #070707; pointer-events: none;}
 #drop-list.right {left: auto; right: 12px;}
 #drop-list[hidden] {display: none;}
+
+/* How to play (howto.js). --s is how much bigger things are on a tablet or a TV (hand.css) */
+#howto-button {display: inline-block; margin-right: 8px; padding: 4px 12px; color: #e5e5e5; cursor: pointer;}
+#howto {position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: rgba(20, 12, 8, .7);}
+#howto[hidden], .howto-row {display: none;}
+body:not(.hand) #howto {--s: 1;}
+#howto > div {display: flex; flex-direction: column; width: calc(620px * var(--s, 1)); max-width: calc(100% - 12px); max-height: calc(100% - 12px); box-sizing: border-box; padding: calc(12px * var(--s, 1)) calc(16px * var(--s, 1));}
+#howto-tabs {display: grid; grid-template-columns: repeat(6, 1fr); border-bottom: 1px solid #d8b080; padding-bottom: calc(6px * var(--s, 1));}
+#howto-tabs button {min-width: 0; padding: calc(8px * var(--s, 1)) 0; border: 0; background: none; font-family: inherit; text-transform: inherit; font-size: calc(19px * var(--s, 1)); line-height: 1; color: #ffffff60; cursor: pointer;}
+#howto-tabs button.on {color: #e5e5e5;}
+#howto-rows {display: grid; align-content: start; gap: calc(8px * var(--s, 1)); min-height: calc(392px * var(--s, 1)); padding: calc(12px * var(--s, 1)) 0;}
+#howto-rows > div {display: flex; align-items: center; gap: calc(12px * var(--s, 1)); min-height: calc(48px * var(--s, 1));}
+#howto-rows i {flex: none; display: flex; align-items: center; justify-content: center; width: calc(44px * var(--s, 1)); height: calc(44px * var(--s, 1)); box-sizing: border-box; border: 2px solid #e5e5e5; border-radius: 10px; background: rgba(87, 83, 83, .25);}
+#howto-rows img {width: 66%; height: 66%; object-fit: contain;}
+#howto-rows p {margin: 0; font-size: calc(18px * var(--s, 1)); line-height: 1.15; color: #e5e5e5c0;}
+#howto-rows b {display: block; font-weight: normal; color: #f0d9a8;}
+#howto-foot {display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(8px * var(--s, 1));}
+#howto-foot button:disabled {visibility: hidden;}
 #drop-list h4 {margin: 0 0 2px; font-size: 20px; color: #e5e5e5;}
 #drop-list div {display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 18px; line-height: 1.1;}
 #drop-list img {width: 22px; height: 22px; object-fit: contain; flex: none;}

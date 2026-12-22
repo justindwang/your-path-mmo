@@ -229,3 +229,14 @@ body.hand.pad .h-on { outline: calc(3px * var(--s)) solid #ffd76a; outline-offse
 /* a weapon's floor is said in full on the highlighted row, in the name itself so it covers nothing */
 body.hand.pad .h-on .floor-tip { font-size: 0; }
 body.hand.pad .h-on .floor-tip::after { content: "(" attr(data-tip) ")"; position: static; transform: none; padding: 0; font-size: calc(18px * var(--s)); color: inherit; background: none; border: 0; }
+
+
+/* How to play: two columns when the phone's on its side, so a page always fits */
+body.hand #howto-button { display: none; } /* it's the first thing in the You tab instead */
+body.hand .stats-container > .howto-row { order: -1; flex-basis: 100%; }
+@media (orientation: portrait) { body.hand #howto-rows { min-height: calc(430px * var(--s)); } }
+@media (orientation: landscape) {
+  body.hand #howto > div { width: calc(780px * var(--s)); padding: calc(6px * var(--s)) calc(14px * var(--s)) calc(8px * var(--s)); }
+  body.hand #howto-rows { grid-template-columns: 1fr 1fr; column-gap: calc(18px * var(--s)); min-height: calc(248px * var(--s)); }
+}
+@media (max-width: 480px) { body.hand #howto-tabs button { font-size: calc(17px * var(--s)); } }

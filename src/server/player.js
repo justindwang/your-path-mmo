@@ -138,6 +138,9 @@ class Player{
     return Math.floor(strength * (1 - this.damageReduction) * (this.weapon.range <= 1 ? 1 - Constants.MELEE_GUARD : 1));
   }
   takeDamage(amount) {
+    // somebody brand new is still reading How to play, and nothing hurts them until they do something
+    if(this.reading)
+      return;
     this.hp -= amount;
     if(this.travel)
       this.travel.hit = true; // travel.js

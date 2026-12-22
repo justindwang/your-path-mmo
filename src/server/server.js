@@ -378,6 +378,12 @@ function tellIfGuest(socket) {
     : "- This character can't be saved here, and is gone when you leave. Log in with Discord to keep one -"});
 }
 
+// How to play opens over the game for somebody new, so nothing hurts them until they do something (player.js, takeDamage)
+function isReading(socket) {
+  const player = game.players[socket.id];
+  if (player) player.reading = true;
+}
+
 // The account a new character is saved to is the one this socket logged in with, never one the page sends:
 // anybody could send somebody else's, and write over their character
 async function newPlayer(player) {
@@ -385,6 +391,7 @@ async function newPlayer(player) {
   const key = this.data.key;
   if (!key) {
     game.addPlayer(this, player.name, player.job);
+    isReading(this);
     return tellIfGuest(this);
   }
   try {
@@ -394,7 +401,10 @@ async function newPlayer(player) {
       const playerData = await fetchPlayer(key); // made one in another window since: that one, not a new one over it
       if (!this.connected || game.players[this.id]) return;
       if (playerData) game.connectPlayer(this, playerData);
-      else game.addPlayer(this, player.name, player.job, key);
+      else {
+        game.addPlayer(this, player.name, player.job, key);
+        isReading(this);
+      }
       tellIfGuest(this);
     });
   } catch (error) {

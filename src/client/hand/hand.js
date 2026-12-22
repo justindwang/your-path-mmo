@@ -5,6 +5,7 @@ import { getCurrentState } from '../state';
 import { bindStick, bindButtons, noZoom, secondFingerTaps, stillPage } from './touch';
 import { potions, showTarget, letGoOfEverything } from './play';
 import { startPads, namesFor } from './pad';
+import { howtoOpen, openHowto, closeHowto, turnHowto } from '../howto';
 import * as nav from './nav';
 import './hand.css';
 
@@ -72,6 +73,7 @@ function shut() {
 }
 TABS.forEach(name => byId(`pr-${name}`).addEventListener('click', () => body.classList.contains('hand') && tab !== name && open(name)));
 document.addEventListener('hand-no-skill', () => byId('pr-skills').click());
+document.addEventListener('hand-howto', () => { letGoOfEverything(); nav.forget(); });
 document.addEventListener('hand-travelling', shut); // the menu would be over the bar
 close.addEventListener('click', (event) => { event.stopPropagation(); shut(); });
 byId('h-menu').addEventListener('click', () => open('you'));
@@ -81,7 +83,7 @@ const stats = document.querySelector('.stats-container');
 const looks = document.querySelector('.looks'); // smooth.js's two switches
 // their labels start with the key that switches them, which is no use here
 const KEYS = ['G - ', 'C - '];
-const nameLooks = keyed => [...looks.children].forEach((element, i) => {
+const nameLooks = keyed => [...looks.children].slice(0, KEYS.length).forEach((element, i) => {
   const words = element.textContent.replace(KEYS[i], '');
   const wanted = keyed ? KEYS[i] + words : words;
   if (element.textContent !== wanted) element.textContent = wanted;
@@ -95,6 +97,9 @@ let stickLocked = true;
 try { stickLocked = localStorage.getItem(STICK) !== 'follows'; } catch (error) { /* not remembered, then */ }
 const stickRow = make('div', { className: 'h-own' }, '<span class="border-ui dark-background" id="h-stick-switch"></span>');
 stats.append(stickRow);
+const howtoRow = make('div', { className: 'howto-row' }, '<span class="border-ui dark-background" id="h-howto">How to play</span>');
+howtoRow.addEventListener('click', openHowto);
+stats.append(howtoRow);
 const stickSwitch = byId('h-stick-switch');
 const nameStick = () => { stickSwitch.textContent = `Joystick: ${stickLocked ? 'Locked' : 'Follows thumb'}`; };
 nameStick();
@@ -117,8 +122,8 @@ if (framed) window.addEventListener('message', (event) => {
   if (data.pad && !body.classList.contains('hand')) { become('pad'); namePad(''); }
 });
 function become(mode) {
-  if (body.classList.contains(mode || 'neither')) return;
   const was = body.classList.contains('hand');
+  if (mode ? body.classList.contains(mode) : !was) return; // a mouse presses this every time, and putting things back mid-press loses the click
   letGoOfEverything();
   body.classList.toggle('hand', !!mode);
   document.documentElement.classList.toggle('hand', !!mode);
@@ -132,6 +137,7 @@ function become(mode) {
   } else if (!was) stats.append(stickRow, looks, credits);
   size();
   tellFrame();
+  if (howtoOpen()) turnHowto(0); // the same page, in the words for this one
 }
 // text and buttons grow with the screen, so a tablet or a TV across the room is still readable
 function size() {
@@ -174,6 +180,7 @@ const PARTS = ['.menu-item', '.menu-head h3[id]', '.menu-foot span', '.player-st
 const gone = () => !byId('back-note').hidden; // the connection dropped (index.js)
 function highlightable() {
   if (gone()) return nav.choices('#back-note:not(:disabled)');
+  if (howtoOpen()) return [...nav.choices('#howto-next'), ...nav.choices('#howto button:not(#howto-next):not(:disabled)')];
   if (starting()) {
     if (naming()) return nav.choices('#h-keys button');
     return nav.choices('#class-select .class-icon, #start-button, #login-button').filter(e => !(e.id === 'start-button' && nav.choices('.class-icon').length));
@@ -184,7 +191,7 @@ function highlightable() {
   }
   return dead() ? nav.choices('#respawn-button') : [];
 }
-const wantsHighlight = () => starting() || !!tab || dead() || gone();
+const wantsHighlight = () => starting() || !!tab || dead() || gone() || howtoOpen();
 
 startPads({
   waiting: () => waiting,
@@ -193,12 +200,13 @@ startPads({
   move: way => nav.move(way, highlightable()),
   press: nav.press,
   back: () => {
+    if (howtoOpen()) return void closeHowto();
     if (!tab) return;
     const no = nav.choices(`${WINDOWS[tab]} [id*="-confirm-no-"], [data-smith="no"], [data-travel="no"], #reset-no`)[0] || nav.choices('[data-smith="back"], [data-travel="back"]')[0];
     if (no) no.click();
     else shut();
   },
-  flip: by => tab && byId(`pr-${TABS[(TABS.indexOf(tab) + by + TABS.length) % TABS.length]}`).click(),
+  flip: by => (howtoOpen() ? turnHowto(by) : tab && byId(`pr-${TABS[(TABS.indexOf(tab) + by + TABS.length) % TABS.length]}`).click()),
   open: (name) => { open(name); byId(`pr-${name}`).click(); },
 });
 let padId = null;

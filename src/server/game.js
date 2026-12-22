@@ -901,6 +901,7 @@ class Game {
     var player = this.players[socket.id];
     if (player) {
       this.earned.acted(player);
+      player.reading = false;
       if(player.dead)
         return;
       // a direction, or { move: direction } for a key that was just pressed
@@ -919,6 +920,7 @@ class Game {
     var player = this.players[socket.id];
     if (player) {
       this.earned.acted(player);
+      player.reading = false;
       if(player.dead)
         return;
       var mapCoords = player.hoverToTileCoords(coords.x, coords.y);
@@ -938,6 +940,7 @@ class Game {
     var player = this.players[socket.id];
     if(player){
       this.earned.acted(player);
+      player.reading = false;
       if (player.dead)
         return;
       var mapCoords = player.pixelToTileCoords(coords.x, coords.y),
