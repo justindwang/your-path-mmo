@@ -11,6 +11,7 @@ const { isFloor, LAST_MADE } = require('./depths');
 const { Earned } = require('./earned');
 // const LightingROT = require('./lighting-rot');
 const { dropsOn } = require('./loot');
+const travel = require('./travel');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
 
 const STAT_NAMES = ['strength', 'vitality', 'agility', 'intelligence', 'luck'];
@@ -555,12 +556,26 @@ class Game {
     this.playerChangeFloor(player, 1);
   }
 
-  playerChangeFloor(player, floor){
+  playerTravel(player, input, socket){
+    const no = travel.begin(player, input);
+    if(no)
+      socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- ' + no + ' -'});
+  }
+
+  // away: at least this many tiles from the floor's boss, or as far as it finds
+  playerChangeFloor(player, floor, away){
     if(isFloor(floor)){
       this.openFloor(floor);
       player.nextMove = null;
       this.floors[player.floor].entityManager.remove(player);
       let pos = this.generatePlayerStartPosition(floor);
+      const boss = away && this.floors[floor].entityManager.objects.find(o => o.boss);
+      const far = ([x, y]) => Math.max(Math.abs(x - boss.x), Math.abs(y - boss.y));
+      for(let tries = 0; boss && far(pos) < away && tries < 200; tries++){
+        const other = this.generatePlayerStartPosition(floor);
+        if(far(other) > far(pos))
+          pos = other;
+      }
       this.floors[floor].entityManager.add(floor, pos[0], pos[1], player);
       player.reachFloor(floor);
       var onto = this.sockets[player.socketId];
@@ -974,6 +989,8 @@ class Game {
         case 'unfuse-skills': this.playerUnfuseSkill(player, input.index, socket); return;
         case 'use-job': this.playerChangeJob(player, input.index, socket); return;
         case 'use-outfit': this.playerChangeOutfit(player, input.index, socket); return;
+        case 'travel-look': socket.emit(Constants.MSG_TYPES.TRAVEL, travel.look(player)); return;
+        case 'travel-go': this.playerTravel(player, input, socket); return;
         case 'smith-look': socket.emit(Constants.MSG_TYPES.SMITH, { list: smith.look(this, player) }); return;
         case 'smith-work': this.playerSmith(player, input, socket); return;
         case 'up-stat': this.playerIncreaseStat(player, input.stat); return;
@@ -1001,6 +1018,12 @@ class Game {
   game_update(){
     var _this = this;
     Object.values(_this.players).forEach(player => safely('Move', () => player.takeNextMove()));
+    Object.values(_this.players).filter(player => player.travel).forEach(player => safely('Travel', () => {
+      const why = travel.carryOn(_this, player);
+      const socket = _this.sockets[player.socketId];
+      if(why && socket)
+        socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: '- ' + why + ' -'});
+    }));
     _this.busyFloors().forEach(floor => {
       floor.entityManager.update();
       _this.effectUpdates(floor.smashLayer);

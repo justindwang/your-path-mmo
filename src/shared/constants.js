@@ -34,6 +34,7 @@ module.exports = Object.freeze({
     GUEST: 'guest',
     RESPAWN: 'respawn',
     SMITH: 'smith',
+    TRAVEL: 'travel',
   },
   MAP_CHAR_TO_TYPE: {
     '#': 'wall',

@@ -9,6 +9,7 @@ const FusedSkill = require('./fused-skill');
 const { Stat, STAT_TYPES } = require('./stat');
 const { goldAt, LAST_MADE } = require('./depths');
 const { rollLoot } = require('./loot');
+const { CAST_TICKS } = require('./travel');
 const { START, walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky } = require('../shared/stats');
 
 class Player{
@@ -138,6 +139,8 @@ class Player{
   }
   takeDamage(amount) {
     this.hp -= amount;
+    if(this.travel)
+      this.travel.hit = true; // travel.js
     if(this.hp <= 0) {
         this.color = COLORS.hp_red;
         this.dead = true;
@@ -718,6 +721,7 @@ class Player{
       socketId: this.socketId,
       name: this.name,
       dead: this.dead,
+      travel: this.travel ? { floor: this.travel.floor, seconds: CAST_TICKS / Constants.TICK_RATE } : undefined,
       sprite: this.sprite,
       level: this.level,
       exp: this.exp,

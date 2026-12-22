@@ -6,6 +6,7 @@ import { mouseToPixelCoords, updateHoveredTile, clearHoveredTile, getHoveredCoor
 import { getCurrentState } from './state';
 import { wrap, itemName } from './console';
 import { renderSmith, closeSmith } from './smith';
+import { travelRow, renderTravel, closeTravel, travelClicks, renderTravelBar } from './travel';
 import { rankToColorHtml, truncateToFiveCharacters, mapGroupToIcon, compareArraysOfObjects, compareObjects } from '../shared/util';
 
 const Constants = require('../shared/constants');
@@ -239,6 +240,7 @@ function shopTabs(on){
   smithFoot.style.display = on == smithTab ? '' : 'none';
   if(on != smithTab)
     closeSmith();
+  closeTravel();
 }
 
 function renderShop(skipCache){
@@ -262,8 +264,19 @@ function renderShop(skipCache){
     color = rankToColorHtml(shop[i].rank);
     html += '<div class="menu-item" id="shop-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + itemName(shop[i]) + ' - ​' + shop[i].rank +'</span> <br> <span>' + shop[i].stats + '</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(shop[i].cost) + '</p></div>' + confirmButtons('shop', i, [['yes', 'Buy', truncateToFiveCharacters(shop[i].cost)]]) + '</div>';
   }
-  shopBody.innerHTML = html;
+  shopBody.innerHTML = travelRow + html;
   addBodyListeners(shop, 'shop', 'use-shop');
+  document.getElementById('shop-travel').addEventListener('click', (event) => {event.stopPropagation(); buyOrSell = 'travel'; showTravel(true);});
+}
+
+// the floors the Ascension Shard goes to, in place of what's for sale
+function showTravel(fresh){
+  if(fresh){
+    shopTabs(shopTab);
+    sellFoot.style.display = 'none';
+    smithFoot.style.display = '';
+  }
+  renderTravel(fresh);
 }
 
 function renderSell(skipCache){
@@ -509,12 +522,15 @@ export function renderMenu(){
     renderSkill();
   renderStatPoints();
   renderRespawn();
+  renderTravelBar();
   switch(currDisplay){
     case 'shop': 
       if(buyOrSell == 'buy')
         renderShop(false);
       else if(buyOrSell == 'smith')
         renderSmith(false);
+      else if(buyOrSell == 'travel')
+        showTravel(false);
       else
         renderSell(false);
       return;
@@ -844,6 +860,7 @@ function startMenuListeners(){
 
   document.getElementById('shop-buy').addEventListener('click', () => {buyOrSell = 'buy'; renderShop(true);});
   document.getElementById('shop-sell').addEventListener('click', () => {buyOrSell = 'sell'; renderSell(true);});
+  travelClicks(() => {buyOrSell = 'buy'; renderShop(true);});
   smithTab.addEventListener('click', () => {buyOrSell = 'smith'; shopTabs(smithTab); renderSmith(true);});
 
   document.getElementById('skill-weapon').addEventListener('click', () => {weaponOrSkill = 'weapon'; renderWeapon(true);});

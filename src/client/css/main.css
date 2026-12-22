@@ -3181,6 +3181,17 @@ input[type="text"] ,textarea{ outline: none; box-shadow: none !important; border
 #respawn-message {margin-top: 65px; font-size: 30px; color:#e5e5e5;}
 /* the connection's gone (index.js) */
 #back-note {position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 100; min-height: 48px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; font: inherit; font-size: 20px; color: #e5e5e5; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.7);}
+/* the Ascension Shard (travel.js) */
+.travel-top {display: flex; align-items: center; justify-content: space-between; min-height: 40px; margin-bottom: 8px;}
+.travel-top h4 {margin: 0; font-size: 20px;}
+.menu-item-amount.short {color: #ff8a7a;}
+#travel-bar {position: absolute; z-index: 4; top: 65px; left: 50%; transform: translateX(-50%); width: 240px; max-width: 80%; box-sizing: border-box; padding: 8px 14px 12px; text-align: center; background: #2f1e14; border: 3px solid #e5e5e5; border-radius: 10px; box-shadow: 5px 5px 5px #070707; pointer-events: none;}
+#travel-bar[hidden] {display: none;}
+#travel-bar h4, #travel-bar p {margin: 0; font-size: 20px; color: #e5e5e5;}
+#travel-bar p {font-size: 16px; color: #ffffffb0;}
+#travel-bar i {display: block; height: 8px; margin-top: 6px; background: #ffffff33; border-radius: 4px; overflow: hidden;}
+#travel-bar b {display: block; height: 100%; background: orchid; transform-origin: left; animation: travel-fill 3s linear forwards;}
+@keyframes travel-fill { from {transform: scaleX(0);} to {transform: scaleX(1);} }
 /* what a monster can drop (drops.js) */
 #drop-list {position: absolute; z-index: 3; bottom: 16px; left: 12px; min-width: 200px; max-width: 70%; box-sizing: border-box; padding: 6px 12px 8px; text-align: left; background: #2f1e14; border: 3px solid #e5e5e5; border-radius: 10px; box-shadow: 5px 5px 5px #070707; pointer-events: none;}
 #drop-list.right {left: auto; right: 12px;}

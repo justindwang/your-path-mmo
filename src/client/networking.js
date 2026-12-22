@@ -5,6 +5,7 @@ import { processGameUpdate } from './state';
 import { manageLogin, lostGame, foundAgain } from './index';
 import { log } from './input';
 import { smithAnswer } from './smith';
+import { travelAnswer } from './travel';
 const Constants = require('../shared/constants');
 
 const socketProtocol = (window.location.protocol.includes('https')) ? 'wss' : 'ws';
@@ -23,6 +24,7 @@ export const connect = onGameOver => (
     socket.on(Constants.MSG_TYPES.AUTHENTICATED, manageLogin);
     socket.on(Constants.MSG_TYPES.LOG_MESSAGE, log);
     socket.on(Constants.MSG_TYPES.SMITH, smithAnswer);
+    socket.on(Constants.MSG_TYPES.TRAVEL, travelAnswer);
     socket.on('disconnect', (reason) => {
       console.log('Disconnected from server.');
       lostGame(reason);
