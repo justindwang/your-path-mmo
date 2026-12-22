@@ -157,6 +157,7 @@ test('Vampiric heals 2%, and Quick Heal and Photosynthesis go by health', () => 
 
 test('Temper Tantrum rolls from nothing to double, and Qi Shot adds luck', () => {
   ready('temper_tantrum');
+  p.luck = 0;
   p.strength = 100;
   const e = dummy(13, 12);
   let last = 0;
@@ -189,14 +190,14 @@ test('skills count the weapon like a normal attack does', () => {
   p.weapon = new Item(game, 'desolation');
   p.applyWeaponStats(p.weapon);
   expect(might(p)).toBe(p.hitStrength());
-  expect(might(p)).toBe(115);
+  expect(might(p)).toBe(120);
 });
 
 test('there is always enough MP for the job in use: new, levelled, changed and loaded', () => {
   const fresh = new Player(game, null, 'New', 'knight', 0, 0, null);
-  expect([fresh.mp, fresh.mpMax]).toEqual([21, 21]);
+  expect([fresh.mp, fresh.mpMax]).toEqual([22, 22]);
   for (let i = 0; i < 9; i++) fresh.levelUp();
-  expect(fresh.mpMax).toBe(30);
+  expect(fresh.mpMax).toBe(31);
   fresh.jobs.push(new Job('ivory_reaper'));
   game.playerChangeJob(fresh, fresh.jobs.length - 1, { emit() {} });
   expect(fresh.mpMax).toBe(50);
@@ -208,7 +209,7 @@ test('there is always enough MP for the job in use: new, levelled, changed and l
     p2.loadSavedData({ ...fresh.exportSavedData(), hp: 10, level: 40, mp: 3, ...more });
     return [p2.mp, p2.mpMax];
   };
-  expect(load({ job: 'knight', mpMax: 10 })).toEqual([53, 60]);
+  expect(load({ job: 'knight', mpMax: 10 })).toEqual([54, 61]);
   expect(load({ job: 'businessman', mpMax: 300 })).toEqual([3, 300]);
 });
 

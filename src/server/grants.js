@@ -13,6 +13,8 @@ const Outfit = require('./outfit');
 const LOG = 'grant-log.jsonl';
 const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 // what a level changes, so it can be taken back to the point
+// max health is their own, without what a weapon adds. It's still called hpMax in what's been written down
+const kept = (k) => (k === 'hpMax' ? 'hpOwn' : k);
 const NUMBERS = ['level', 'expForNext', 'hpMax', 'mpMax', 'strength', 'vitality', 'agility', 'intelligence', 'luck', 'statPoints'];
 const MOST = { item: 999, gold: 1e9, level: 100, points: 999 };
 const LISTS = { skill: ['skills', Constants.SKILL_TYPES], job: ['jobs', Constants.JOB_TYPES], outfit: ['outfits', Constants.OUTFIT_TYPES] };
@@ -56,6 +58,7 @@ function takeItem(game, p, id, n) {
     p.removeWeaponStats(p.weapon);
     p.weapon = new Item(game, 'fists');
     p.applyWeaponStats(p.weapon);
+    p.wearHealth();
     p.applyAgility();
     return took + 1;
   }
@@ -98,11 +101,11 @@ function apply(game, p, list) {
       p.gold += n;
       did.gold += n;
     } else if (c.kind === 'level' || c.kind === 'points') {
-      const before = NUMBERS.map((k) => p[k]);
+      const before = NUMBERS.map((k) => p[kept(k)]);
       if (c.kind === 'level') for (let i = 0; i < c.n; i++) p.levelUp();
       else p.statPoints = Math.max(0, p.statPoints + c.n);
       if (p.dead) p.hp = Math.min(p.hp, 0); // a level doesn't bring anyone back
-      NUMBERS.forEach((k, i) => { did.numbers[k] = (did.numbers[k] || 0) + p[k] - before[i]; });
+      NUMBERS.forEach((k, i) => { did.numbers[k] = (did.numbers[k] || 0) + p[kept(k)] - before[i]; });
     } else if (c.n > 0) {
       if (!put(c.kind, c.id)) already.push(`they already had the ${label(c.kind, c.id)} ${c.kind}`);
       if (c.kind === 'job') { // as a Job Change Ticket gives it: with its skill and outfit
@@ -128,17 +131,16 @@ function revert(game, p, did) {
   p.gold = Math.max(0, p.gold - did.gold);
   for (const [k, n] of Object.entries(did.numbers)) {
     if (k === 'statPoints' && n > p.statPoints) short.push(`${n - p.statPoints} of the stat points were used`);
-    p[k] = Math.max(k === 'level' || k === 'hpMax' ? 1 : 0, p[k] - n);
+    p[kept(k)] = Math.max(k === 'level' || k === 'hpMax' ? 1 : 0, p[kept(k)] - n);
   }
-  p.hp = Math.min(p.hp, p.hpMax);
-  p.mp = Math.min(p.mp, p.mpMax);
+  p.wearHealth();
   p.exp = Math.max(0, Math.min(p.exp, p.expForNext - 1));
   p.applyAgility();
   for (const kind of Object.keys(LISTS)) {
     for (const id of did[kind]) if (!takeThing(p, kind, id)) short.push(`the ${LISTS[kind][1][id].name} ${kind} stayed`);
     for (const id of did.lost[kind]) putThing(game, p, kind, id);
   }
-  p.enoughMp();
+  p.enoughOfBoth();
   return short;
 }
 

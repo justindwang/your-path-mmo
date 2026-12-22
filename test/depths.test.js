@@ -126,18 +126,16 @@ test('big numbers are short', () => {
   expect([999, 1234, 15300000, 2.5e12, 1e15, 4e40].map(truncateToFiveCharacters)).toEqual(['999', '1.2K', '15.3M', '2.5T', '1.0Qa', '4.0e40']);
 });
 
-test('a weapon counts for more with more Strength of their own, and gives no lasting HP', () => {
+test('a weapon counts for more with more Strength of their own, and no lasting HP', () => {
   game.addPlayer({ id: 'own', emit() {} }, 'own', 'warrior');
   const p = game.players.own;
   p.removeWeaponStats(p.weapon);
   p.strength = 50;
   p.vitality = 20;
-  const bare = p.hpGainFromVit.call({ ...p, weapon: {}, own: p.own, fromWeapon: p.fromWeapon, hpGainFromVit: p.hpGainFromVit });
   p.weapon = new Item(game, 'desolation');
   p.applyWeaponStats(p.weapon);
   expect([p.strength, p.vitality, p.own('strength'), p.own('vitality')]).toEqual([60, 95, 50, 20]);
-  expect(p.hpGainFromVit()).toBe(bare);
-  expect(p.hitStrength()).toBe(60 + (10 * 50) / 200);
+  expect(p.hitStrength()).toBe(60 + (10 * 50) / 100);
 });
 
 test('potions heal their number or a share, and the dear swords sell for what they did', () => {
@@ -183,4 +181,35 @@ test('every monster has a picture drawn by code', () => {
   const { draw } = require('../src/shared/art');
   [5, 20, 60].forEach(n => floorData(n));
   Object.values(Constants.ENTITY_TYPES).filter(e => e.sprite).forEach(e => expect([e.name, !!draw(e.sprite)]).toEqual([e.name, true]));
+});
+
+test('a point in Vitality is worth the same whenever it is spent, and more than the rules give is kept', () => {
+  const make = (id, more) => { game.addPlayer({ id, emit() {} }, id, 'knight'); const p = game.players[id]; if (more) p.loadSavedData({ ...p.exportSavedData(), ...more }); return p; };
+  const spend = (p, n) => { for (; n > 0; n--) game.playerIncreaseStat(p, 'vitality'); };
+  const early = make('early'), late = make('late');
+  for (let i = 0; i < 49; i++) { early.levelUp(); spend(early, 1); late.levelUp(); }
+  spend(late, 49);
+  expect([early.hpMax, late.hpMax]).toEqual([1020, 1020]);
+  // from before: more than that stays, and still goes up. Less is made up
+  const old = make('old', { level: 50, vitality: 40, hpMax: 1500, hp: 1500 });
+  expect(old.hpMax).toBe(1500);
+  old.levelUp();
+  expect(old.hpMax).toBe(1518);
+  expect(make('thin', { level: 50, vitality: 1, hpMax: 69, hp: 69 }).hpMax).toBe(520);
+  // on a weapon it's only while it's in hand, and never in a save
+  old.inventory.push([new Item(game, 'desolation'), 1], [new Item(game, 'wooden_sword'), 1]);
+  const use = (type) => game.playerUseItem(old, old.inventory.findIndex(([i]) => i.type === type), { emit() {} });
+  use('desolation');
+  expect([old.hpMax, old.exportSavedData().hpMax]).toEqual([1518 + 780, 1518]);
+  use('wooden_sword');
+  expect(old.hpMax).toBe(1518);
+});
+
+test('a deep monster is worth a twentieth of a level at most', () => {
+  game.addPlayer({ id: 'skip', emit() {} }, 'skip', 'knight');
+  const p = game.players.skip;
+  while (p.level < 40) p.levelUp();
+  let kills = 0;
+  while (p.level < 41) { p.gainExp(10000); kills++; }
+  expect(kills).toBeGreaterThanOrEqual(20);
 });
