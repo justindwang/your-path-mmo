@@ -170,7 +170,8 @@ test('Temper Tantrum rolls from nothing to double, and Qi Shot adds luck', () =>
   p.strength = 100; p.luck = 10;
   const f = dummy(14, 12);
   p.queueSkill({ x: 14, y: 12 });
-  expect(hurt(f)).toBe(does('qi_shot', 100) + 30);
+  const once = does('qi_shot', 100) + 30;
+  expect([once, once * 2]).toContain(hurt(f)); // now and then luck makes it count twice
 });
 
 test('a mage hits with Intelligence, or with Strength if there is more of it', () => {
@@ -235,11 +236,26 @@ test('Cash Flow only pays for a monster beaten in time, once', () => {
   expect(p.gold).toBe(6);
 });
 
-test('fusing takes the longest cooldown and both costs, and one of each', () => {
+test('fusing takes the longest cooldown and both costs, and the same skill twice is both of them', () => {
   ready('final_cut', 'bouncy');
   expect([p.fusedSkill.maxCd, p.fusedSkill.mpCost]).toEqual([300, 55]);
   ready('slash', 'slash');
-  expect([p.fusedSkill.list.length, p.fusedSkill.mpCost]).toEqual([1, 2]);
+  expect([p.fusedSkill.list.length, p.fusedSkill.mpCost, p.fusedSkill.maxCd]).toEqual([2, 4, 40]);
+  // it takes the place of the other one, whichever went in first
+  for (const pair of [['fireball', 'slash'], ['slash', 'fireball']]) {
+    ready(...pair);
+    p.fusedSkill.add(new Skill(game, 'fireball'));
+    expect(p.fusedSkill.list.map(s => s.type)).toEqual(['fireball', 'fireball']);
+  }
+  expect(p.fusedSkill.name).toBe('Flaming Fireball');
+  const q = new Player(game, null, 'Again', 'mage', 0, 0, null);
+  q.loadSavedData({ ...p.exportSavedData() });
+  expect([q.fusedSkill.list.map(s => s.type), q.fusedSkill.mpCost]).toEqual([['fireball', 'fireball'], 4]);
+  p.fusedSkill.unfuse('fireball');
+  expect([p.fusedSkill.list.length, p.fusedSkill.name]).toEqual([1, 'Fireball']);
+  // one that's taken away goes completely
+  q.fusedSkill.drop('fireball');
+  expect(q.fusedSkill.list).toEqual([]);
 });
 
 test('the new jobs and scrolls survive a save', () => {
@@ -375,4 +391,42 @@ test('every way to sort works', () => {
   const order = 'FEDCBAS', ranks = p.inventory.map(([i]) => order.indexOf(i.rank));
   const up = [...ranks].sort((a, b) => a - b);
   expect([up, [...up].reverse()]).toContainEqual(ranks);
+});
+
+test('a fused skill can be taken out, and the wait goes on', () => {
+  ready();
+  p.skills = ['slash', 'smash'].map(s => new Skill(game, s));
+  const socket = { id: 'fuser', emit() {} };
+  game.players.fuser = p;
+  const press = (type, index) => game.onMenuInput(socket, { type, index });
+  press('fuse-skills', 0); press('fuse-skills', 1);
+  Object.assign(p.fusedSkill, { currCd: 30, fromCd: 40 });
+  press('unfuse-skills', 0);
+  expect([p.fusedSkill.list.map(s => s.type), p.fusedSkill.name, p.fusedSkill.currCd]).toEqual([['smash'], 'Smash', 30]);
+  press('unfuse-skills', 0); // it isn't in there any more
+  press('unfuse-skills', 1);
+  expect([p.fusedSkill.list, p.fusedSkill.name, p.fusedSkill.currCd]).toEqual([[], null, 30]);
+  p.fusedSkill.currCd = 0;
+  p.queueSkill({ x: 13, y: 12 }); // nothing to cast, and nothing breaks
+  p.fusedSkill.load(JSON.stringify([]));
+  delete game.players.fuser;
+});
+
+test('a Job Change Ticket only gives a job they do not have, and stays with somebody who has them all', () => {
+  ready();
+  const all = Object.keys(JOB_TYPES), said = [];
+  const socket = { id: 'jobs', emit: (type, m) => said.push(m.message) };
+  game.players.jobs = p;
+  p.gold = 1e6;
+  p.inventory = [[new Item(game, 'job_change_ticket'), all.length + 1]];
+  p.jobs = [new Job('healer'), new Job('healer')]; // doubles from before stay
+  for (let i = 0; i < all.length + 1; i++) game.playerUseItem(p, 0, socket);
+  const have = [p.job, ...p.jobs].map(j => j.type);
+  expect([...new Set(have)].sort()).toEqual([...all].sort());
+  expect(have.length).toBe(all.length + 1);
+  expect(p.inventory[0][1]).toBe(3);
+  expect(said.pop()).toMatch('every job');
+  game.playerBuyItem(p, game.shop.findIndex(i => i.type === 'job_change_ticket'), socket);
+  expect([p.gold, p.inventory[0][1]]).toEqual([1e6, 3]);
+  delete game.players.jobs;
 });

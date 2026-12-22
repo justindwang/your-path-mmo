@@ -52,7 +52,7 @@ function worked(data, { plain, floor, level }) {
     } else {
       out['stat' + slot + 'Modifier'] = Math.round(curve(floor).weapon * (GRADE[data.rank] || 1) / extras(data));
     }
-    out.name = `${data.name.replace(/ \+\d+$/, '')} +${floor}`;
+    out.name = `${data.name.replace(/ \(\d+\)$/, '')} (${floor})`;
   }
   out['stat' + slot + 'Modifier'] = sharpened(out['stat' + slot + 'Modifier'], level);
   if (level) out.name += ` ★${level}`;

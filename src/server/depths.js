@@ -133,7 +133,7 @@ function deepItem(type) {
   const second = Math.round((5 + Math.min(depth(n), STEEP - LAST_MADE) * (king ? 2 : 1)) * (Math.max(n, STEEP) / STEEP) ** 0.3);
   return {
     group: 'weapon',
-    name: (king ? 'Royal ' : '') + theme.adj + ' ' + kind.name + ' +' + n,
+    name: (king ? 'Royal ' : '') + theme.adj + ' ' + kind.name + ` (${n})`,
     sprite: `gen/${theme.weapon}-${theme.common[1]}.svg`,
     rank: king ? rankAt(n + 5) : rankAt(n),
     stat1: 'Str', stat1Modifier: power,
