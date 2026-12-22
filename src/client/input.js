@@ -225,7 +225,7 @@ function renderInventory(){
   for(var i = 0; i<inventory.length; i++){
       icon = '<img src="assets/' +  inventory[i].sprite + '"/>';
       color = rankToColorHtml(inventory[i].rank);
-      html += '<div class="menu-item" id="inventory-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + inventory[i].name + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div><div class="menu-item-confirm" id="inventory-item-confirm-'+ i + '"><h4> <span> use item?</span><br><p id="inventory-item-confirm-yes-'+ i + '"> ✔</p> <p id="inventory-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
+      html += '<div class="menu-item" id="inventory-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + inventory[i].name + ' - ​' + inventory[i].rank +'</span><br> <span>' + inventory[i].stats + '</span></h4></div><div class="menu-item-amount"><h4>x' + inventory[i].amount + '</h4></div>' + confirmButtons('inventory', i, [['yes', 'Use']]) + '</div>';
   }
   inventoryBody.innerHTML = html;
   addBodyListeners(inventory, 'inventory', 'use-inventory');
@@ -259,7 +259,7 @@ function renderShop(skipCache){
   for(var i = 0; i < shop.length; i++){
     icon = '<img src="assets/' +  shop[i].sprite + '"/>'; 
     color = rankToColorHtml(shop[i].rank);
-    html += '<div class="menu-item" id="shop-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + shop[i].name + ' - ​' + shop[i].rank +'</span> <br> <span>' + shop[i].stats + '</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(shop[i].cost) + '</p></div><div class="menu-item-confirm" id="shop-item-confirm-'+ i + '"><h4> <span> Buy item?</span><br><p id="shop-item-confirm-yes-'+ i + '"> ✔</p> <p id="shop-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
+    html += '<div class="menu-item" id="shop-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + color + shop[i].name + ' - ​' + shop[i].rank +'</span> <br> <span>' + shop[i].stats + '</span></h4></div><div class="menu-item-amount"><img src="assets/icons/gold.png"/><p>' + truncateToFiveCharacters(shop[i].cost) + '</p></div>' + confirmButtons('shop', i, [['yes', 'Buy', truncateToFiveCharacters(shop[i].cost)]]) + '</div>';
   }
   shopBody.innerHTML = html;
   addBodyListeners(shop, 'shop', 'use-shop');
@@ -298,11 +298,15 @@ function renderSell(skipCache){
 }
 // one, or all there are of it, with what they come to
 function sellConfirm(item, i){
-  var no = '<p id="sell-item-confirm-no-' + i + '">✘</p>';
+  var gold = amount => '+' + truncateToFiveCharacters(item.sells * amount);
   if(item.amount < 2 || item.group == 'special')
-    return '<div class="menu-item-confirm" id="sell-item-confirm-' + i + '"><h4> <span> Sell item?</span><br><p id="sell-item-confirm-yes-' + i + '"> ✔</p> ' + no + '</h4></div>';
-  return '<div class="menu-item-confirm sell-some" id="sell-item-confirm-' + i + '"><h4><p id="sell-item-confirm-yes-' + i + '">Sell 1</p> ' + no +
-    '<br><p id="sell-item-confirm-all-' + i + '">Sell all ' + item.amount + ' for ' + truncateToFiveCharacters(item.sells * item.amount) + '</p></h4></div>';
+    return confirmButtons('sell', i, [['yes', 'Sell', item.group == 'special' ? '' : gold(1)]]);
+  return confirmButtons('sell', i, [['yes', 'Sell 1', gold(1)], ['all', 'Sell ' + item.amount, gold(item.amount)]]);
+}
+// what a row asks when it's clicked: a button for each thing to do, with any gold under it, and a No
+function confirmButtons(type, i, choices){
+  return '<div class="menu-item-confirm' + (choices.length > 1 ? ' wide' : '') + '" id="' + type + '-item-confirm-' + i + '">' + choices.concat([['no', 'No']]).map(([does, label, small]) =>
+    '<button class="menu-button' + (does == 'no' ? '' : ' main') + '" id="' + type + '-item-confirm-' + does + '-' + i + '">' + label + (small ? '<small>' + small + '</small>' : '') + '</button>').join('') + '</div>';
 }
 
 function renderSkills(){
@@ -322,7 +326,7 @@ function renderSkills(){
   for(var i = 0; i<skills.length; i++){
       icon = '<img src="assets/' +  skills[i].sprite + '" class="skills-img"/>';
       color = rankToColorHtml(skills[i].rank);
-      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span><br> <span>' + skills[i].description + '</span></h4></div><div class="menu-item-confirm" id="skills-item-confirm-'+ i + '"><h4> <span> Fuse skill?</span><br><p id="skills-item-confirm-yes-'+ i + '"> ✔</p> <p id="skills-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
+      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span><br> <span>' + skills[i].description + '</span></h4></div>' + confirmButtons('skills', i, [['yes', 'Fuse']]) + '</div>';
   }
   skillsBody.innerHTML = html;
   addBodyListeners(skills, 'skills', 'fuse-skills');
@@ -343,7 +347,7 @@ function renderJobs(){
   
   for(var i = 0; i<jobs.length; i++){
       icon = '<img src="assets/icons/' +  jobs[i].sprite + '"/>';
-      html += '<div class="menu-item" id="job-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + jobs[i].name + '<br> <span style="color: #ffffff33;">' + jobs[i].description + '</span></h4></div><div class="menu-item-confirm" id="job-item-confirm-'+ i + '"><h4> <span> Change job?</span><br><p id="job-item-confirm-yes-'+ i + '"> ✔</p> <p id="job-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
+      html += '<div class="menu-item" id="job-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + jobs[i].name + '<br> <span style="color: #ffffff33;">' + jobs[i].description + '</span></h4></div>' + confirmButtons('job', i, [['yes', 'Change']]) + '</div>';
   }
   jobsBody.innerHTML = html;
   addBodyListeners(jobs, 'job', 'use-job');
@@ -365,7 +369,7 @@ function renderOutfits(){
   for(var i = 0; i<outfits.length; i++){
       icon = '<img src="assets/icons/' +  outfits[i].sprite + '"/>';
 
-      html += '<div class="menu-item" id="outfit-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + outfits[i].name + '<br> <span style="color: #ffffff33;">' + outfits[i].description + '</span></h4></div><div class="menu-item-confirm" id="outfit-item-confirm-'+ i + '"><h4> <span> Change outfit?</span><br><p id="outfit-item-confirm-yes-'+ i + '"> ✔</p> <p id="outfit-item-confirm-no-'+ i + '">✘</p></h4></div></div>';
+      html += '<div class="menu-item" id="outfit-item-'+ i + '"><div class="menu-item-icon">' + icon + '</div><div class="menu-item-info"><h4>' + outfits[i].name + '<br> <span style="color: #ffffff33;">' + outfits[i].description + '</span></h4></div>' + confirmButtons('outfit', i, [['yes', 'Wear']]) + '</div>';
   }
   outfitsBody.innerHTML = html;
   addBodyListeners(outfits, 'outfit', 'use-outfit');

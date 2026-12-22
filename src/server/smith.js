@@ -133,4 +133,4 @@ function makeSmith(Item) {
   return { look, work };
 }
 
-module.exports = { makeSmith, worked, readType, extras, tidy, gives };
+module.exports = { makeSmith, worked, readType };

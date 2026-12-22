@@ -2970,11 +2970,14 @@ progress::-webkit-progress-bar {
 .menu-item-amount img{float:left; width: 18px; height: 18px; margin-top: 14px; padding-right: 5px;}
 .menu-item-amount p{float:right; font-size: 20px; margin-top: 11px}
 .menu-item-info h4 {font-size: 20px; padding-left: 10px; box-sizing: border-box; margin: 0; position: absolute; top: 27%; -ms-transform: translateY(-30%); transform: translateY(-30%);}
-.menu-item-confirm { visibility: hidden; opacity: 0; position: absolute; left:50%; top:15%; width:120px; height: 55px; background: #2f1e14; border: 3px solid #e5e5e5; border-radius: 10px; box-shadow: 5px 0 5px #070707, 0px 5px 5px #070707, 5px 5px 5px #070707; z-index: 4; text-align: center; transition: visibility 0.2s, opacity 0.2s linear;}
-.menu-item-confirm h4 {margin-top:3px;}
-.menu-item-confirm h4 p {display: inline-block;}
-.menu-item-confirm.sell-some {width: 190px; left: auto; right: 8px;}
-.menu-item-confirm.sell-some p {margin: 0 8px;}
+.menu-item-confirm { visibility: hidden; opacity: 0; position: absolute; right: 0; top: 0; height: 50px; display: flex; align-items: center; gap: 6px; padding-left: 8px; background: #4A2F1F; z-index: 4; transition: visibility 0.2s, opacity 0.2s linear;}
+.menu-item-confirm.wide {left: 56px; justify-content: flex-end;}
+/* light for what does something, dark for No and Back */
+.menu-button {min-width: 54px; height: 44px; padding: 0 10px; font-family: inherit; text-transform: inherit; font-size: 18px; line-height: 18px; color: #e5e5e5; background: #2f1e14; border: 2px solid #e5e5e5; border-radius: 10px; cursor: pointer; touch-action: manipulation;}
+.menu-button small {display: block; font-size: 14px; line-height: 14px;}
+.menu-button.main {color: #2f1e14; background: #e5e5e5;}
+.menu-button.off {opacity: 0.4; cursor: default;}
+.menu-button:active {transform: translateY(2px);}
 
 .menu-foot { width: 100%; height: 15px; padding-top: 3px; box-sizing: border-box; border-top: 1px solid #ffffff33;}
 .menu-foot p {float:right; font-size: 16px;}
@@ -2999,10 +3002,6 @@ progress::-webkit-progress-bar {
 .smith-price {flex: 1; font-size: 20px;}
 .smith-price img {width: 18px; height: 18px; margin-right: 5px; vertical-align: -2px;}
 .smith-price.short {color: #ff8a7a;}
-.smith-button {min-width: 60px; height: 44px; font-family: inherit; text-transform: inherit; padding: 0 10px; background: #2f1e14; color: #e5e5e5; border: 2px solid #ffffff80; border-radius: 10px; font-size: 18px; cursor: pointer; touch-action: manipulation;}
-.smith-button.main {border-color: #e5e5e5; background: #6b4630;}
-.smith-button.off {opacity: 0.4; cursor: default;}
-.smith-button:active {transform: translateY(2px);}
 
 /* Inventory window */
 #inventory-window { visibility: hidden; opacity: 0; width: 300px; height: 400px; position: absolute; left: 0%; top: 380%; margin-left: 0px; padding: 15px; box-sizing: border-box; transition: visibility 0s, opacity 0.5s linear;}
