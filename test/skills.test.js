@@ -361,3 +361,18 @@ test('a character from before stats changed gets one reset, with every point bac
   reset();
   expect([q.statPoints, q.own('luck')]).toEqual([points - 1, 2]);
 });
+
+test('every way to sort works', () => {
+  const sock = { id: 'sorter', emit() {} };
+  game.addPlayer(sock, 'Sorter', 'knight');
+  const p = game.players.sorter;
+  p.inventory = ['excalibur', 'twig', 'stinger', 'hp_potion', 'deep_9'].map(t => [new Item(game, t), 1]);
+  const failed = jest.spyOn(console, 'error').mockImplementation(() => {});
+  ['type', 'name', 'rarity'].forEach(by => game.handleMenuInput(sock, { type: 'sort-inventory-' + by }));
+  ['jobs-name', 'outfits-name', 'stats-type', 'stats-name', 'stats-rarity', 'skills-rarity', 'skills-name'].forEach(by => game.handleMenuInput(sock, { type: 'sort-' + by }));
+  expect(failed).not.toHaveBeenCalled();
+  failed.mockRestore();
+  const order = 'FEDCBAS', ranks = p.inventory.map(([i]) => order.indexOf(i.rank));
+  const up = [...ranks].sort((a, b) => a - b);
+  expect([up, [...up].reverse()]).toContainEqual(ranks);
+});
