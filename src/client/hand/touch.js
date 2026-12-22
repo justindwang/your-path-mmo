@@ -93,6 +93,27 @@ export function noZoom(element) {
   document.addEventListener('gesturestart', event => event.preventDefault());
 }
 
+// The page itself never moves under a finger, and neither does what the keyboard leaves of it. A list that's longer than its
+// menu still does, up to its ends: a pull past one would drag the page along
+export function stillPage(wanted) {
+  let y = 0;
+  const list = (element) => {
+    for (let e = element; e && e !== document.body; e = e.parentElement) {
+      if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return e;
+    }
+    return null;
+  };
+  document.addEventListener('touchstart', (event) => { y = event.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchmove', (event) => {
+    if (!wanted() || !event.cancelable) return;
+    const down = event.touches[0].clientY - y; // the finger, so the list goes the other way
+    y = event.touches[0].clientY;
+    const over = event.touches.length === 1 && list(event.target instanceof Element ? event.target : null);
+    const more = over && (down > 0 ? over.scrollTop > 0 : over.scrollTop < over.scrollHeight - over.clientHeight - 1);
+    if (!more) event.preventDefault();
+  }, { passive: false });
+}
+
 // Only the first finger down makes a click, so with a thumb on the stick the menu button heard nothing
 export function secondFingerTaps() {
   const taps = new Map();

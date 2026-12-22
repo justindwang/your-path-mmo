@@ -2,6 +2,7 @@
    --s: how much bigger things are on a tablet or a TV. --map: the side of the map. --side: the room left and right of it */
 #h-hud, #h-sheet, #h-next, #h-keys, #pr-you, #h-close, #h-leave { display: none; }
 
+html.hand { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body.hand {
   --t: env(safe-area-inset-top, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); --l: env(safe-area-inset-left, 0px);
   --high: 100vh;

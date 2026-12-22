@@ -2,7 +2,7 @@
 // it, and the menus as one sheet over it. A keyboard and a mouse get the page as it always was.
 // Everything is laid out in hand.css, from three classes on the body: hand (either of them), touch and pad.
 import { getCurrentState } from '../state';
-import { bindStick, bindButtons, noZoom, secondFingerTaps } from './touch';
+import { bindStick, bindButtons, noZoom, secondFingerTaps, stillPage } from './touch';
 import { potions, showTarget, letGoOfEverything } from './play';
 import { startPads, namesFor } from './pad';
 import * as nav from './nav';
@@ -105,6 +105,7 @@ function become(mode) {
   const was = body.classList.contains('hand');
   letGoOfEverything();
   body.classList.toggle('hand', !!mode);
+  document.documentElement.classList.toggle('hand', !!mode);
   body.classList.toggle('touch', mode === 'touch');
   body.classList.toggle('pad', mode === 'pad');
   if (mode !== 'pad') nav.drop();
@@ -201,6 +202,7 @@ bindStick(byId('h-walk'), byId('h-stick'));
 bindButtons(byId('h-buttons'));
 noZoom(hud);
 secondFingerTaps();
+stillPage(() => body.classList.contains('hand'));
 hud.addEventListener('contextmenu', event => event.preventDefault());
 
 
