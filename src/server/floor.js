@@ -7,6 +7,7 @@ const Entity = require('./entity');
 const Furniture = require('./furniture');
 const { Item, ITEM_TYPES } = require('./item');
 // const Skill = require('./skill');
+const { floorData, layOut } = require('./depths');
 const LightingROT = require('./lighting-rot');
 const { random, apply2D, getRandomFromRate, prettyprint, merge } = require('../shared/util');
 
@@ -27,8 +28,7 @@ class Floor {
         this.damageLayer.setSize(Constants.MAP_SIZE, Constants.MAP_SIZE);
         // this.console = new RL.Console(this);
 
-        var floorData = Constants.FLOOR_DATA[number];
-        merge(this, floorData);
+        merge(this, floorData(number));
 
         this.maxRetries = 50;
         let mapData = this.generateMap();
@@ -40,6 +40,12 @@ class Floor {
         this.lighting.update();
     }
     generateMap(){
+        // a floor made by code (depths.js) brings its own layout
+        if(this.layout){
+            let made = layOut(this);
+            this.addEntities(made);
+            return made.map(row => row.join(''));
+        }
         var mapData = [];
         var s = ['#'];
         var t = ['#','#'];
@@ -203,6 +209,18 @@ class Floor {
         var monsters = this.entityManager.objects.filter(o => o.type != 'player').length;
         if(monsters < this.monsterTarget)
             this.spawnEnemy();
+    }
+    // a boss floor's own monster, and again a while after it's beaten
+    spawnBoss(){
+        var tile = this.findOpenTile();
+        if(tile)
+            this.entityManager.add(this.number, tile.x, tile.y, new Entity(this.game, this.boss));
+    }
+    bossBeaten(){
+        setTimeout(() => {
+            if(this.game.floors[this.number] === this)
+                this.spawnBoss();
+        }, Constants.BOSS_RETURN_MS);
     }
     countCrates(){
         return this.furnitureManager.objects.filter(o => o.type == 'crate').length;

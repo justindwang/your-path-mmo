@@ -77,6 +77,22 @@ class Entity {
     }
     return false;
   }
+  // one step closer to the nearest player it has noticed, or nothing if there's nobody or something's in the way
+  getChaseTile() {
+    var near = this.game.floors[this.floor].entityManager.objects
+      .filter(o => o.type == 'player' && !o.dead)
+      .map(o => ({ dx: o.x - this.x, dy: o.y - this.y }))
+      .sort((a, b) => Math.abs(a.dx) + Math.abs(a.dy) - Math.abs(b.dx) - Math.abs(b.dy))[0];
+    if(!near || Math.abs(near.dx) + Math.abs(near.dy) > this.chase)
+      return;
+    // next to them already: stay, and let the attack happen
+    if(Math.abs(near.dx) + Math.abs(near.dy) == 1)
+      return { x: this.x, y: this.y };
+    var steps = [{ x: this.x + Math.sign(near.dx), y: this.y }, { x: this.x, y: this.y + Math.sign(near.dy) }];
+    if(Math.abs(near.dy) > Math.abs(near.dx))
+      steps.reverse();
+    return steps.find(s => (s.x != this.x || s.y != this.y) && this.canMoveTo(s.x, s.y));
+  }
   isAdjacent(x, y) {
     return(
         (x === this.x && (y === this.y - 1 || y === this.y + 1)) ||
@@ -201,8 +217,8 @@ class Entity {
       }
       this.turnsSinceStumble++;
 
-      var destination = this.getRandomAdjacentTile();
-      if(destination) {
+      var destination = this.chase && this.getChaseTile() || this.getRandomAdjacentTile();
+      if(destination && (destination.x != this.x || destination.y != this.y)) {
           this.moveTo(destination.x, destination.y);
       }
       ret = true;
@@ -232,6 +248,7 @@ class Entity {
       hp: this.hp,
       hpMax: this.hpMax,
       stunned: this.stunCd > 0,
+      size: this.size,
     };
   }
 }

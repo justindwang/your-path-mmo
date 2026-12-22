@@ -9,6 +9,7 @@ const path = require('path');
 
 const Constants = require('../shared/constants');
 const Game = require('./game');
+const { draw } = require('../shared/art');
 const { makeChecker, guestKey, isGuest } = require('./link');
 const { makeReporter } = require('./report');
 const { makeAdmin } = require('./admin');
@@ -33,8 +34,15 @@ const report = makeReporter(LINK_SECRET);
 console.log(DISCORD_CLIENT_SECRET ? 'Discord secret found' : 'No DISCORD_CLIENT_SECRET, so Discord login is off');
 
 // Setup an Express server
+const PORT = process.env.PORT || 3000;
 const app = express();
 app.use(express.static(path.join(__dirname, '../../public')));
+// pictures drawn by code (shared/art.js)
+app.get('/assets/gen/:file', (req, res) => {
+  const svg = draw('gen/' + req.params.file);
+  if (svg) res.set('Cache-Control', 'public, max-age=3600').type('svg').send(svg);
+  else res.sendStatus(404);
+});
 app.use('/assets', express.static(path.join(__dirname, '../../public/assets')));
 app.use(express.static(path.join(__dirname, '../client')));
 
@@ -53,8 +61,8 @@ const SOCKET_OPTIONS = { perMessageDeflate: { threshold: 1024 } };
 
 // listen on 3000
 if (process.env.NODE_ENV === 'development') {
-  const server = app.listen(3000);
-  console.log('Server listening on port 3000');
+  const server = app.listen(PORT);
+  console.log('Server listening on port ' + PORT);
   var io = socketio(server, SOCKET_OPTIONS);
 } else {
   // Listen on http
@@ -69,8 +77,8 @@ if (process.env.NODE_ENV === 'development') {
   // const credentials = { key: privateKey, cert: certificate };
 
   // const httpsServer = https.createServer(credentials, app);
-  const server = app.listen(3000);
-  console.log('Server listening on port 3000');
+  const server = app.listen(PORT);
+  console.log('Server listening on port ' + PORT);
   var io = socketio(server, SOCKET_OPTIONS);
 }
 

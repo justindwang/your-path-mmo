@@ -313,7 +313,10 @@ class Player{
         }
         this.game.floors[this.floor].entityManager.remove(target);
         this.gainExp(target.exp);
-        this.game.floors[this.floor].spawnEnemy();
+        if(target.boss)
+          this.game.floors[this.floor].bossBeaten();
+        else
+          this.game.floors[this.floor].spawnEnemy();
         this.countStat('enemies_killed');
       }
       else if (class_ == 'furniture'){
@@ -379,7 +382,10 @@ class Player{
         }
         this.game.floors[this.floor].entityManager.remove(target);
         this.gainExp(target.exp);
-        this.game.floors[this.floor].spawnEnemy();
+        if(target.boss)
+          this.game.floors[this.floor].bossBeaten();
+        else
+          this.game.floors[this.floor].spawnEnemy();
         this.countStat('enemies_killed');
       }
     }
@@ -404,7 +410,7 @@ class Player{
       this.countStat('crates_opened');
       this.game.floors[this.floor].furnitureManager.remove(target);
       // need to change for diff floors
-      var loot = new Item(this.game, this.game.generateCrateLoot(Constants.FLOOR_DATA[this.floor].crateLoot));
+      var loot = new Item(this.game, this.game.generateCrateLoot(this.game.floors[this.floor].crateLoot));
       this.game.floors[this.floor].itemManager.add(target.floor, target.x, target.y, loot);
       return true;
   }

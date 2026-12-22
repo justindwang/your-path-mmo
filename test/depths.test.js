@@ -1,0 +1,67 @@
+const Game = require('../src/server/game');
+const { Item } = require('../src/server/item');
+const { floorData, deepItem, curve, isBossFloor } = require('../src/server/depths');
+const { draw } = require('../src/shared/art');
+const Constants = require('../src/shared/constants');
+
+let game;
+beforeAll(() => { jest.useFakeTimers(); game = new Game(); });
+
+const DEEP = Array.from({ length: 96 }, (_, i) => i + 5);
+const walkable = (floor, x, y) => { const t = floor.map.get(x, y); return !!t && t.type !== 'wall'; };
+
+test('every spot on a deep floor can be reached, the exit too', () => {
+  DEEP.forEach((n) => {
+    for (let again = 0; again < 3; again++) {
+      delete game.floors[n];
+      game.openFloor(n);
+      const floor = game.floors[n];
+      const open = [];
+      floor.map.each((t, x, y) => { if (walkable(floor, x, y)) open.push([x, y]); });
+      const todo = [open[0]];
+      const seen = new Set([String(open[0])]);
+      while (todo.length) {
+        const [x, y] = todo.pop();
+        [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].forEach((p) => {
+          if (walkable(floor, p[0], p[1]) && !seen.has(String(p))) { seen.add(String(p)); todo.push(p); }
+        });
+      }
+      expect(seen.size).toBe(open.length);
+      expect(open.filter(([x, y]) => floor.map.get(x, y).type === 'exit').length).toBe(1);
+    }
+  });
+});
+
+test('everything on a deep floor has a picture, and bosses are on every fifth', () => {
+  DEEP.forEach((n) => {
+    const things = [...game.floors[n].entityManager.objects, ...game.floors[n].furnitureManager.objects];
+    things.filter(o => o.sprite.startsWith('gen/')).forEach(o => expect(draw(o.sprite)).toContain('<svg'));
+    expect(things.filter(o => o.boss).length).toBe(isBossFloor(n) ? 1 : 0);
+    const king = deepItem(`deep_${n}_king`);
+    expect(draw(king.sprite)).toContain('<svg');
+  });
+});
+
+test('a deep item is the same after a save', () => {
+  const item = new Item(game, 'deep_12_king');
+  expect(new Item(game, item.type).stat1Modifier).toBe(item.stat1Modifier);
+  expect(deepItem('deep_4')).toBe(null);
+  expect(deepItem('deep_12x')).toBe(null);
+});
+
+test('hand-made floors are untouched, and an empty deep floor is let go', () => {
+  expect(floorData(3)).toBe(Constants.FLOOR_DATA[3]);
+  game.floors[7].lastUsed = 0;
+  game.floors[2].lastUsed = 0;
+  game.closeEmptyFloors();
+  expect(game.floors[7]).toBe(undefined);
+  expect(game.floors[2]).toBeTruthy();
+});
+
+test('floor 100 is the last, and every deep floor has its own name', () => {
+  expect(floorData(101)).toBe(null);
+  expect(deepItem('deep_101')).toBe(null);
+  expect(isBossFloor(100)).toBe(true);
+  expect(new Set(DEEP.map(n => floorData(n).name)).size).toBe(96);
+  DEEP.slice(1).forEach(n => ['hp', 'strength', 'exp', 'weapon', 'shard'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k])));
+});

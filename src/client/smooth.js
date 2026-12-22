@@ -197,7 +197,7 @@ export function drawSmooth(ctx, draw, cursor) {
   };
   actors.forEach((a) => {
     fade(a);
-    put(a.atX, a.atY, { sprite: a.data.sprite, stunned: a.data.stunned });
+    put(a.atX, a.atY, { sprite: a.data.sprite, stunned: a.data.stunned, size: a.data.size });
     ctx.globalAlpha = 1;
   });
 

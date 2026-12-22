@@ -149,6 +149,7 @@ let layerTypes = {
           return {
             sprite: tileData.sprite,
             stunned: tileData.stunned,
+            size: tileData.size,
           };
       }
   },

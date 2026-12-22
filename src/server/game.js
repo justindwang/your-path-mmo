@@ -4,6 +4,7 @@ const Player = require('./player');
 const { Item, ITEM_TYPES } = require('./item');
 const Skill = require('./skill');
 const Floor = require('./floor');
+const { isFloor, LAST_MADE } = require('./depths');
 // const LightingROT = require('./lighting-rot');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
 
@@ -34,10 +35,20 @@ class Game {
       this.floors[floorNumber] = new Floor(this, floorNumber);
       this.floors[floorNumber].lastUsed = Date.now();
     });
+    setInterval(() => this.closeEmptyFloors(), 60 * 1000);
     setInterval(() => this.busyFloors().forEach(floor => floor.refillMonsters()), Constants.MONSTER_REFILL_MS);
     setInterval(() => this.busyFloors().forEach(floor => floor.refillCrates()), Constants.CRATE_REFILL_MS);
   }
 
+  // floors past the ones made by hand are only here while somebody's on them, or was a moment ago
+  openFloor(number){
+    if(!this.floors[number]){
+      this.floors[number] = new Floor(this, number);
+      if(this.floors[number].boss)
+        this.floors[number].spawnBoss();
+    }
+    this.wakeFloor(number);
+  }
   // called just before somebody is put on a floor
   wakeFloor(number){
     var floor = this.floors[number];
@@ -49,6 +60,12 @@ class Game {
     var busy = Object.values(this.floors).filter(floor => floor.hasPlayers());
     busy.forEach(floor => { floor.lastUsed = Date.now(); });
     return busy;
+  }
+  closeEmptyFloors(){
+    Object.values(this.floors).forEach(floor => {
+      if(!floor.hasPlayers() && floor.number > LAST_MADE && Date.now() - floor.lastUsed > Constants.EMPTY_FLOOR_MS)
+        delete this.floors[floor.number];
+    });
   }
 
   generatePlayerStartPosition(floorNumber){
@@ -215,6 +232,8 @@ class Game {
 
   generateCrateLoot(rates){
     var rank = getRandomFromRate(rates);
+    if(rank.length > 1) // an item of its own, not a rank
+      return rank;
     return this.randomItemOfRank(rank);
   }
   getItemOfRank(rank){
@@ -501,18 +520,21 @@ class Game {
   }
 
   playerChangeFloor(player, floor){
-    if(this.floors[floor]){
-      this.wakeFloor(floor);
+    if(isFloor(floor)){
+      this.openFloor(floor);
       player.nextMove = null;
       this.floors[player.floor].entityManager.remove(player);
       let pos = this.generatePlayerStartPosition(floor);
       this.floors[floor].entityManager.add(floor, pos[0], pos[1], player);
       player.reachFloor(floor);
+      var onto = this.sockets[player.socketId];
+      if(onto)
+        onto.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: '- Floor ' + floor + ': ' + this.floors[floor].name + ' -'});
     }
     else{
       var socket = this.sockets[player.socketId];
       if(socket)
-        socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: floor < 1 ? '- You\'re already on the first floor -' : '- This is the last floor for now -'});
+        socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: floor < 1 ? '- You\'re already on the first floor -' : '- This is the last floor -'});
     }
   }
 
@@ -625,6 +647,12 @@ class Game {
     //   case 'ninja': case 'kunoichi': skill = 'backstab'; break;
     // }
     player.skills.push(new Skill(this, player.job.skill));
+    // for trying the deep floors on your own machine: YOURPATH_TRY=1
+    if(process.env.YOURPATH_TRY){
+      player.inventory.push([new Item(this, 'ascension_crystal'), 1], [new Item(this, 'hp_potion'), 50]);
+      Object.assign(player, { hp: 400, hpMax: 400, mp: 100, mpMax: 100, strength: 40, vitality: 40, agility: 50, gold: 5000 });
+      player.applyAgility();
+    }
     // console.log('adding player with name: ' + name + ' at ('+ pos[0] + ', ' + pos[1] + ') called by socket: '+ socket.id);
   }
 

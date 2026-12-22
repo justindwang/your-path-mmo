@@ -1,5 +1,6 @@
 const { merge, mapRankToColor, selectRandomElement, arrFind } = require('../shared/util');
 const Constants = require('../shared/constants');
+const { deepItem } = require('./depths');
 const Job = require('./job');
 const Outfit = require('./outfit');
 const Skill = require('./skill');
@@ -551,7 +552,7 @@ class Item {
         this.unsellable = false;
 
         this.type = type;
-        var typeData = ITEM_TYPES[type];
+        var typeData = ITEM_TYPES[type] || deepItem(type);
         merge(this, typeData);
         this.color = mapRankToColor(this.rank);
     }

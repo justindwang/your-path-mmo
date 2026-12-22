@@ -143,10 +143,12 @@ function drawTileToCanvas(x, y, tileData, ctx) {
 
   var imgX = x * (TILE_SIZE) + (TILE_SIZE * 0.5) + (tileData.offsetX || 0);
   var imgY = y * (TILE_SIZE) + (TILE_SIZE * 0.5) + (tileData.offsetY || 0);
-  if(tileData.sprite){
-    var asset = getAsset(tileData.sprite);
-    var offsetW = TILE_SIZE/2;
-    var offsetSize = TILE_SIZE;
+  var asset = tileData.sprite && getAsset(tileData.sprite);
+  if(asset){
+    // bosses are bigger than their tile, and stand on its bottom edge
+    var offsetSize = TILE_SIZE * (tileData.size || 1);
+    var offsetW = offsetSize/2;
+    imgY -= (offsetSize - TILE_SIZE)/2;
     if(tileData.stunned){
       ctx.globalAlpha = 0.5;
       ctx.drawImage(asset, imgX - offsetW, imgY - offsetW, offsetSize, offsetSize);
