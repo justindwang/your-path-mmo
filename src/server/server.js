@@ -34,8 +34,8 @@ console.log(DISCORD_CLIENT_SECRET ? 'Discord secret found' : 'No DISCORD_CLIENT_
 
 // Setup an Express server
 const app = express();
-app.use(express.static(path.join(__dirname, '../../public')));
-app.use('/assets', express.static(path.join(__dirname, '../../public/assets')));
+// pictures and fonts are kept for an hour, so coming back doesn't ask about every one of them again
+app.use(express.static(path.join(__dirname, '../../public'), { maxAge: '1h' }));
 app.use(express.static(path.join(__dirname, '../client')));
 
 if (process.env.NODE_ENV === 'development') {
