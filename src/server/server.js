@@ -147,18 +147,26 @@ function createTable() {
       skillSlots INTEGER,
       skills TEXT,
       fusedSkill TEXT,
-      statPoints INTEGER
+      statPoints INTEGER,
+      uid TEXT
     )`;  
     db.run(query, [], function(err) {
       if (err) {
         db.close();
         return reject(err);
       }
-      // saves from before stat points were kept
+      // saves from before stat points and a character's own id were kept
       db.all('PRAGMA table_info(players)', [], (error, columns) => {
         const finish = (e) => { db.close(); if (e) reject(e); else resolve(); };
-        if (error || columns.some((c) => c.name === 'statPoints')) return finish(error);
-        db.run('ALTER TABLE players ADD COLUMN statPoints INTEGER', [], finish);
+        if (error) return finish(error);
+        const missing = [['statPoints', 'INTEGER'], ['uid', 'TEXT']].filter(([name]) => !columns.some((c) => c.name === name));
+        const next = (e) => {
+          if (e) return finish(e);
+          const column = missing.shift();
+          if (column) return db.run(`ALTER TABLE players ADD COLUMN ${column.join(' ')}`, [], next);
+          return db.run('UPDATE players SET uid = lower(hex(randomblob(16))) WHERE uid IS NULL', [], finish);
+        };
+        next();
       });
     });
   });
@@ -237,7 +245,7 @@ game.onSaved = (saves) => { toReport.push(...saves); };
 const tellPokelabyrinth = () => {
   const saves = [...new Map(toReport.map((s) => [s.discordId, s])).values()];
   toReport = [];
-  return report(saves);
+  return report(saves).then((sent) => { if (!sent) toReport.unshift(...saves); }); // anything saved since is newer, and wins
 };
 setInterval(() => game.saveEveryone(), 60 * 1000);
 setInterval(tellPokelabyrinth, 15 * 1000);
@@ -245,7 +253,7 @@ setInterval(tellPokelabyrinth, 15 * 1000);
 setTimeout(() => {
   const db = new sqlite3.Database('./playerdata.db');
   db.configure('busyTimeout', 5000);
-  db.all('SELECT discordId, level, stats FROM players', [], (err, rows) => {
+  db.all('SELECT discordId, uid, level, stats FROM players', [], (err, rows) => {
     db.close();
     if (err) console.error('Error reading players:', err);
     else toReport.unshift(...rows); // anything saved since is newer, and wins

@@ -64,6 +64,11 @@ var STAT_TYPES = {
         group: 'misc',
         rank: 'E'
     }),
+    jobs_changed: makeCounterStat({
+        name: 'Jobs Changed',
+        group: 'misc',
+        rank: 'E'
+    }),
     gold_earned: makeCounterStat({
         name: 'Gold Earned',
         group: 'misc',

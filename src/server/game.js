@@ -476,11 +476,14 @@ class Game {
 
   playerChangeJob(player, index, socket){
     var newJob = player.jobs[index];
+    if(!newJob)
+      return;
     var currJob = player.job;
     var jobs = player.jobs;
     jobs.splice(index, 1);
     jobs.push(currJob);
     player.job = newJob;
+    player.countStat('jobs_changed');
     // currJob.unequipEffect(player);
     // newJob.equipEffect(player);
     socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'jobs', message: '- Changed job to ' + newJob.name + ' -'});
