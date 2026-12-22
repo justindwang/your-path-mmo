@@ -104,7 +104,8 @@ test('every boss warns first, hurts only who stays on the red, and a stun stops 
 test('there is no last floor, and every one has its own name', () => {
   expect(new Set(Array.from({ length: 5000 }, (_, i) => floorData(i + 5).name)).size).toBe(5000);
   DEEP.slice(1).forEach(n => {
-    ['hp', 'strength', 'exp', 'weapon'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k]));
+    ['hp', 'exp', 'weapon'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k]));
+    expect(curve(n).strength).toBeGreaterThanOrEqual(curve(n - 1).strength); // whole numbers, and it climbs slowly down there
     expect(goldAt(n)).toBeGreaterThan(goldAt(n - 1));
     expect(goldAt(n)).toBeLessThan(120);
   });
@@ -120,6 +121,37 @@ test('there is no last floor, and every one has its own name', () => {
     expect(floor.floorBgColor).toMatch(/^#[0-9a-f]{6}$/);
     delete game.floors[n];
   });
+});
+
+test('what a kill drops is worth more on every floor than on the one before, whoever lives there', () => {
+  const worth = (loot) => { // a roll goes down the list, so the last one gets what is left
+    let left = 1, sum = 0;
+    Object.entries(loot).forEach(([type, chance]) => {
+      const share = Math.min(left, chance);
+      left -= share;
+      if (type !== 'nothing' && !/scroll|potion/.test(type)) sum += share * new Item(game, type).sellPrice();
+    });
+    return sum;
+  };
+  const usual = (n) => {
+    let last = 0;
+    return Object.entries(floorData(n).entitySpawner).filter(([type]) => type !== 'goblin_king').reduce((sum, [type, upTo]) => {
+      const share = Math.min(1, upTo) - last;
+      last = Math.min(1, upTo);
+      return sum + share * worth(Constants.ENTITY_TYPES[type].loot);
+    }, 0);
+  };
+  for (let n = 5; n <= 60; n++) expect([n, usual(n) >= usual(n - 1)]).toEqual([n, true]);
+});
+
+test('no floor is much tougher than its neighbours, and none hits harder than its number says', () => {
+  for (let n = 5; n <= 60; n++) {
+    const [[a, share], [b]] = Object.entries(floorData(n).entitySpawner);
+    const usual = k => share * Constants.ENTITY_TYPES[a][k] + (1 - share) * Constants.ENTITY_TYPES[b][k];
+    expect(usual('hp') / curve(n).hp).toBeGreaterThan(0.9);
+    expect(usual('hp') / curve(n).hp).toBeLessThan(2);
+    expect(usual('strength')).toBeLessThanOrEqual(curve(n).strength + 1);
+  }
 });
 
 test('big numbers are short', () => {
@@ -145,7 +177,7 @@ test('potions heal their number or a share, and the dear swords sell for what th
   expect(['excalibur', 'barans_blades', 'big_hp_potion'].map(t => new Item(game, t).sellPrice())).toEqual([7500, 5000, 150]);
 });
 
-test('what a deep monster drops adds up, and only fast ones deep down drop less', () => {
+test('what a deep monster drops adds up, and they all drop as often', () => {
   const loot = n => Object.values(Constants.ENTITY_TYPES).filter(e => e.loot && e.loot[`deep_${n}_shard`]).map(e => [e.name, e.loot]);
   [6, 40].forEach((n) => {
     floorData(n);
@@ -153,7 +185,7 @@ test('what a deep monster drops adds up, and only fast ones deep down drop less'
   });
   const shard = (n, name) => loot(n).find(([who]) => who === name)[1][`deep_${n}_shard`];
   expect(shard(6, 'Gloom Bat')).toBeCloseTo(0.47, 6);
-  expect(shard(40, 'Gloom Bat')).toBeCloseTo(0.188, 6);
+  expect(shard(40, 'Gloom Bat')).toBeCloseTo(0.47, 6);
 });
 
 test('sell all sells every one of that item and nothing else', () => {

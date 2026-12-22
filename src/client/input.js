@@ -1,6 +1,6 @@
 // Learn more about this file at:
 // https://victorzhou.com/blog/build-an-io-game-part-1/#6-client-input-%EF%B8%8F
-import { explain } from '../shared/stats';
+import { START, explain, healthAt, healthFor } from '../shared/stats';
 import { keyInput, mouseMapInput, menuInput, skillInput } from './networking';
 import { mouseToPixelCoords, updateHoveredTile, clearHoveredTile, getHoveredCoords } from './renderer';
 import { getCurrentState } from './state';
@@ -424,8 +424,25 @@ function renderStatHelp(){
     help.innerHTML = help.dataset.shown = html;
 }
 
+// one reset for characters from before stats changed. The button's only there while it would give something back
+function renderStatReset(){
+  var player = getCurrentState().player;
+  var points = player && player.canReset || 0;
+  document.getElementById('stat-reset').hidden = !points;
+  if(!points)
+    document.getElementById('reset-ask').hidden = true;
+  if(document.getElementById('reset-ask').hidden)
+    return;
+  var health = healthFor(player.level, START.vitality) + Math.floor(healthAt(player.level) * player.gear.vitality / 50);
+  var says = 'You get all ' + points + ' points back to spend again. Your max HP goes from ' + player.hpMax.toLocaleString('en-US') + ' to ' + health.toLocaleString('en-US')
+    + ' until you put points in Vitality, and you can only do this once.';
+  if(document.getElementById('reset-says').textContent != says)
+    document.getElementById('reset-says').textContent = says;
+}
+
 function renderStatPoints(){
   renderStatHelp();
+  renderStatReset();
   var player = getCurrentState().player;
   if(!player)
     return;
@@ -842,6 +859,10 @@ function startMenuListeners(){
   document.addEventListener('pointerdown', (event) => {
     if(!/^(stat|up)-(strength|vitality|agility|intelligence|luck)$/.test(event.target.id)) { statShown = null; renderStatHelp(); }
   });
+  const resetAsk = document.getElementById('reset-ask');
+  document.getElementById('stat-reset').addEventListener('click', () => { resetAsk.hidden = !resetAsk.hidden; renderStatReset(); });
+  document.getElementById('reset-no').addEventListener('click', () => { resetAsk.hidden = true; });
+  document.getElementById('reset-yes').addEventListener('click', () => { resetAsk.hidden = true; menuInput({type: 'reset-stats'}); });
   document.getElementById('up-strength').addEventListener('click', () => { menuInput({type: 'up-stat', stat: 'strength'}); });
   document.getElementById('up-vitality').addEventListener('click', () => { menuInput({type: 'up-stat', stat: 'vitality'}); });
   document.getElementById('up-agility').addEventListener('click', () => { menuInput({type: 'up-stat', stat: 'agility'}); });

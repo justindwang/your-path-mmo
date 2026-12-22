@@ -82,7 +82,7 @@ test('Salt Spray splashes', () => {
 test('Haste is quicker for 5 seconds, and leaves agility alone', () => {
   ready('haste');
   const agility = p.agility;
-  const before = p.maxMoveCd;
+  const before = p.maxMoveCd, attacks = p.maxActionCd;
   p.queueSkill({ x: 13, y: 12 });
   expect(p.maxMoveCd).toBeLessThan(before);
   p.levelUp(); // works out their speed again
@@ -90,7 +90,7 @@ test('Haste is quicker for 5 seconds, and leaves agility alone', () => {
   for (let i = 0; i < 99; i++) p.update();
   expect(p.maxMoveCd).toBeLessThan(before);
   p.update();
-  expect([p.maxMoveCd, p.maxActionCd, p.agility]).toEqual([before, before, agility]);
+  expect([p.maxMoveCd, p.maxActionCd, p.agility]).toEqual([before, attacks, agility]);
 });
 
 test('Feral Claw swipes 3 times, and Triple Shot hits the 3 nearest', () => {
@@ -321,4 +321,58 @@ test('the cooldown circle starts full for anybody', () => {
   p.queueSkill({ x: 0, y: 0 });
   const f = p.fusedSkill.serializeForMenuUpdate();
   expect([f.currCd, f.fromCd, f.cd]).toEqual([50, 50, 2.5]);
+});
+
+test('a character from before stats changed gets one reset, with every point back and none made', () => {
+  const said = [], socket = { id: 'before', emit: (type, m) => said.push(m.message) };
+  game.addPlayer(socket, 'before', 'knight');
+  const q = game.players.before;
+  const saved = q.exportSavedData();
+  const load = more => q.loadSavedData({ ...saved, ...more });
+  const reset = () => game.handleMenuInput(socket, { type: 'reset-stats' });
+  const own = () => ['strength', 'vitality', 'agility', 'intelligence', 'luck'].map(s => q.own(s));
+  // a new character has none, saved or not
+  q.strength += 5;
+  reset();
+  expect([q.strength - q.fromWeapon('strength'), q.statPoints, q.exportSavedData().statReset]).toEqual([7, 0, 0]);
+
+  load({ statReset: null, level: 50, hpMax: 5000, hp: 5000, strength: 22, vitality: 106, agility: 6, intelligence: 1, luck: 3, statPoints: 4, weapon: 'desolation' });
+  // a save counts what the weapon in hand adds, which is the weapon's own and stays on it
+  const [gearStr, gearVit] = [q.fromWeapon('strength'), q.fromWeapon('vitality')];
+  expect([gearStr, gearVit]).toEqual([10, 75]);
+  const total = own().reduce((a, b) => a + b, 0) + q.statPoints;
+  const spent = q.pointsSpent();
+  reset();
+  expect(own()).toEqual([2, 1, 1, 1, 1]);
+  expect(own().reduce((a, b) => a + b, 0) + q.statPoints).toBe(total);
+  expect([q.strength, q.vitality]).toEqual([2 + gearStr, 1 + gearVit]);
+  expect(q.hpOwn).toBe(Math.floor(510 * (1 + 1 / 50)));
+  expect(q.hp).toBeLessThanOrEqual(q.hpMax);
+  expect(said.filter(m => /points back/.test(m))).toEqual([`- You got ${spent} stat points back -`]);
+  // once: not again now, after spending them, or after a save and a load
+  const points = q.statPoints;
+  reset();
+  game.playerIncreaseStat(q, 'luck');
+  reset();
+  expect([q.statPoints, q.own('luck')]).toEqual([points - 1, 2]);
+  const kept = q.exportSavedData();
+  expect(kept.statReset).toBe(0);
+  q.loadSavedData(kept);
+  reset();
+  expect([q.statPoints, q.own('luck')]).toEqual([points - 1, 2]);
+});
+
+test('every way to sort works', () => {
+  const sock = { id: 'sorter', emit() {} };
+  game.addPlayer(sock, 'Sorter', 'knight');
+  const p = game.players.sorter;
+  p.inventory = ['excalibur', 'twig', 'stinger', 'hp_potion', 'deep_9'].map(t => [new Item(game, t), 1]);
+  const failed = jest.spyOn(console, 'error').mockImplementation(() => {});
+  ['type', 'name', 'rarity'].forEach(by => game.handleMenuInput(sock, { type: 'sort-inventory-' + by }));
+  ['jobs-name', 'outfits-name', 'stats-type', 'stats-name', 'stats-rarity', 'skills-rarity', 'skills-name'].forEach(by => game.handleMenuInput(sock, { type: 'sort-' + by }));
+  expect(failed).not.toHaveBeenCalled();
+  failed.mockRestore();
+  const order = 'FEDCBAS', ranks = p.inventory.map(([i]) => order.indexOf(i.rank));
+  const up = [...ranks].sort((a, b) => a - b);
+  expect([up, [...up].reverse()]).toContainEqual(ranks);
 });

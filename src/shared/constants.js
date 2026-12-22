@@ -262,9 +262,9 @@ module.exports = Object.freeze({
           // RL.Actions.Performable.add(this, 'attack');
       },
       loot: {
-          nothing: 0.495,
+          nothing: 0.445,
           monster_shard: 0.45,
-          wolf_fang: 0.05,
+          wolf_fang: 0.1,
           chomp_skill_scroll: 0.005,
       },
     },
@@ -329,7 +329,8 @@ module.exports = Object.freeze({
             // RL.Actions.Performable.add(this, 'attack');
         },
         loot: {
-            nothing: 0.28,
+            nothing: 0.21,
+            coin_stash: 0.07,
             monster_shard: 0.7,
             rock_armor_skill_scroll: 0.02,
         },
@@ -361,7 +362,8 @@ module.exports = Object.freeze({
         exp: 35,
         maxMoveCd: 14,
         loot: {
-            nothing: 0.375,
+            nothing: 0.305,
+            coin_stash: 0.07,
             monster_shard: 0.6,
             salt_spray_skill_scroll: 0.02,
             haste_skill_scroll: 0.005,

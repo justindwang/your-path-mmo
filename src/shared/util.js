@@ -600,6 +600,7 @@ module.exports = Object.freeze({
             default: return '<span style="color:peachpuff">';
         }
     },
+    rankComparator,
     sortArrayOfObjects(arr, key) {
         if(key == 'rank'){
             return arr.sort((a, b) => (rankComparator(a, b)));

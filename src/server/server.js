@@ -148,18 +148,19 @@ function createTable() {
       skills TEXT,
       fusedSkill TEXT,
       statPoints INTEGER,
-      uid TEXT
+      uid TEXT,
+      statReset INTEGER
     )`;  
     db.run(query, [], function(err) {
       if (err) {
         db.close();
         return reject(err);
       }
-      // saves from before stat points and a character's own id were kept
+      // saves from before stat points, a character's own id and stat resets were kept
       db.all('PRAGMA table_info(players)', [], (error, columns) => {
         const finish = (e) => { db.close(); if (e) reject(e); else resolve(); };
         if (error) return finish(error);
-        const missing = [['statPoints', 'INTEGER'], ['uid', 'TEXT']].filter(([name]) => !columns.some((c) => c.name === name));
+        const missing = [['statPoints', 'INTEGER'], ['uid', 'TEXT'], ['statReset', 'INTEGER']].filter(([name]) => !columns.some((c) => c.name === name));
         const next = (e) => {
           if (e) return finish(e);
           const column = missing.shift();
