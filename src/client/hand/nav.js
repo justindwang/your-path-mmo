@@ -15,15 +15,15 @@ function seen(element) {
 export const choices = (selector) => [...document.querySelectorAll(selector)].filter(seen);
 
 function put(element) {
-  if (on === element && element.classList.contains('h-on')) return;
+  if (on === element && (!element || element.classList.contains('h-on'))) return;
   if (on) {
     on.classList.remove('h-on');
-    on.dispatchEvent(new MouseEvent('mouseleave'));
+    on.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
   }
   on = element;
   if (!on) return;
   on.classList.add('h-on');
-  on.dispatchEvent(new MouseEvent('mouseenter')); // what a stat does comes up for a mouse that's on it
+  on.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' })); // what a stat does comes up for a mouse that's on it
   on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
