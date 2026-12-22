@@ -1,7 +1,8 @@
 const Array2d = require('./array-2d');
 const Tile = require('./tile');
 const Constants = require('../shared/constants');
-const { changeColor } = require('../shared/util');
+const { warningAt } = require('./boss');
+const { changeColor, fromString, interpolate, toRGB } = require('../shared/util');
 
 class Map extends Array2d {
     constructor(floor, width, height) {
@@ -64,8 +65,9 @@ class Map extends Array2d {
                     var floorData = tile.serializeForUpdate();
                     var shaded = this.floor.lighting.shadeTile(tileX, tileY, floorData);              
                     // about to be hit by a boss (boss.js)
-                    if(this.floor.warned && this.floor.warned.has(tileX + ',' + tileY))
-                        shaded.bgColor = '#e8432f';
+                    var warning = warningAt(this.floor, tileX + ',' + tileY);
+                    if(warning)
+                        shaded.bgColor = toRGB(interpolate(fromString(shaded.bgColor), warning.color, warning.share));
                     result[x][y] = shaded;
                 }
             }

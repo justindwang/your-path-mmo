@@ -217,7 +217,7 @@ class Floor {
             this.entityManager.add(this.number, tile.x, tile.y, new Entity(this.game, this.boss));
     }
     bossBeaten(){
-        this.warned = null;
+        this.warned = this.landed = null;
         setTimeout(() => {
             if(this.game.floors[this.number] === this)
                 this.spawnBoss();

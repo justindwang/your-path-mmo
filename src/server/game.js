@@ -9,6 +9,7 @@ const Outfit = require('./outfit');
 const Floor = require('./floor');
 const { isFloor, LAST_MADE } = require('./depths');
 // const LightingROT = require('./lighting-rot');
+const { dropsOn } = require('./loot');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
 
 const STAT_NAMES = ['strength', 'vitality', 'agility', 'intelligence', 'luck'];
@@ -1047,6 +1048,16 @@ class Game {
       socket.emit(Constants.MSG_TYPES.GAME_UPDATE, { t, ...out });
   }
 
+  // the same until they change floors or their luck does
+  dropsFor(player) {
+    const key = player.floor + ' ' + player.luck;
+    if(player.dropsKey !== key){
+      player.dropsKey = key;
+      player.drops = dropsOn(this.floors[player.floor], player.luck);
+    }
+    return player.drops;
+  }
+
   createUpdate(player) {
     // serializing all layers
     var floorNumber = player.floor;
@@ -1064,6 +1075,7 @@ class Game {
       floor: floorNumber,
       map: tileLayer,
       sprites: spriteLayer,
+      drops: this.dropsFor(player),
       smash: smashLayer,
       damage: damageLayer,
       shop: this.sameForAll ? this.sameForAll.shop : this.serializeShop(),

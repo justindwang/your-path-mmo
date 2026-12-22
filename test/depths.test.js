@@ -2,7 +2,7 @@ const Game = require('../src/server/game');
 const { Item } = require('../src/server/item');
 const { floorData, deepItem, curve, goldAt, isBossFloor } = require('../src/server/depths');
 const Entity = require('../src/server/entity');
-const { useSpecial, SPECIALS, WARN_TICKS } = require('../src/server/boss');
+const { useSpecial, SPECIALS, WARN_TICKS, CLEAR_TICKS } = require('../src/server/boss');
 const { draw } = require('../src/shared/art');
 const Constants = require('../src/shared/constants');
 const { truncateToFiveCharacters } = require('../src/shared/util');
@@ -80,7 +80,7 @@ test('every boss warns first, hurts only who stays on the red, and a stun stops 
     game.floors[player.floor].entityManager.remove(player);
     floor.entityManager.add(10, 12, 14, player);
     player.hp = player.hpMax = 1e6;
-    const until = (done) => { let n = 0; while (!done() && n++ < 300) useSpecial(boss); return n; };
+    const until = (done) => { let n = 0; while (!done() && n++ < 300) { boss.currActionCd = 0; useSpecial(boss); } return n; };
     until(() => floor.warned);
     expect(floor.warned.size).toBeGreaterThan(0);
     const spots = [...floor.warned].map(k => k.split(',').map(Number));
@@ -248,4 +248,44 @@ test('a deep monster is worth a twentieth of a level at most', () => {
   let kills = 0;
   while (p.level < 41) { p.gainExp(10000); kills++; }
   expect(kills).toBeGreaterThanOrEqual(20);
+});
+
+test('the red tiles never hurt before they land, and a boss leaves room around them for its ordinary hits', () => {
+  [5, 10, 15, 20, 25, 35, 55, 60].forEach((n) => {
+    const id = 'red' + n;
+    game.addPlayer({ id, emit() {} }, 'Red', 'knight');
+    const player = game.players[id];
+    game.playerChangeFloor(player, n);
+    const floor = game.floors[n];
+    floor.entityManager.objects.filter(o => o !== player && !o.boss).forEach(o => floor.entityManager.remove(o));
+    const boss = floor.entityManager.objects.find(o => o.boss);
+    let tick = 0, up = 0, lastHit = -99, landed = -99, reds = 0, hits = 0;
+    player.takeDamage = (amount) => {
+      if (amount === boss.strength * 2) {
+        expect(up).toBe(WARN_TICKS - 1);
+        expect(floor.landed).not.toBe(null);
+        landed = tick;
+        reds++;
+      } else {
+        expect(floor.warned).toBeFalsy();
+        expect(tick - landed).toBeGreaterThanOrEqual(20);
+        lastHit = tick;
+        hits++;
+      }
+    };
+    for (; tick < 20 * 60; tick++) {
+      if (Math.abs(boss.x - player.x) + Math.abs(boss.y - player.y) > 2) {
+        const to = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, y]) => [player.x + x, player.y + y]).find(([x, y]) => boss.canMoveTo(x, y));
+        if (to) floor.entityManager.move(to[0], to[1], boss);
+      }
+      const before = floor.warned;
+      boss.update();
+      if (floor.warned && !before) { expect(tick - lastHit).toBeGreaterThanOrEqual(CLEAR_TICKS); up = 0; } else if (floor.warned) up++;
+    }
+    expect(reds).toBeGreaterThan(4);
+    expect(hits).toBeGreaterThan(20);
+    floor.entityManager.remove(player);
+    delete game.players[id];
+    delete game.sockets[id];
+  });
 });
