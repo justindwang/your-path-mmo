@@ -1,3 +1,5 @@
+const Constants = require('../shared/constants');
+
 const ASSET_NAMES = [
   // furniture
   'exit.png',
@@ -163,7 +165,7 @@ export const getAsset = (assetName) => {
       assets[assetName] = kept;
     };
     picture.onerror = () => { delete assets[assetName]; };
-    picture.src = `/assets/${assetName}`;
+    picture.src = `/assets/${assetName}?v=${Constants.ART_VERSION}`; // browsers keep these for an hour
   }
   return assets[assetName];
 };

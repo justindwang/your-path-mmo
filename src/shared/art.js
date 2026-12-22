@@ -117,16 +117,20 @@ const MONSTERS = {
 };
 
 // Bosses are the floor's own monster with a crown and a bad mood, like the Goblin King is a goblin
-const HEAD = { flamelet: 120, bat: 130, sporeling: 40, prickle: 50, ghost: 40, golem: 74, frog: 20, crab: 50, cub: 92, snowling: 54, woolly: 110, petal: 10 };
+const HEAD = { flamelet: 120, bat: 130, sporeling: 40, prickle: 50, ghost: 40, golem: 74, cub: 92, snowling: 38, woolly: 110, petal: 10 };
 const BROW = { flamelet: [268, 270, 105], bat: [268, 230, 74], sporeling: [256, 316, 52], prickle: [268, 222, 78], ghost: [256, 176, 66], golem: [296, 284, 74], frog: [256, 112, 88], crab: [256, 124, 56], cub: [256, 206, 80], snowling: [256, 122, 54], woolly: [256, 236, 46], petal: [256, 150, 46] };
+// these have eyes on top of their head, so the crown sits on the head behind them: [bottom edge, size]
+const BEHIND = { frog: [226, 1.05], crab: [272, 0.9] };
 const crowned = (shape, p) => {
   const [x, y, gap] = BROW[shape];
   const c = HEAD[shape];
-  return `<g transform="translate(26 62) scale(.9)">${MONSTERS[shape](p)}${line(`M${x - gap - 26} ${y - 12} L${x - gap + 24} ${y + 10} M${x + gap + 26} ${y - 12} L${x + gap - 24} ${y + 10}`, INK, 16)}</g>`
-    + `<g transform="translate(0 ${Math.max(0, c * 0.9 - 26)})">`
+  const back = BEHIND[shape];
+  const body = `<g transform="translate(26 62) scale(.9)">${MONSTERS[shape](p)}${line(`M${x - gap - 26} ${y - 12} L${x - gap + 24} ${y + 10} M${x + gap + 26} ${y - 12} L${x + gap - 24} ${y + 10}`, INK, 16)}</g>`;
+  const crown = `<g transform="${back ? `translate(256 ${back[0]}) scale(${back[1]}) translate(-256 -146)` : `translate(0 ${Math.max(0, c * 0.9 - 26)})`}">`
     + path('M150 128 L128 28 L196 78 L256 4 L316 78 L384 28 L362 128Z', '#ffc93c') + path('M150 128 L128 28 L196 78 L214 128Z', '#f2a922')
     + path('M150 118 L362 118 L358 146 L154 146Z', '#e08e1b')
     + oval(256, 96, 16, 20, '#ef5b6b') + oval(128, 28, 13, 13, '#ef5b6b') + oval(384, 28, 13, 13, '#ef5b6b') + '</g>';
+  return back ? crown + body : body + crown;
 };
 
 const THINGS = {
