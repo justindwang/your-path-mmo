@@ -647,13 +647,21 @@ class Game {
     //   case 'ninja': case 'kunoichi': skill = 'backstab'; break;
     // }
     player.skills.push(new Skill(this, player.job.skill));
-    // for trying the deep floors on your own machine: YOURPATH_TRY=1
-    if(process.env.YOURPATH_TRY){
-      player.inventory.push([new Item(this, 'ascension_crystal'), 1], [new Item(this, 'hp_potion'), 50]);
-      Object.assign(player, { hp: 400, hpMax: 400, mp: 100, mpMax: 100, strength: 40, vitality: 40, agility: 50, gold: 5000 });
-      player.applyAgility();
-    }
+    this.readyToTry(player);
     // console.log('adding player with name: ' + name + ' at ('+ pos[0] + ', ' + pos[1] + ') called by socket: '+ socket.id);
+  }
+
+  // for trying the deep floors on your own machine: YOURPATH_TRY=1
+  readyToTry(player) {
+    if(!process.env.YOURPATH_TRY || player.inventory.some(([item]) => item.type == 'ascension_crystal' || item.name == 'Ascension Crystal'))
+      return;
+    player.inventory.push([new Item(this, 'ascension_crystal'), 1], [new Item(this, 'hp_potion'), 50]);
+    Object.entries({ hpMax: 400, mpMax: 100, strength: 40, vitality: 40, agility: 50, gold: 5000 }).forEach(([key, least]) => {
+      player[key] = Math.max(player[key], least);
+    });
+    player.hp = player.hpMax;
+    player.mp = player.mpMax;
+    player.applyAgility();
   }
 
   connectPlayer(socket, playerData) {
@@ -665,6 +673,7 @@ class Game {
     var player = new Player(this, socket.id, playerData.name, playerData.job, pos[0], pos[1], playerData.discordId);
     this.players[socket.id] = player;
     player.loadSavedData(playerData);
+    this.readyToTry(player);
     this.floors[1].entityManager.add(1, pos[0], pos[1], player);
     console.log('connecting player with id: ' + playerData.discordId);
   }
