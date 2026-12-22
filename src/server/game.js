@@ -653,9 +653,16 @@ class Game {
 
   // for trying the deep floors on your own machine: YOURPATH_TRY=1
   readyToTry(player) {
-    if(!process.env.YOURPATH_TRY || player.inventory.some(([item]) => item.type == 'ascension_crystal' || item.name == 'Ascension Crystal'))
+    if(!process.env.YOURPATH_TRY)
       return;
-    player.inventory.push([new Item(this, 'ascension_crystal'), 1], [new Item(this, 'hp_potion'), 50]);
+    // at the top of the bag, where it's seen without scrolling
+    const at = player.inventory.findIndex(([item]) => item.name == 'Ascension Crystal');
+    if(at >= 0){
+      player.inventory.unshift(player.inventory.splice(at, 1)[0]);
+      return;
+    }
+    player.inventory.unshift([new Item(this, 'ascension_crystal'), 1]);
+    player.inventory.push([new Item(this, 'hp_potion'), 50]);
     Object.entries({ hpMax: 400, mpMax: 100, strength: 40, vitality: 40, agility: 50, gold: 5000 }).forEach(([key, least]) => {
       player[key] = Math.max(player[key], least);
     });
