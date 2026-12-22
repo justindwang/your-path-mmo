@@ -73,6 +73,7 @@ var skillsCache = [];
 var jobsCache = [];
 var outfitsCache = [];
 var fusedSkillCache = [];
+var fusedNamesCache = ''; // the ones marked in the list of skills
 var skillCdCache = null;
 var statPointsCache = null;
 var skillWaitCache = null;
@@ -316,9 +317,11 @@ function renderSkills(){
   var skills = player.skills;
   if(!skills)
     return;
-  if(compareArraysOfObjects(skillsCache, skills))
+  var fused = ((player.fusedSkill || {}).list || []).map(s => s.name);
+  if(compareArraysOfObjects(skillsCache, skills) && fusedNamesCache == fused.join())
     return;
   skillsCache = skills;
+  fusedNamesCache = fused.join();
   var icon = '';
   var color = '';
   var html = '';
@@ -326,10 +329,11 @@ function renderSkills(){
   for(var i = 0; i<skills.length; i++){
       icon = '<img src="assets/' +  skills[i].sprite + '" class="skills-img"/>';
       color = rankToColorHtml(skills[i].rank);
-      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span><br> <span>' + skills[i].description + '</span></h4></div>' + confirmButtons('skills', i, [['yes', 'Fuse']]) + '</div>';
+      let isFused = fused.includes(skills[i].name);
+      html += '<div class="menu-item" id="skills-item-'+ i + '"><div class="menu-item-icon2">' + icon + '</div><div class="menu-item-info"><h4>' + color + skills[i].name + ' - ​' + skills[i].rank +'</span>' + (isFused ? ' <span class="is-fused">Fused</span>' : '') + '<br> <span>' + skills[i].description + '</span></h4></div>' + confirmButtons('skills', i, [['yes', isFused ? 'Unfuse' : 'Fuse']]) + '</div>';
   }
   skillsBody.innerHTML = html;
-  addBodyListeners(skills, 'skills', 'fuse-skills');
+  skills.forEach((skill, i) => addItemListeners('skills', i, {type: fused.includes(skill.name) ? 'unfuse-skills' : 'fuse-skills', index: i}));
 }
 
 function renderJobs(){
