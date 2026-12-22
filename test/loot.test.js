@@ -1,8 +1,7 @@
 const Constants = require('../src/shared/constants');
-const { getRandomFromRate } = require('../src/shared/util');
-const { lucky } = require('../src/shared/stats');
+const { Item } = require('../src/server/item');
 const { floorData } = require('../src/server/depths');
-const { dropsOn, chances } = require('../src/server/loot');
+const { rollLoot, dropsOn, chances } = require('../src/server/loot');
 
 const FLOORS = [1, 2, 3, 4, 5, 9, 10, 20, 37, 100, 250];
 
@@ -26,19 +25,23 @@ test('every monster on a floor is listed, with only things it has in its table',
 });
 
 test('the chances are the ones that get rolled, luck included', () => {
-  const luck = 200;
-  const floor = floorData(6);
-  Object.keys(floor.entitySpawner).forEach((type) => {
-    const { name, loot } = Constants.ENTITY_TYPES[type];
-    const rolls = 100000;
-    let dropped = 0;
-    for (let i = 0; i < rolls; i++) {
-      let got = getRandomFromRate(loot);
-      if (got === 'nothing' && Math.random() < lucky(luck)) got = getRandomFromRate(loot);
-      if (got !== 'nothing') dropped++;
-    }
-    const said = dropsOn(floor, luck)[name].reduce((sum, d) => sum + d.chance, 0);
-    expect(Math.abs(dropped / rolls - said)).toBeLessThan(0.012);
-  });
+  [1, 4, 6, 9, 20].forEach((n) => [1, 200].forEach((luck) => {
+    const floor = floorData(n);
+    Object.keys(floor.entitySpawner).forEach((type) => {
+      const { name, loot } = Constants.ENTITY_TYPES[type];
+      const rolls = 40000;
+      const got = {};
+      for (let i = 0; i < rolls; i++) {
+        const item = rollLoot(loot, luck);
+        got[item] = (got[item] || 0) + 1;
+      }
+      const list = dropsOn(floor, luck)[name];
+      const types = Object.keys(loot).filter(t => t !== 'nothing');
+      list.forEach((d) => {
+        const at = types.find((t) => { const item = new Item(null, t); return (item.skillName ? item.skillName + ' Scroll' : item.name) === d.name; });
+        expect(Math.abs((got[at] || 0) / rolls - d.chance)).toBeLessThan(0.013);
+      });
+    });
+  }));
   expect(chances({ a: 0.7, b: 1 })).toEqual({ a: 0.7, b: expect.closeTo(0.3) });
 });

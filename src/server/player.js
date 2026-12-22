@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const Constants = require('../shared/constants');
-const { getOffsetCoordsFromDirection, COLORS, mapAbbrToStat, randomColor, getRandomFromRate, serializeArray, exportArr } = require('../shared/util');
+const { getOffsetCoordsFromDirection, COLORS, mapAbbrToStat, randomColor, serializeArray, exportArr } = require('../shared/util');
 const { Item } = require('./item');
 const Outfit = require('./outfit');
 const Job = require('./job');
@@ -8,7 +8,8 @@ const Skill = require('./skill');
 const FusedSkill = require('./fused-skill');
 const { Stat, STAT_TYPES } = require('./stat');
 const { goldAt, LAST_MADE } = require('./depths');
-const { START, walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky, finds } = require('../shared/stats');
+const { rollLoot } = require('./loot');
+const { START, walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky } = require('../shared/stats');
 
 class Player{
   constructor(game, socketId, name, job, x, y, discordId) {
@@ -371,9 +372,7 @@ class Player{
       this.fusedSkill.performOnHits(target, false);
     if(target.dead){
       if(class_ == 'entity'){
-        var loot = getRandomFromRate(target.loot);
-        if(loot == 'nothing' && Math.random() < finds(this.luck))
-          loot = getRandomFromRate(target.loot);
+        var loot = rollLoot(target.loot, this.luck);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);
             this.game.earned.dropped(this, loot);
@@ -445,9 +444,7 @@ class Player{
       this.fusedSkill.performOnHits(target, true);
     if(target.dead){
       if(class_ == 'entity'){
-        var loot = getRandomFromRate(target.loot);
-        if(loot == 'nothing' && Math.random() < finds(this.luck))
-          loot = getRandomFromRate(target.loot);
+        var loot = rollLoot(target.loot, this.luck);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);
             this.game.earned.dropped(this, loot);
