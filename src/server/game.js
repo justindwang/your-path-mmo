@@ -2,6 +2,7 @@ const sqlite3 = require('sqlite3').verbose();
 const Constants = require('../shared/constants');
 const Player = require('./player');
 const { Item, ITEM_TYPES } = require('./item');
+const smith = require('./smith').makeSmith(Item);
 const Skill = require('./skill');
 const Job = require('./job');
 const Outfit = require('./outfit');
@@ -508,6 +509,14 @@ class Game {
     player.growing(() => { player[stat]++; });
   }
 
+  playerSmith(player, { index, weapon, what, cost, uses }, socket){
+    const { no, done, type } = smith.work(this, player, { index, type: weapon, what, cost, uses });
+    // what it did shows on the weapon itself, so only a no needs saying
+    if(no)
+      socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- ' + no + ' -'});
+    socket.emit(Constants.MSG_TYPES.SMITH, { list: smith.look(this, player), now: done && { type, inHand: index === -1 } });
+  }
+
   playerRespawn(player){
     // it heals fully, so it's only for the dead
     if(!player.dead)
@@ -932,6 +941,8 @@ class Game {
         case 'fuse-skills': this.playerFuseSkill(player, input.index, socket); return;
         case 'use-job': this.playerChangeJob(player, input.index, socket); return;
         case 'use-outfit': this.playerChangeOutfit(player, input.index, socket); return;
+        case 'smith-look': socket.emit(Constants.MSG_TYPES.SMITH, { list: smith.look(this, player) }); return;
+        case 'smith-work': this.playerSmith(player, input, socket); return;
         case 'up-stat': this.playerIncreaseStat(player, input.stat); return;
         case 'respawn': this.playerRespawn(player); return;
       }

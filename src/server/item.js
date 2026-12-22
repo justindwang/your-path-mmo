@@ -1,6 +1,7 @@
 const { merge, mapRankToColor, selectRandomElement, arrFind } = require('../shared/util');
 const Constants = require('../shared/constants');
 const { deepItem } = require('./depths');
+const { worked, readType, extras, tidy, gives } = require('./smith');
 const Job = require('./job');
 const Outfit = require('./outfit');
 const Skill = require('./skill');
@@ -15,6 +16,14 @@ var makeMpRecoveryItem = function(obj){
 
 var makeWeapon = function(obj){
     return merge(obj, Defaults.weapon);
+};
+
+// What the shop asks for a weapon, from what it does: 1,000 gold for 10 Strength at arm's length, and 2.35 times as much
+// for every doubling. Its reach and its other stats count for what they're worth (extras in smith.js). `sells` keeps what a
+// shop gives for one as it was
+const shopCost = (weapon) => tidy(1000 * (gives(weapon, 'Str') * extras(weapon) / 10) ** 1.234);
+var makeShopWeapon = function(obj){
+    return makeWeapon({ ...obj, cost: shopCost(obj) });
 };
 
 var makeMaterial = function(obj){
@@ -271,7 +280,7 @@ var ITEM_TYPES = {
         range: 1,
         cost: 10,
     }),
-    kings_resent: makeWeapon({
+    kings_resent: makeShopWeapon({
         name: 'King\'s Resent',
         sprite: 'kings_resent.png',
         rank: 'C',
@@ -280,7 +289,7 @@ var ITEM_TYPES = {
         stat1Modifier: 10,
         stat2Modifier: 5,
         range: 1,
-        cost: 1000
+        sells: 500,
     }),
 
     // melee weapons
@@ -472,7 +481,7 @@ var ITEM_TYPES = {
     }),
 
     // fillin rank items
-    stinger: makeWeapon({
+    stinger: makeShopWeapon({
         name: 'Stinger',
         sprite: 'stinger.png',
         rank: 'D',
@@ -481,14 +490,13 @@ var ITEM_TYPES = {
         stat2: 'Agi',
         stat2Modifier: 2,
         range: 1,
-        cost: 500,
     }),
     secret_rocks: makeMaterial({
         name: 'Secret Rocks',
         rank: 'B',
         cost: 2000,
     }),
-    desolation: makeWeapon({
+    desolation: makeShopWeapon({
         name: 'Desolation',
         sprite: 'desolation.png',
         rank: 'B',
@@ -497,9 +505,9 @@ var ITEM_TYPES = {
         stat2: 'Str',
         stat2Modifier: 10,
         range: 1,
-        cost: 2000,
+        sells: 1000,
     }),
-    whip_of_fortune: makeWeapon({
+    whip_of_fortune: makeShopWeapon({
         name: 'Whip of Fortune',
         sprite: 'whip_of_fortune.png',
         rank: 'A',
@@ -508,9 +516,9 @@ var ITEM_TYPES = {
         stat2: 'Int',
         stat2Modifier: 50,
         range: 3,
-        cost: 5000,
+        sells: 2500,
     }),
-    barans_blades: makeWeapon({
+    barans_blades: makeShopWeapon({
         name: 'Baran\'s Blades',
         sprite: 'barans_blades.png',
         rank: 'S',
@@ -519,27 +527,25 @@ var ITEM_TYPES = {
         stat2: 'Agi',
         stat2Modifier: 100,
         range: 1,
-        cost: 75000,
         sells: 5000,
     }),
-    excalibur: makeWeapon({
+    excalibur: makeShopWeapon({
         name: 'Excalibur',
         sprite: 'excalibur.png',
         rank: 'S',
         stat1: 'Str',
         stat1Modifier: 400,
         range: 1,
-        cost: 95000,
         sells: 7500,
     }),
-    heavens_arrow: makeWeapon({
+    heavens_arrow: makeShopWeapon({
         name: 'Heaven\'s Arrow',
         sprite: 'heavens_arrow.png',
         rank: 'S',
         stat1: 'Str',
         stat1Modifier: 50,
         range: 5,
-        cost: 15000,
+        sells: 7500,
     }),
 }
 
@@ -565,8 +571,10 @@ class Item {
         this.unsellable = false;
 
         this.type = type;
-        var typeData = ITEM_TYPES[type] || deepItem(type);
-        merge(this, typeData);
+        // a weapon the blacksmith has worked on is the plain one, with better numbers (smith.js)
+        const forged = readType(type);
+        const plain = ITEM_TYPES[forged.plain] || deepItem(forged.plain);
+        merge(this, plain && forged.plain !== type ? worked(plain, forged) : plain);
         this.color = mapRankToColor(this.rank);
     }
     // what a shop gives for it
@@ -611,4 +619,4 @@ class Item {
         };
     }
 }
-module.exports = {Item: Item, ITEM_TYPES: ITEM_TYPES};
+module.exports = {Item: Item, ITEM_TYPES: ITEM_TYPES, shopCost};

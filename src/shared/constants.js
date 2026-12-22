@@ -32,6 +32,7 @@ module.exports = Object.freeze({
     LINK: 'link',
     GUEST: 'guest',
     RESPAWN: 'respawn',
+    SMITH: 'smith',
   },
   MAP_CHAR_TO_TYPE: {
     '#': 'wall',
