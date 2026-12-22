@@ -680,6 +680,40 @@ function getActionFromKeyCode(keyCode) {
   return false;
 }
 
+// The directions being held, last pressed at the end, which is the one that counts. Repeated from here and not by the
+// keyboard, which stops repeating a key once another is pressed
+const HELD_MS = 33;
+var held = [];
+var heldTimer = null;
+
+function hold(direction) {
+  if (held.includes(direction))
+    return;
+  held.push(direction);
+  keyInput({ move: direction });
+  if (!heldTimer)
+    heldTimer = setInterval(() => keyInput(held[held.length - 1]), HELD_MS);
+}
+
+function letGo(direction) {
+  held = held.filter(d => d !== direction);
+  if (!held.length) {
+    clearInterval(heldTimer);
+    heldTimer = null;
+  }
+}
+
+function letGoOfAll() {
+  held.slice().forEach(letGo);
+}
+
+function onKeyUp(event) {
+  letGo(getActionFromKeyCode(event.keyCode));
+  // a Mac never says a key was let go of while Command was down
+  if (event.key === 'Meta')
+    letGoOfAll();
+}
+
 function onKeyboardInput(event) {
   // ignore if modifer keys pressed
   if(event.ctrlKey || event.shiftKey || event.altKey || event.metaKey){
@@ -695,9 +729,7 @@ function onKeyboardInput(event) {
     skillInput(getHoveredCoords());
   }
   else
-  // call onKeyAction callback with the action matched
-  // this.onKeyAction(action);
-    keyInput(action);
+    hold(action);
 
   // cancel default browser keypress behavior
   event.preventDefault();
@@ -759,6 +791,8 @@ function startMenuListeners(){
 
 export function startCapturingInput() {
   document.addEventListener('keydown', onKeyboardInput);
+  document.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', letGoOfAll);
   var mapEl = document.getElementById('map');
   mapEl.addEventListener('click', onMouseMapInput);
   mapEl.addEventListener('mousemove', updateHoveredTile);
@@ -769,6 +803,9 @@ export function startCapturingInput() {
 
 export function stopCapturingInput() {
   document.removeEventListener('keydown', onKeyboardInput);
+  document.removeEventListener('keyup', onKeyUp);
+  window.removeEventListener('blur', letGoOfAll);
+  letGoOfAll();
   var mapEl = document.getElementById('map');
   mapEl.removeEventListener('click', onMouseMapInput);
   mapEl.removeEventListener('mousemove', updateHoveredTile);

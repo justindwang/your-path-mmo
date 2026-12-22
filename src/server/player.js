@@ -88,11 +88,22 @@ class Player{
   moveTo(x, y) {
     return this.game.entityMoveTo(this, this.floor, x, y);
   }
-  queueMove(action){
+  // keep: a key that was just pressed. If it's too soon for another step, it's the next one
+  queueMove(action, keep){
+    if(keep)
+      this.nextMove = action;
     if(this.currMoveCd <= 0){
+      action = this.nextMove || action;
+      this.nextMove = null;
       this.currMoveCd = this.maxMoveCd;
       return this.move(action);
     }
+  }
+  takeNextMove(){
+    if(this.dead)
+      this.nextMove = null;
+    if(this.nextMove)
+      this.queueMove(this.nextMove);
   }
   queueAttack(target){
     if(this.currActionCd <= 0){

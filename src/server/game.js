@@ -490,6 +490,7 @@ class Game {
 
   playerChangeFloor(player, floor){
     if(Constants.FLOOR_DATA[floor]){
+      player.nextMove = null;
       this.floors[player.floor].entityManager.remove(player);
       let pos = this.generatePlayerStartPosition(floor);
       this.floors[floor].entityManager.add(floor, pos[0], pos[1], player);
@@ -723,8 +724,11 @@ class Game {
     if (player) {
       if(player.dead)
         return;
-      if(Constants.DIRECTIONS_4.indexOf(action) !== -1)
-        player.queueMove(action);
+      // a direction, or { move: direction } for a key that was just pressed
+      var pressed = action.move !== void 0;
+      var direction = pressed ? action.move : action;
+      if(Constants.DIRECTIONS_4.indexOf(direction) !== -1)
+        player.queueMove(direction, pressed);
     }
   }
 
@@ -849,6 +853,7 @@ class Game {
   // update game state 60 times per sec
   game_update(){
     var _this = this;
+    Object.values(_this.players).forEach(player => safely('Move', () => player.takeNextMove()));
     Object.keys(_this.floors).forEach(floorNumber => {
       var floor = _this.floors[floorNumber];
       floor.entityManager.update();
