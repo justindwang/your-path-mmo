@@ -138,6 +138,7 @@ function revert(game, p, did) {
     for (const id of did[kind]) if (!takeThing(p, kind, id)) short.push(`the ${LISTS[kind][1][id].name} ${kind} stayed`);
     for (const id of did.lost[kind]) putThing(game, p, kind, id);
   }
+  p.enoughMp();
   return short;
 }
 

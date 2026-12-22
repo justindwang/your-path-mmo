@@ -79,6 +79,7 @@ class Player{
     this.hurryCd = 0; // ticks of Haste left
     this.cashIn = 0; // and of Cash Flow
     this.damageReduction = 0;
+    this.enoughMp();
 
   }
   getClass(){
@@ -159,7 +160,7 @@ class Player{
     if(!(this.cashIn > 0))
       return;
     this.cashIn = 0;
-    this.earnGold(Math.round(1.5 * this.killGold()));
+    this.earnGold(this.killGold());
   }
   // about what a kill on this floor is worth
   killGold(){
@@ -173,6 +174,16 @@ class Player{
         this.levelUp();
     }
   }
+  // Nobody has less max MP than 20 and their level, or than their job's own skill costs. It's a least, not an extra, so
+  // points in Intelligence still count from where they were
+  enoughMp(){
+    var own = Constants.SKILL_TYPES[this.job.skill];
+    var short = Math.max(20 + this.level, own && own.mpCost || 0) - this.mpMax;
+    if(short > 0){
+      this.mpMax += short;
+      this.mp += short;
+    }
+  }
   levelUp(){
     this.level++;
     this.expForNext = this.exptoNextLevel(this.level);
@@ -182,6 +193,7 @@ class Player{
     this.mp += mpGain;
     this.hpMax += hpGain;
     this.mpMax += mpGain;
+    this.enoughMp();
     if(this.hp > this.hpMax)
         this.hp = this.hpMax;
     if(this.mp > this.mpMax)
@@ -625,6 +637,7 @@ class Player{
     this.fusedSkill.load(playerData.fusedSkill);
     this.statPoints = playerData.statPoints || 0;
     this.uid = playerData.uid || this.uid;
+    this.enoughMp();
     // as quick as their agility makes them, from the start and not only from the next level up
     this.applyAgility();
     // left while dead: they come back the way Respawn would have brought them

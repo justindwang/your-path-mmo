@@ -186,6 +186,26 @@ test('skills count the weapon like a normal attack does', () => {
   expect(might(p)).toBe(115);
 });
 
+test('there is always enough MP for the job in use: new, levelled, changed and loaded', () => {
+  const fresh = new Player(game, null, 'New', 'knight', 0, 0, null);
+  expect([fresh.mp, fresh.mpMax]).toEqual([21, 21]);
+  for (let i = 0; i < 9; i++) fresh.levelUp();
+  expect(fresh.mpMax).toBe(30);
+  fresh.jobs.push(new Job('ivory_reaper'));
+  game.playerChangeJob(fresh, fresh.jobs.length - 1, { emit() {} });
+  expect(fresh.mpMax).toBe(50);
+  game.playerChangeJob(fresh, fresh.jobs.length - 1, { emit() {} });
+  game.playerChangeJob(fresh, fresh.jobs.length - 1, { emit() {} });
+  expect([fresh.mp, fresh.mpMax]).toEqual([50, 50]); // no refill from going back and forth
+  const load = (more) => {
+    const p2 = new Player(game, null, 'Old', 'knight', 0, 0, null);
+    p2.loadSavedData({ ...fresh.exportSavedData(), hp: 10, level: 40, mp: 3, ...more });
+    return [p2.mp, p2.mpMax];
+  };
+  expect(load({ job: 'knight', mpMax: 10 })).toEqual([53, 60]);
+  expect(load({ job: 'businessman', mpMax: 300 })).toEqual([3, 300]);
+});
+
 test('a scroll says how much MP its skill uses', () => {
   const says = type => new Item(game, type + '_skill_scroll').getStats();
   expect([says('burst_blade'), says('vampiric')]).toEqual(['Teaches Burst Blade, uses 100 MP', 'Teaches Vampiric, always on']);
@@ -198,13 +218,13 @@ test('Cash Flow only pays for a monster beaten in time, once', () => {
   cast();
   expect(p.gold).toBe(0);
   p.attack(dummy(13, 12, 1));
-  expect(p.gold).toBe(9);
+  expect(p.gold).toBe(6);
   p.attack(dummy(13, 12, 1));
-  expect(p.gold).toBe(9);
+  expect(p.gold).toBe(6);
   cast();
   for (let i = 0; i < 200; i++) p.update();
   p.attack(dummy(13, 12, 1));
-  expect(p.gold).toBe(9);
+  expect(p.gold).toBe(6);
 });
 
 test('fusing takes the longest cooldown and both costs, and one of each', () => {

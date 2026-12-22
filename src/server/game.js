@@ -483,6 +483,7 @@ class Game {
     jobs.splice(index, 1);
     jobs.push(currJob);
     player.job = newJob;
+    player.enoughMp();
     player.countStat('jobs_changed');
     // currJob.unequipEffect(player);
     // newJob.equipEffect(player);
