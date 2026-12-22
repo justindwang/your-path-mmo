@@ -1,3 +1,4 @@
+/* No inset: here, only top, right, bottom and left: iPhones before iOS 14.5 don't know it, and leave the picture in the top left */
 /* Playing by touch or with a controller (hand.js). Everything here is under body.hand, so a computer's page is untouched.
    --s: how much bigger things are on a tablet or a TV. --map: the side of the map. --side: the room left and right of it */
 #h-hud, #h-sheet, #h-next, #h-keys, #pr-you, #h-close, #h-leave, .h-own { display: none; }
@@ -8,7 +9,7 @@ body.hand {
   --high: 100vh;
   --edge: calc(8px * var(--s));
   --btn: calc(68px * var(--s));
-  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 @supports (height: 100dvh) { body.hand { --high: 100dvh; } }
@@ -24,7 +25,7 @@ body.hand input { -webkit-user-select: text; user-select: text; }
 @media (orientation: portrait) {
   body.hand { --bars: calc(112px * var(--s)); --map: min(calc(100vw - 8px), calc(var(--high) - var(--t) - var(--b) - var(--bars) - 230px * var(--s))); --top: calc(var(--t) + var(--bars) + 4px); --side: calc((100vw - var(--map)) / 2); }
 }
-body.hand #game { position: fixed; inset: 0; width: auto !important; height: auto !important; padding: 0; margin: 0; overflow: hidden !important; background-position: center; }
+body.hand #game { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto !important; height: auto !important; padding: 0; margin: 0; overflow: hidden !important; background-position: center; }
 body.hand #map-container { position: fixed !important; left: var(--side); top: var(--top); width: var(--map); height: var(--map); padding: 0; float: none; }
 body.hand #map { width: var(--map) !important; height: var(--map) !important; box-sizing: border-box !important; display: block; }
 body.hand #game-over-overlay { top: 0; width: 100%; height: 100%; }
@@ -61,9 +62,9 @@ body.hand #h-buttons { position: fixed; z-index: 9; right: calc(var(--r) + var(-
 body.hand .h-btn { position: relative; width: var(--btn); height: var(--btn); padding: 0; border: 2px solid #e5e5e5; border-radius: calc(16px * var(--s)); background: #4a2f1f; touch-action: none; }
 body.hand .h-btn.down { transform: translateY(3px); background: #6a4630; }
 body.hand .h-btn.h-off .h-art { opacity: .35; }
-body.hand .h-art { position: absolute; inset: 14%; border-radius: 6px; overflow: hidden; pointer-events: none; }
-body.hand .h-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-body.hand #h-skill .h-art:empty::after { content: "Skill"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(17px * var(--s)); color: #b9a898; }
+body.hand .h-art { position: absolute; top: 14%; right: 14%; bottom: 14%; left: 14%; border-radius: 6px; overflow: hidden; pointer-events: none; }
+body.hand .h-art img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; }
+body.hand #h-skill .h-art:empty::after { content: "Skill"; position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font-size: calc(17px * var(--s)); color: #b9a898; }
 body.hand #h-skill .h-art:empty { opacity: 1; }
 body.hand .h-wait { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, .6); border-radius: calc(13px * var(--s)); pointer-events: none; }
 body.hand .h-count { position: absolute; right: 6px; bottom: 2px; font-size: calc(17px * var(--s)); font-weight: normal; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
@@ -90,7 +91,7 @@ body.hand.pad #h-buttons { row-gap: calc(18px * var(--s)); }
 
 /* ---- the menus: one sheet over the game ---- */
 body.hand #page-right, body.hand .stats-container { display: none; }
-body.hand.h-open #h-sheet { display: block; position: fixed; inset: 0; z-index: 20; background: rgba(20, 12, 8, .88); font-size: calc(16px * var(--s)); color: #b9a898; white-space: pre; text-align: center; }
+body.hand.h-open #h-sheet { display: block; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20; background: rgba(20, 12, 8, .88); font-size: calc(16px * var(--s)); color: #b9a898; white-space: pre; text-align: center; }
 body.hand.h-open #page-right { display: flex; position: fixed; z-index: 21; float: none; padding: 0; gap: calc(4px * var(--s)); width: auto; height: auto; }
 body.hand.h-open #page-right > div { position: static; flex: 1 1 0; min-width: 0; min-height: 0; width: auto; height: auto; display: flex; align-items: center; border: 2px solid transparent; border-radius: calc(10px * var(--s)); transition: none; cursor: pointer; }
 body.hand.h-open #page-right > .h-tab { border-color: #e5e5e5; background: #6a4630; }
@@ -178,7 +179,7 @@ body.hand:not(.touch) .stats-container > .h-own { display: none; }
 body.hand .stats-container > p { margin: 0; align-self: center; font-size: calc(14px * var(--s)); line-height: 1.3; color: #b9a898; }
 
 /* ---- the start screen ---- */
-body.hand #start-menu { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: calc(var(--t) + 12px) calc(var(--r) + 12px) calc(var(--b) + 12px) calc(var(--l) + 12px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(14px * var(--s)); background-size: cover; background-position: center; overflow-y: auto; }
+body.hand #start-menu { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto; margin: 0; padding: calc(var(--t) + 12px) calc(var(--r) + 12px) calc(var(--b) + 12px) calc(var(--l) + 12px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(14px * var(--s)); background-size: cover; background-position: center; overflow-y: auto; }
 body.hand #start-menu[style*="none"] { display: none; }
 body.hand #start-menu h1 { position: static; margin: 0; font-size: calc(min(72px, 17vw, 19vh) * var(--s)); }
 body.hand .start-button, body.hand #login-button { position: relative; left: auto; top: auto; margin: 0; width: calc(290px * var(--s)); height: calc(56px * var(--s)); padding: 0; display: flex; align-items: center; justify-content: center; }
