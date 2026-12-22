@@ -89,6 +89,17 @@ const credits = byId('console-container').parentElement.querySelector(':scope > 
 const homes = [looks, credits].map(element => ({ element, parent: element.parentElement, before: element.nextSibling }));
 
 // ---- which of the three it is ----
+// In a PokeLabyrinth cafe computer the window is made for the page as it always was, so it's told which one this is. It
+// says back when something of its own is over the game (waiting), and whether they're on a controller already
+let waiting = false;
+const tellFrame = () => framed && window.parent.postMessage({ type: 'yourpath-hand', on: body.classList.contains('hand') }, '*');
+if (framed) window.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (event.source !== window.parent || data.type !== 'yourpath-wait') return;
+  waiting = !!data.on;
+  if (waiting) letGoOfEverything();
+  if (data.pad && !body.classList.contains('hand')) { become('pad'); namePad(''); }
+});
 function become(mode) {
   if (body.classList.contains(mode || 'neither')) return;
   const was = body.classList.contains('hand');
@@ -103,6 +114,7 @@ function become(mode) {
     homes.forEach(({ element, parent, before }) => parent.insertBefore(element, before));
   } else if (!was) stats.append(looks, credits);
   size();
+  tellFrame();
 }
 // text and buttons grow with the screen, so a tablet or a TV across the room is still readable
 function size() {
@@ -155,6 +167,7 @@ function highlightable() {
 const wantsHighlight = () => starting() || !!tab || dead() || gone();
 
 startPads({
+  waiting: () => waiting,
   used: (id) => { become('pad'); if (padId !== id) namePad(padId = id); },
   menu: wantsHighlight,
   move: way => nav.move(way, highlightable()),
@@ -172,6 +185,7 @@ let padId = null;
 
 // back to what was used last
 if (isTouch) become('touch');
+else tellFrame();
 document.addEventListener('pointerdown', (event) => {
   if (event.pointerType === 'touch') become('touch');
   else if (event.isTrusted && !isTouch) become(null);

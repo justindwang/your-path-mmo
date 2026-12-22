@@ -35,7 +35,7 @@ let resting = false; // nothing counts until every button is up: the A that left
 
 const push = (x, y) => (Math.hypot(x, y) < DEAD ? null : { x, y });
 
-// host: { used(id), menu() is the highlight wanted, move(way), press(), back(), flip(by), open(tab) }
+// host: { waiting(), used(id), menu() is the highlight wanted, move(way), press(), back(), flip(by), open(tab) }
 export function startPads(host) {
   const tick = () => {
     requestAnimationFrame(tick);
@@ -68,6 +68,10 @@ export function startPads(host) {
     const right = pad.mapping === 'standard' ? push(pad.axes[2] || 0, pad.axes[3] || 0) : null;
     if (pressed.some(Boolean) || left || right) host.used(pad.id);
     if (!document.body.classList.contains('pad')) return;
+    if (host.waiting()) {
+      resting = true;
+      return;
+    }
 
     if (host.menu()) {
       walk(null);

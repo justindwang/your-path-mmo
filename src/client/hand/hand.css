@@ -204,3 +204,7 @@ body.hand #h-keys :is(#h-key-space, #h-key-delete) { grid-column: span 2; font-s
 /* ---- what the controller is on ---- */
 body.hand.pad .h-on { outline: calc(3px * var(--s)) solid #ffd76a; outline-offset: 2px; border-radius: 10px; }
 
+
+/* a weapon's floor is said in full on the highlighted row, in the name itself so it covers nothing */
+body.hand.pad .h-on .floor-tip { font-size: 0; }
+body.hand.pad .h-on .floor-tip::after { content: "(" attr(data-tip) ")"; position: static; transform: none; padding: 0; font-size: calc(18px * var(--s)); color: inherit; background: none; border: 0; }

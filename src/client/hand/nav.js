@@ -64,6 +64,7 @@ export function move(way, list) {
     if (ahead < 4) return;
     // how far off to the side, once their edges stop lining up
     const aside = across ? Math.max(0, box.top - from.bottom, from.top - box.bottom) : Math.max(0, box.left - from.right, from.left - box.right);
+    if (across && aside > ahead) return; // off the end of a row is the end of it, not somewhere far below
     const cost = ahead + aside * 3 + Math.abs(across ? b.y - a.y : b.x - a.x) * 0.3;
     if (!best || cost < best.cost) best = { element, cost };
   });
