@@ -5,6 +5,7 @@ const Entity = require('../src/server/entity');
 const { useSpecial, SPECIALS, WARN_TICKS } = require('../src/server/boss');
 const { draw } = require('../src/shared/art');
 const Constants = require('../src/shared/constants');
+const { truncateToFiveCharacters } = require('../src/shared/util');
 
 let game;
 beforeAll(() => { jest.useFakeTimers(); game = new Game(); });
@@ -61,7 +62,7 @@ test('hand-made floors are untouched, and an empty deep floor is let go', () => 
 });
 
 test('floors 5 to 30 have the names written down for them', () => {
-  expect([5, 6, 15, 30, 31, 100].map(n => floorData(n).name)).toEqual(['Misty Lake', 'Bamboo Woods', "Ocean's Edge", 'Magma Chambers', 'Deep Misty Lake', 'Last Stone Mountain']);
+  expect([5, 6, 15, 30, 31, 100].map(n => floorData(n).name)).toEqual(['Misty Lake', 'Bamboo Woods', "Ocean's Edge", 'Magma Chambers', 'Deep Misty Lake', 'Silent Stone Mountain']);
 });
 
 test('every boss warns first, hurts only who stays on the red, and a stun stops it', () => {
@@ -100,10 +101,23 @@ test('every boss warns first, hurts only who stays on the red, and a stun stops 
   });
 });
 
-test('floor 100 is the last, and every deep floor has its own name', () => {
-  expect(floorData(101)).toBe(null);
-  expect(deepItem('deep_101')).toBe(null);
-  expect(isBossFloor(100)).toBe(true);
-  expect(new Set(DEEP.map(n => floorData(n).name)).size).toBe(96);
+test('there is no last floor, and every one has its own name', () => {
+  expect(new Set(Array.from({ length: 5000 }, (_, i) => floorData(i + 5).name)).size).toBe(5000);
   DEEP.slice(1).forEach(n => ['hp', 'strength', 'exp', 'weapon', 'shard'].forEach(k => expect(curve(n)[k]).toBeGreaterThan(curve(n - 1)[k])));
+  [101, 500, 1000, 3000, 99999].forEach((n) => {
+    game.openFloor(n);
+    const floor = game.floors[n];
+    floor.entityManager.objects.forEach(o => ['hp', 'strength', 'exp'].forEach(k => expect(Number.isFinite(o[k]) && o[k] > 0).toBe(true)));
+    [`deep_${n}`, `deep_${n}_king`, `deep_${n}_shard`].forEach((type) => {
+      const item = new Item(game, type);
+      expect(Number.isFinite(item.cost)).toBe(true);
+      expect(new Item(game, JSON.parse(JSON.stringify(item.type))).name).toBe(item.name);
+    });
+    expect(floor.floorBgColor).toMatch(/^#[0-9a-f]{6}$/);
+    delete game.floors[n];
+  });
+});
+
+test('big numbers are short', () => {
+  expect([999, 1234, 15300000, 2.5e12, 1e15, 4e40].map(truncateToFiveCharacters)).toEqual(['999', '1.2K', '15.3M', '2.5T', '1.0Qa', '4.0e40']);
 });

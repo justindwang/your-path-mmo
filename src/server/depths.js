@@ -61,15 +61,21 @@ const WEAPONS = {
   sabre: { name: 'Sabre', stat2: 'Agi', range: 1, power: 1 },
   staff: { name: 'Staff', stat2: 'Int', range: 3, power: 0.7 },
 };
-// past floor 30 they come round again under another name, darker, and with another second monster
-const ROUNDS = ['', 'Deep', 'Lost', 'Last'];
+// past floor 30 they come round again under another name, darker, and with another second monster. When these run out they
+// go in pairs, 'Lost Silent Misty Lake', and so on, so there's always another floor and none share a name
+const ROUNDS = ['Deep', 'Lost', 'Silent', 'Cursed', 'Hollow', 'Shattered', 'Forsaken', 'Endless', 'Drowned', 'Burning', 'Starless', 'Nameless'];
+const roundName = (round) => {
+  const words = [];
+  for (let left = round; left > 0; left = Math.floor((left - 1) / ROUNDS.length)) words.unshift(ROUNDS[(left - 1) % ROUNDS.length]);
+  return words.join(' ');
+};
 
 // Health, exp and weapons grow by a share each floor, so a weapon from the floor you're on always takes about as many hits.
 // Past floor 30 the share is smaller, or floor 100 would be counted in trillions. Damage only grows by a set amount:
 // players' health goes up by about the same with every level, so anything faster would end in one hit
 const STEEP = 30;
 const depth = n => n - LAST_MADE;
-const grow = (n, early, late) => early ** (Math.min(n, STEEP) - LAST_MADE) * late ** Math.max(0, n - STEEP);
+const grow = (n, early, late) => Math.min(1e200, early ** (Math.min(n, STEEP) - LAST_MADE) * late ** Math.max(0, n - STEEP));
 const curve = n => ({
   hp: Math.round(60 * grow(n, 1.3, 1.12)),
   strength: Math.round(10 + 3 * depth(n)),
@@ -81,11 +87,12 @@ const rankAt = n => (n < 10 ? 'D' : n < 15 ? 'C' : n < 20 ? 'B' : n < 30 ? 'A' :
 
 const potionAt = n => (n < 10 ? 'hp_potion' : n < 30 ? 'big_hp_potion' : 'great_hp_potion');
 
-const isFloor = n => Number.isInteger(n) && n >= 1 && n <= Constants.LAST_FLOOR;
+// there's no last floor. This only keeps out nonsense, and health and weapons stop growing somewhere past floor 4,000
+const isFloor = n => Number.isInteger(n) && n >= 1 && n <= 999999;
 const isBossFloor = n => n > LAST_MADE && n % BOSS_EVERY === 0;
 const themeOf = n => THEMES[(depth(n) - 1) % THEMES.length];
 const roundOf = n => Math.floor((depth(n) - 1) / THEMES.length);
-const nameOf = n => `${ROUNDS[roundOf(n)]} ${themeOf(n).name}`.trim();
+const nameOf = n => `${roundName(roundOf(n))} ${themeOf(n).name}`.trim();
 // the first round has the pair that suits the theme, and after that the second one is somebody new, in their own color
 function livesOn(n) {
   const { common, rare } = themeOf(n);
@@ -98,7 +105,7 @@ const darker = (hex, by) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.sli
 
 // A deep weapon is all in its name, 'deep_12' or 'deep_15_king', so a save only has to keep that
 function deepItem(type) {
-  const found = /^deep_(\d{1,4})(_king|_shard)?$/.exec(type);
+  const found = /^deep_(\d{1,6})(_king|_shard)?$/.exec(type);
   if (!found || Number(found[1]) <= LAST_MADE || !isFloor(Number(found[1]))) return null;
   const n = Number(found[1]);
   const theme = themeOf(n);
@@ -161,7 +168,7 @@ function floorData(n) {
   const lives = livesOn(n);
   const common = monster(n, lives.common);
   const rare = monster(n, lives.rare);
-  const shade = roundOf(n) * 0.12;
+  const shade = Math.min(0.55, roundOf(n) * 0.12); // any darker and the walls can't be told from the floor
   const block = furniture(theme.block, true);
   const ground = furniture(theme.ground, false);
   const boss = isBossFloor(n);

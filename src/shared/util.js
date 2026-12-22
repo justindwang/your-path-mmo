@@ -367,6 +367,14 @@ function rankComparator(a, b) {
     return -1;
 }
 
+const SIZES = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+const shorten = (number, digits) => {
+    if (!(Math.abs(number) >= 1e3))
+        return String(number);
+    const size = Math.floor(Math.log10(Math.abs(number)) / 3 + 1e-9);
+    return size < SIZES.length ? (number / 1000 ** size).toFixed(digits) + SIZES[size] : number.toExponential(digits).replace('+', '');
+};
+
 module.exports = Object.freeze({
     COLORS: {
         blue: '#2c97de',
@@ -442,28 +450,12 @@ module.exports = Object.freeze({
     random: function(min, max) {
         return Math.floor(Math.random() * (max - min + 1) + min);
     },
-    //adds commas and truncates to 5 characters
+    // 1234 as 1.2K, however big it gets
     truncateToFiveCharacters: function(number) {
-        if (Math.abs(number) >= 1e9) {
-            return (number / 1e9).toFixed(1) + "B";
-        } else if (Math.abs(number) >= 1e6) {
-            return (number / 1e6).toFixed(1) + "M";
-        } else if (Math.abs(number) >= 1e3) {
-            return (number / 1e3).toFixed(1) + "K";
-        } else {
-            return number.toString();
-        }
+        return shorten(number, 1);
     },
     truncateToFourCharacters: function(number) {
-        if (Math.abs(number) >= 1e9) {
-            return (number / 1e9).toFixed(0) + "B";
-        } else if (Math.abs(number) >= 1e6) {
-            return (number / 1e6).toFixed(0) + "M";
-        } else if (Math.abs(number) >= 1e3) {
-            return (number / 1e3).toFixed(0) + "K";
-        } else {
-            return number.toString();
-        }
+        return shorten(number, 0);
     },
     mapLengthToFlexTd(length){
         if(length > 10)
