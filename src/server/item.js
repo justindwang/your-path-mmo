@@ -1,6 +1,7 @@
 const { merge, mapRankToColor, selectRandomElement, arrFind } = require('../shared/util');
 const Constants = require('../shared/constants');
 const { deepItem } = require('./depths');
+const { worked, readType, extras, tidy, gives } = require('./smith');
 const Job = require('./job');
 const Outfit = require('./outfit');
 const Skill = require('./skill');
@@ -18,15 +19,9 @@ var makeWeapon = function(obj){
 };
 
 // What the shop asks for a weapon, from what it does: 1,000 gold for 10 Strength at arm's length, and 2.35 times as much
-// for every doubling. Reach counts for more, and so does Agility, since 100 of it is up to twice as many hits. A weapon's
-// Vitality doesn't do anything for whoever holds it, so it isn't paid for. `sells` keeps what a shop gives for one as it was
-const REACH = { 1: 1, 2: 1.2, 3: 1 / 0.7, 4: 1.7, 5: 2 };
-const shopCost = (weapon) => {
-    const gives = stat => [1, 2, 3].reduce((sum, i) => sum + (weapon['stat' + i] === stat ? weapon['stat' + i + 'Modifier'] : 0), 0);
-    const cost = 1000 * (gives('Str') * REACH[weapon.range] * (1 + Math.min(100, gives('Agi')) / 200) / 10) ** 1.234;
-    const step = 10 ** Math.max(1, Math.floor(Math.log10(cost)) - 1);
-    return Math.round(cost / step) * step;
-};
+// for every doubling. Its reach and its other stats count for what they're worth (extras in smith.js). `sells` keeps what a
+// shop gives for one as it was
+const shopCost = (weapon) => tidy(1000 * (gives(weapon, 'Str') * extras(weapon) / 10) ** 1.234);
 var makeShopWeapon = function(obj){
     return makeWeapon({ ...obj, cost: shopCost(obj) });
 };
@@ -294,6 +289,7 @@ var ITEM_TYPES = {
         stat1Modifier: 10,
         stat2Modifier: 5,
         range: 1,
+        sells: 500,
     }),
 
     // melee weapons
@@ -509,6 +505,7 @@ var ITEM_TYPES = {
         stat2: 'Str',
         stat2Modifier: 10,
         range: 1,
+        sells: 1000,
     }),
     whip_of_fortune: makeShopWeapon({
         name: 'Whip of Fortune',
@@ -574,8 +571,10 @@ class Item {
         this.unsellable = false;
 
         this.type = type;
-        var typeData = ITEM_TYPES[type] || deepItem(type);
-        merge(this, typeData);
+        // a weapon the blacksmith has worked on is the plain one, with better numbers (smith.js)
+        const forged = readType(type);
+        const plain = ITEM_TYPES[forged.plain] || deepItem(forged.plain);
+        merge(this, plain && forged.plain !== type ? worked(plain, forged) : plain);
         this.color = mapRankToColor(this.rank);
     }
     // what a shop gives for it

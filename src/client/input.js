@@ -5,6 +5,7 @@ import { keyInput, mouseMapInput, menuInput, skillInput } from './networking';
 import { mouseToPixelCoords, updateHoveredTile, clearHoveredTile, getHoveredCoords } from './renderer';
 import { getCurrentState } from './state';
 import { wrap } from './console';
+import { renderSmith, closeSmith } from './smith';
 import { rankToColorHtml, truncateToFiveCharacters, mapGroupToIcon, compareArraysOfObjects, compareObjects } from '../shared/util';
 
 const Constants = require('../shared/constants');
@@ -20,6 +21,8 @@ var skillBody = document.getElementById('skill-body');
 // ui elements
 var shopTab = document.getElementById('shop-buy');
 var sellTab = document.getElementById('shop-sell');
+var smithTab = document.getElementById('shop-smith');
+var smithFoot = document.getElementById('smith-foot');
 
 var inventoryButton = document.getElementById('pr-inventory');
 var shopButton = document.getElementById('pr-shop');
@@ -228,10 +231,18 @@ function renderInventory(){
   addBodyListeners(inventory, 'inventory', 'use-inventory');
 }
 
+// which of the three the shop window is on
+function shopTabs(on){
+  [shopTab, sellTab, smithTab].forEach(tab => { tab.style.color = tab == on ? '#e5e5e5' : '#ffffff33'; });
+  sellFoot.style.display = on == smithTab ? 'none' : '';
+  smithFoot.style.display = on == smithTab ? '' : 'none';
+  if(on != smithTab)
+    closeSmith();
+}
+
 function renderShop(skipCache){
   hide(sellFoot);
-  sellTab.style.color = '#ffffff33';
-  shopTab.style.color = '#e5e5e5';
+  shopTabs(shopTab);
 
   var shop = getCurrentState().shop;
   if(!shop)
@@ -256,8 +267,7 @@ function renderShop(skipCache){
 
 function renderSell(skipCache){
   show(sellFoot);
-  shopTab.style.color = '#ffffff33';
-  sellTab.style.color = '#e5e5e5';
+  shopTabs(sellTab);
   var player = getCurrentState().player;
   if(!player)
     return;
@@ -473,6 +483,8 @@ export function renderMenu(){
     case 'shop': 
       if(buyOrSell == 'buy')
         renderShop(false);
+      else if(buyOrSell == 'smith')
+        renderSmith(false);
       else
         renderSell(false);
       return;
@@ -802,6 +814,7 @@ function startMenuListeners(){
 
   document.getElementById('shop-buy').addEventListener('click', () => {buyOrSell = 'buy'; renderShop(true);});
   document.getElementById('shop-sell').addEventListener('click', () => {buyOrSell = 'sell'; renderSell(true);});
+  smithTab.addEventListener('click', () => {buyOrSell = 'smith'; shopTabs(smithTab); renderSmith(true);});
 
   document.getElementById('skill-weapon').addEventListener('click', () => {weaponOrSkill = 'weapon'; renderWeapon(true);});
   document.getElementById('skill-skills').addEventListener('click', () => {weaponOrSkill = 'skill'; renderSkill(true);});
