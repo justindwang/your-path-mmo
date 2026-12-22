@@ -3,6 +3,7 @@
 import { getCurrentState } from './state';
 import { getHoveredCoords, updateHoveredTile } from './renderer';
 import { rankToColorHtml } from '../shared/util';
+import { log } from './input';
 
 const SHOW_MS = 4000;
 const canvas = document.getElementById('map');
@@ -25,8 +26,34 @@ function pointedAt() {
 
 const percent = chance => (chance >= 0.0995 ? Math.round(chance * 100) : Math.round(chance * 1000) / 10) + '%';
 
+// Said after the first kill since the page opened, until they've opened a list once in this browser. Not with a controller,
+// which can't open one
+const SEEN = 'yourpath-drops-seen';
+let seen = false;
+try { seen = localStorage.getItem(SEEN) === '1'; } catch (error) { /* said again next time, then */ }
+let last = null; // { id, exp }
+let said = false;
+function hint() {
+  const { player } = getCurrentState();
+  if (seen || said || !player) return;
+  const exp = player.level * 1e12 + player.exp; // it only ever goes up, and only a kill does that
+  const killed = last && last.id === player.socketId && exp > last.exp;
+  last = { id: player.socketId, exp };
+  if (!killed || document.body.classList.contains('pad')) return;
+  said = true;
+  const how = document.body.classList.contains('touch') ? 'Tap' : 'Right click';
+  setTimeout(() => seen || log({ type: 'map', time: 7000, message: `- ${how} a monster to see its drops -` }), 600);
+}
+function open(on, until) {
+  shown = on && { ...on, until };
+  if (!on || seen) return;
+  seen = true;
+  try { localStorage.setItem(SEEN, '1'); } catch (error) { /* as above */ }
+}
+
 function draw() {
   requestAnimationFrame(draw);
+  hint();
   const now = performance.now();
   const { drops } = getCurrentState();
   const on = shown && now < shown.until && drops && drops[shown.name] ? shown : null;
@@ -47,7 +74,7 @@ canvas.addEventListener('contextmenu', (event) => {
   if (!byMouse) return; // a long press
   updateHoveredTile(event);
   const on = pointedAt();
-  shown = on && !(shown && shown.name === on.name) ? { ...on, until: Infinity } : null;
+  open(shown && on && shown.name === on.name ? null : on, Infinity);
 });
 document.addEventListener('pointerdown', (event) => {
   byMouse = event.pointerType === 'mouse';
@@ -56,6 +83,5 @@ document.addEventListener('pointerdown', (event) => {
 canvas.addEventListener('pointerdown', (event) => {
   if (byMouse) return;
   updateHoveredTile(event);
-  const on = pointedAt();
-  shown = on && { ...on, until: performance.now() + SHOW_MS };
+  open(pointedAt(), performance.now() + SHOW_MS);
 });

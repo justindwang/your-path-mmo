@@ -3061,7 +3061,7 @@ progress::-webkit-progress-bar {
 #stat-help .stat-next {margin: 0; color: #f0d9a8;}
 #stat-help .stat-next + p:not(.stat-next) {margin-top: 8px;}
 
-#controls-window { position: relative; margin-top: 15px; margin-bottom: 15px; width: 345px; height: 50px; padding: 10px; box-sizing: border-box;}
+#controls-window { position: relative; margin-top: 15px; margin-bottom: 15px; width: 396px; height: 50px; padding: 10px; box-sizing: border-box;}
 #controls-window h3{position: absolute; top: 25%; font-size: 20px; margin: 0 0 0 10px; display: inline;}
 #controls-window span {position: absolute; left: 84px; white-space: nowrap; color: #ffffff33; top: 25%}
 

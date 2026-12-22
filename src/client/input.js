@@ -756,10 +756,12 @@ function addItemListeners(type, id, message){
   document.getElementById(type + '-item-confirm-no-' + id).addEventListener('click', (event) => {event.stopPropagation(); hide(confirm);});
 }
 
+const logTimers = {};
 export function log(obj){
+  clearTimeout(logTimers[obj.type]); // the last message's, which would put this one away early
   document.getElementById(obj.type + '-console-h4').innerHTML = obj.message;
   show(document.getElementById(obj.type + '-console'));
-  setTimeout(() => {
+  logTimers[obj.type] = setTimeout(() => {
     hide(document.getElementById(obj.type + '-console'));
   }, obj.time || 3000);
 }
