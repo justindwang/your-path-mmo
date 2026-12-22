@@ -1,5 +1,6 @@
 const Constants = require('../shared/constants');
 const { merge, mapRankToColor } = require('../shared/util');
+const { power, says } = require('../shared/power');
 
 class Skill {
     constructor(game, type) {
@@ -13,6 +14,7 @@ class Skill {
 
         var skillData = Constants.SKILL_TYPES[type];
         merge(this, skillData);
+        this.description = this.description.replace('{power}', says(this));
         this.color = mapRankToColor(this.rank);
     }
     serializeForMenuUpdate(){
@@ -26,7 +28,7 @@ class Skill {
         };
     }
     cast(player, coords){
-        this.game.playerSkillAttack(player, coords, this.damage, this.range, this.splash, this.radial);
+        this.game.playerSkillAttack(player, coords, power(this, player), this.range, this.splash, this.radial);
     }
 }
 module.exports = Skill;

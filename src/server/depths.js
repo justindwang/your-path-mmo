@@ -10,7 +10,7 @@ const BOSS_EVERY = 5;
 // color: what it wears where a theme doesn't say otherwise
 const MONSTERS = {
   flamelet: { name: 'Flamelet', color: 'ember', hp: 1, strength: 1, speed: 20 },
-  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4 },
+  bat: { name: 'Gloom Bat', color: 'crypt', hp: 0.6, strength: 0.8, speed: 10, chase: 4, scroll: 'vampiric' },
   sporeling: { name: 'Sporeling', color: 'spore', hp: 1.2, strength: 0.8, speed: 20 },
   prickle: { name: 'Prickle', color: 'dune', hp: 1.3, strength: 1.3, speed: 30 },
   ghost: { name: 'Wisp', color: 'crypt', hp: 0.8, strength: 0.9, speed: 16, chase: 4 },
@@ -132,6 +132,7 @@ function monster(n, [shape, color], king) {
   const at = curve(n);
   const hp = Math.round(at.hp * base.hp * (king ? 15 : 1));
   const type = `deep_${n}_${king ? 'king_' : ''}${shape}`;
+  const scroll = base.scroll ? { [`${base.scroll}_skill_scroll`]: 0.005 } : {};
   Constants.ENTITY_TYPES[type] = {
     name: king ? base.name + ' King' : base.name,
     sprite: `gen/${king ? 'king-' : ''}${shape}-${color}.svg`,
@@ -144,7 +145,7 @@ function monster(n, [shape, color], king) {
     boss: !!king,
     special: king ? shape : null,
     size: king ? 1.6 : 1,
-    loot: king ? { [`deep_${n}_king`]: 1 } : { nothing: 0.4, [`deep_${n}_shard`]: 0.47, [`deep_${n}`]: 0.05, [potionAt(n)]: 1 },
+    loot: king ? { burst_blade_skill_scroll: n >= 15 ? 0.02 : 0, [`deep_${n}_king`]: 1 } : { nothing: 0.4, [`deep_${n}_shard`]: 0.47, [`deep_${n}`]: 0.05, ...scroll, [potionAt(n)]: 1 },
   };
   return type;
 }

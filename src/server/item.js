@@ -158,6 +158,14 @@ var Defaults = {
     },
 };
 
+// scrolls for skills that aren't any job's, in their skill's rank. What each rank costs is what Justin had planned for them
+const SCROLL_COST = { F: 50, E: 200, D: 600, C: 1200, B: 2400, A: 6000, S: 12000 };
+const SCROLLS = ['haste', 'quick_heal', 'tunnel', 'rock_armor', 'salt_spray', 'feral_claw', 'triple_shot', 'golden_touch', 'intuition', 'vampiric', 'burst_blade'];
+const scrolls = (types) => Object.fromEntries(types.map((type) => {
+    const { name, rank } = Constants.SKILL_TYPES[type];
+    return [type + '_skill_scroll', makeSkillScroll({ name: 'Skill Scroll', skillName: name, skillType: type, sprite: 'skill_scroll' + rank + '.png', rank: rank, cost: SCROLL_COST[rank] })];
+}));
+
 var ITEM_TYPES = {
     // revive items
     soulstone: {
@@ -401,36 +409,7 @@ var ITEM_TYPES = {
         rank: 'E',
         cost: 200,
     }),
-    // skill_scrollD: makeSkillScroll({
-    //     name: 'Skill Scroll',
-    //     sprite: 'skill_scrollD.png',
-    //     rank: 'D',
-    //     cost: 600,
-    // }),
-    // skill_scrollC: makeSkillScroll({
-    //     name: 'Skill Scroll',
-    //     sprite: 'skill_scrollC.png',
-    //     rank: 'C',
-    //     cost: 1200,
-    // }),
-    // skill_scrollB: makeSkillScroll({
-    //     name: 'Skill Scroll',
-    //     sprite: 'skill_scrollB.png',
-    //     rank: 'B',
-    //     cost: 2400,
-    // }),
-    // skill_scrollA: makeSkillScroll({
-    //     name: 'Skill Scroll',
-    //     sprite: 'skill_scrollA.png',
-    //     rank: 'A',
-    //     cost: 6000,
-    // }),
-    // skill_scroll_S: makeSkillScroll({
-    //     name: 'Skill Scroll',
-    //     sprite: 'skill_scrollS.png',
-    //     rank: 'S',
-    //     cost: 12000,
-    // }),
+    ...scrolls(SCROLLS),
     // misc items
     job_change_ticket: makeMiscItem({
         name: 'Job Change Ticket',

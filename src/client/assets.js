@@ -40,6 +40,8 @@ const ASSET_NAMES = [
   'sorceress.png',
   'warrior.png',
   'warrioress.png',
+  'healer.png',
+  'valkyrie.png',
 
   // mobs
   'slime.png',

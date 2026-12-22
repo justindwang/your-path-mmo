@@ -72,6 +72,7 @@ class Player{
 
     // battle mechanics
     this.dodges = 0;
+    this.hurryCd = 0; // ticks of Haste left
     this.damageReduction = 0;
 
     if(name == 'tests'){
@@ -205,7 +206,20 @@ class Player{
   mpGainFromInt(){
      return Math.floor(1234 * Math.tanh(0.0005 * this.intelligence));
   }
+  // Haste: quicker for this many ticks. It's not part of their agility, so it can't end up in a save
+  hurry(ticks){
+    this.hurryCd = ticks;
+    this.maxMoveCd = this.maxActionCd = this.quickness();
+  }
   applyAgility(){
+    var cd = this.quickness();
+    this.maxMoveCd = cd;
+    this.currMoveCd = cd;
+    this.maxActionCd = cd;
+    this.currActionCd = cd;
+  }
+  // ticks between steps, and between attacks
+  quickness(){
     var cd = 10;
     if(this.agility >= 100)
       cd = 5;
@@ -217,10 +231,7 @@ class Player{
       cd = 8;
     else if(this.agility >= 10)
       cd = 9;
-    this.maxMoveCd = cd;
-    this.currMoveCd = cd;
-    this.maxActionCd = cd;
-    this.currActionCd = cd;
+    return this.hurryCd > 0 ? Math.max(4, cd - 3) : cd;
   }
   update() {
     // movecd 
@@ -229,6 +240,8 @@ class Player{
     // actioncd
     if(this.currActionCd > 0)
       this.currActionCd--;
+    if(this.hurryCd > 0 && --this.hurryCd == 0)
+      this.maxMoveCd = this.maxActionCd = this.quickness();
     // skillcd
     if(this.fusedSkill.currCd > 0)
       this.fusedSkill.currCd--;

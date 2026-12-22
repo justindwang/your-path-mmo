@@ -563,6 +563,39 @@ class Game {
       });
     }
   }
+  // the nearest few monsters, wherever they clicked
+  playerMultiAttack(player, damage, range, targets){
+    if(player.dead)
+      return;
+    this.floors[player.floor].entityManager.map.getWithinSquareRadius(player.x, player.y, {radius: range}).flat()
+      .filter(e => e.type != 'player')
+      .sort((a, b) => getTileDistance(player.x, player.y, a.x, a.y) - getTileDistance(player.x, player.y, b.x, b.y))
+      .slice(0, targets)
+      .forEach(e => player.skillAttack(e, damage));
+  }
+  // everything in a straight line, the way they clicked. Walls stop it
+  playerLineAttack(player, coords, damage, range){
+    if(player.dead)
+      return;
+    var dx = coords.x - player.x, dy = coords.y - player.y;
+    if(!dx && !dy)
+      return;
+    var way = Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+    var floor = this.floors[player.floor];
+    for(var i = 1; i <= range; i++){
+      var x = player.x + way[0] * i, y = player.y + way[1] * i, tile = floor.map.get(x, y);
+      if(!tile || tile.type == 'wall')
+        return;
+      var entity = floor.entityManager.getFirst(x, y);
+      if(entity && entity.type != 'player')
+        player.skillAttack(entity, damage);
+    }
+  }
+  // them, and every other living player within so many tiles
+  playersNear(player, range){
+    return this.floors[player.floor].entityManager.objects
+      .filter(o => o.type == 'player' && !o.dead && Math.max(Math.abs(o.x - player.x), Math.abs(o.y - player.y)) <= range);
+  }
   playerStunAttack(player, coords, duration, range){
     var entity = this.findTargetInRange(player, coords.x, coords.y, range);
     if(!entity)

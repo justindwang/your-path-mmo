@@ -1,6 +1,7 @@
 // Pictures drawn by code, for the floors made by code (server/depths.js). A picture is a shape and a color:
 // 'gen/bat-frost.svg' is the bat in frost colors. They follow the slime's look: flat colors, no outlines, the left side
 // in shade, pill eyes and a small smile. Weapons follow the other weapons instead: thick black lines and sparkles.
+const { drawSkill } = require('./skill-art');
 
 // main: the body, extra: ears, wings, shells, glow: eyes and the light parts
 const PALETTES = {
@@ -116,6 +117,24 @@ const MONSTERS = {
     + pill(210, 192, 22, 46, INK) + pill(302, 192, 22, 46, INK) + smile(256, 222, 20) + oval(178, 236, 20, 12, '#f7a9c4') + oval(334, 236, 20, 12, '#f7a9c4'),
 };
 
+// These two live on floors 2 and 4 (constants.js)
+Object.assign(MONSTERS, {
+  // out of its hole to the waist, with its claws on the edge
+  mole: p => oval(256, 440, 226, 58, '#6b4a34') + oval(256, 428, 190, 40, '#4a3124')
+    + lit('b', 'M98 430 L98 270 C98 160 166 92 256 92 C346 92 414 160 414 270 L414 430 C370 456 142 456 98 430Z', mix(p.main, '#5d4a5e', 0.62), oval(330, 280, 176, 230, mix(p.main, '#7a6478', 0.62)))
+    + oval(268, 306, 118, 84, '#f3d9cf') + both(oval(172, 226, 13, 16, INK)) + oval(268, 262, 44, 32, '#f08fa0') + oval(282, 252, 14, 9, '#ffd3da') + smile(268, 316, 24)
+    + path('M250 330 L268 330 L267 356 L252 356Z', '#ffffff') + path('M270 330 L288 330 L286 356 L271 356Z', '#ffffff') + oval(142, 290, 22, 13, '#f7a9c4', 'opacity=".7"') + oval(378, 290, 22, 13, '#f7a9c4', 'opacity=".7"')
+    + both(path('M50 420 C46 374 78 350 112 356 C146 362 158 396 148 430Z', '#f3b9a8') + [62, 94, 126].map(x => path(`M${x - 13} 416 L${x + 13} 416 L${x} 462Z`, '#fff4e6')).join(''))
+    + oval(60, 470, 34, 16, '#8a6248') + oval(452, 472, 28, 14, '#8a6248'),
+  flamingo: p => line('M236 380 L236 486 L204 488', dark(p.main, 0.3), 15) + line('M284 380 L330 420 L288 440', dark(p.main, 0.3), 15)
+    + lit('b', 'M90 300 C90 226 160 190 250 196 C300 198 392 176 440 226 C430 330 366 400 262 400 C160 400 90 364 90 300Z', p.main, oval(300, 330, 210, 96, light(p.main, 0.14)))
+    + path('M236 266 C300 236 390 240 452 214 C436 300 370 350 296 344 C252 340 226 300 236 266Z', light(p.main, 0.3)) + line('M300 300 C340 300 380 286 404 264 M290 328 C326 332 356 322 380 306', dark(p.main, 0.08), 9)
+    + line('M130 300 C70 250 84 190 126 160', p.main, 50)
+    + lit('c', 'M66 124 C66 66 112 30 168 30 C224 30 266 70 266 126 C266 182 222 216 168 216 C110 216 66 182 66 124Z', p.main, oval(200, 124, 86, 100, light(p.main, 0.14)))
+    + path('M74 112 C36 112 8 134 10 170 C12 196 32 206 46 200 C44 176 62 166 92 164Z', '#fff4e6') + path('M10 170 C12 196 32 206 46 200 C45 186 50 176 60 171 C42 164 24 164 10 170Z', INK)
+    + pill(142, 112, 21, 44, INK) + pill(212, 112, 21, 44, INK) + oval(146, 100, 6, 8, '#ffffff') + oval(216, 100, 6, 8, '#ffffff') + oval(226, 152, 20, 12, '#ff7fa8', 'opacity=".7"') + line('M168 34 C176 10 196 4 214 10 M168 34 C166 14 156 6 142 6', dark(p.main, 0.08), 12),
+});
+
 // Bosses are the floor's own monster with a crown and a bad mood, like the Goblin King is a goblin
 const HEAD = { flamelet: 120, bat: 130, sporeling: 40, prickle: 50, ghost: 40, golem: 74, cub: 92, snowling: 38, woolly: 110, petal: 10 };
 const BROW = { flamelet: [268, 270, 105], bat: [268, 230, 74], sporeling: [256, 316, 52], prickle: [268, 222, 78], ghost: [256, 176, 66], golem: [296, 284, 74], frog: [256, 112, 88], crab: [256, 124, 56], cub: [256, 206, 80], snowling: [256, 122, 54], woolly: [256, 236, 46], petal: [256, 150, 46] };
@@ -190,6 +209,7 @@ function draw(name) {
   const found = /^gen\/(king-)?([a-z]+)-([a-z]+)\.svg$/.exec(name);
   if (!found) return null;
   const [, king, shape, color] = found;
+  if (shape === 'skill' && !king) return drawSkill(color);
   const p = Object.prototype.hasOwnProperty.call(PALETTES, color) && PALETTES[color];
   const has = set => Object.prototype.hasOwnProperty.call(set, shape);
   if (!p || (king && !has(MONSTERS))) return null;
