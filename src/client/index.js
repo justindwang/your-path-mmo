@@ -20,6 +20,54 @@ const select = document.getElementById('class-select');
 const loginButton = document.getElementById('login-button');
 let job = '';
 
+// The server only knows who's playing by their connection. When that's lost, by a restart or a bad network, the character is
+// saved and gone from the game, and the page would sit there doing nothing. So it loads again, which also gets the newest
+// version, and signs in the way it did before (comeBack)
+let playing = false;
+let signedIn = null; // 'guest', 'link' (from PokeLabyrinth), 'discord', or nothing for a character that isn't saved
+const COME_BACK = 'yourpath-back';
+const note = document.getElementById('back-note');
+function tell(words, onTap) {
+  note.textContent = words;
+  note.onclick = onTap || null;
+  note.disabled = !onTap;
+  note.hidden = false;
+}
+function comeBack() {
+  if (signedIn === 'guest') {
+    try {
+      sessionStorage.setItem(COME_BACK, '1');
+    } catch (error) {
+      // then it's one more tap, on Continue as Guest
+    }
+  }
+  // Discord's code only works once, so they get a new one. In a frame Discord can't open, and the page it's in signs them in
+  if (signedIn === 'discord' && !framed) window.location.href = loginButton.href;
+  else window.location.reload();
+}
+function wasComingBack() {
+  try {
+    const was = sessionStorage.getItem(COME_BACK) === '1';
+    sessionStorage.removeItem(COME_BACK);
+    return was;
+  } catch (error) {
+    return false;
+  }
+}
+export function lostGame(reason) {
+  stopGame();
+  if (!playing && !settingUp) return;
+  // the server only ever ends a connection itself when the same character is opened somewhere else. Coming back by itself
+  // would throw that one out, and the two would go on forever
+  if (reason === 'io server disconnect') tell('This character is open in another window. Tap to play here', comeBack);
+  else tell('Lost the connection. Trying to reconnect...');
+}
+export function foundAgain() {
+  if (!playing && !settingUp) return;
+  if (signedIn === 'guest' || signedIn === 'link') comeBack();
+  else tell(signedIn === 'discord' ? 'The game restarted. Tap to log back in' : 'The game restarted. Tap to start again', comeBack);
+}
+
 // A guest's character is saved under a key only this browser has (src/server/link.js). Null where the browser won't keep one
 const GUEST_KEY = 'yourpath-guest';
 function guestToken(make) {
@@ -64,6 +112,7 @@ if (framed) {
     const data = event.data || {};
     if (!waitingFor || !HOMES.includes(event.origin) || data.type !== 'yourpath-login' || data.state !== waitingFor || !data.code) return;
     waitingFor = null; // one login for each press of the button
+    signedIn = 'discord';
     authenticate(data.code, guestToken());
   });
 }
@@ -100,6 +149,7 @@ if (framed) document.addEventListener('keydown', (event) => {
 
 // tells the page the game is in that somebody's playing now, so it can show its how to play
 function announcePlaying() {
+  playing = true;
   if (framed) window.parent.postMessage({ type: 'yourpath-playing' }, '*');
 }
 
@@ -110,6 +160,7 @@ connect(stopGame).then(() => {
   if(handedOver) return; // the game that opened this window has it
   if(code) {
     console.log('code sending');
+    signedIn = 'discord';
     authenticate(code, guestToken());
   }
   else{
@@ -119,9 +170,11 @@ connect(stopGame).then(() => {
       const token = guestToken(true);
       if (!token) return characterSetup();
       asked = true;
+      signedIn = 'guest';
       playAsGuest(token); // manageLogin takes it from there: their character, or making one
     };
-    if (framed) askForLink();
+    if (wasComingBack()) startButton.onclick();
+    else if (framed) askForLink();
   }
 }).catch(console.error);
 
@@ -192,6 +245,7 @@ export function manageLogin(obj){
   if(linking){
     clearTimeout(linking);
     linking = null;
+    signedIn = 'link';
     window.parent.postMessage({ type: 'yourpath-linked' }, '*');
   }
   if(obj.message == 'newPlayer'){

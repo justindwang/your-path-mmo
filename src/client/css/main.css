@@ -3169,6 +3169,10 @@ input[type="text"] ,textarea{ outline: none; box-shadow: none !important; border
 #game-over-overlay{  position:absolute; top: 50px; left:0; border-radius: 15px; width: 600px; height: 600px; background-color: rgba(0, 0, 0, 0.5); z-index: -1;}
 #respawn-menu { position:absolute; z-index: -1; top:38%; left:30%; width: 40%; height: 30%; box-shadow: 5px 0 5px #070707, 0px 5px 5px #070707, 5px 5px 5px #070707; background: #2f1e14; display:flex; flex-wrap: wrap; align-items: center; justify-content: center;}
 #respawn-message {margin-top: 65px; font-size: 30px; color:#e5e5e5;}
+/* the connection's gone (index.js) */
+#back-note {position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 100; min-height: 48px; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; font: inherit; font-size: 20px; color: #e5e5e5; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.7);}
+#back-note:disabled {cursor: default;}
+#back-note[hidden] {display: none;}
 #respawn-button {margin-bottom: 50px; font-size: 30px; color:#797979;}
 
 .pulse2{ text-shadow: 0 0 15px rgba(255,255,255,0); transform: scale(1); animation: pulse2 2.5s infinite; }
