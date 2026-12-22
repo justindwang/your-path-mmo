@@ -53,7 +53,8 @@ body.hand #h-menu em:empty { display: none; }
 
 /* ---- the stick and the buttons ---- */
 body.hand #h-walk { position: fixed; z-index: 9; left: 0; bottom: 0; touch-action: none; }
-body.hand #h-stick { position: absolute; left: 50%; top: 50%; width: calc(116px * var(--s)); height: calc(116px * var(--s)); margin: calc(-58px * var(--s)); border: 2px solid #e5e5e5; border-radius: 50%; background: rgba(47, 30, 20, .55); opacity: .6; pointer-events: none; }
+/* its middle is level with the middle of the four buttons */
+body.hand #h-stick { position: absolute; left: 50%; top: calc(100% - var(--b) - var(--edge) - var(--btn) - 6px * var(--s)); width: calc(116px * var(--s)); height: calc(116px * var(--s)); margin: calc(-58px * var(--s)); border: 2px solid #e5e5e5; border-radius: 50%; background: rgba(47, 30, 20, .55); opacity: .6; pointer-events: none; }
 body.hand #h-stick.on { opacity: 1; }
 body.hand #h-stick i { position: absolute; left: 50%; top: 50%; width: calc(50px * var(--s)); height: calc(50px * var(--s)); margin: calc(-25px * var(--s)); border-radius: 50%; background: #e5e5e5; }
 body.hand #h-buttons { position: fixed; z-index: 9; right: calc(var(--r) + var(--edge)); bottom: calc(var(--b) + var(--edge)); width: calc(var(--btn) * 2 + 12px * var(--s)); display: grid; grid-template-columns: 1fr 1fr; gap: calc(12px * var(--s)); touch-action: none; }
@@ -76,6 +77,7 @@ body.hand #h-healing { order: 1; } body.hand #h-mp_recovery { order: 2; } body.h
 @media (orientation: portrait) {
   body.hand #h-bars { right: calc(var(--r) + 100px * var(--s)); }
   body.hand #h-walk { width: 50vw; top: calc(var(--top) + var(--map)); }
+  body.hand #h-stick { top: calc((var(--high) - var(--b) - var(--top) - var(--map)) / 2); }
   body.hand #h-buttons { right: calc((50vw - var(--btn) * 2 - 12px * var(--s)) / 2); bottom: auto; top: calc((var(--top) + var(--map) + var(--high) - var(--b) - var(--btn) * 2 - 12px * var(--s)) / 2); }
 }
 
