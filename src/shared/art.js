@@ -135,6 +135,8 @@ Object.assign(MONSTERS, {
     + pill(142, 112, 21, 44, INK) + pill(212, 112, 21, 44, INK) + oval(146, 100, 6, 8, '#ffffff') + oval(216, 100, 6, 8, '#ffffff') + oval(226, 152, 20, 12, '#ff7fa8', 'opacity=".7"') + line('M168 34 C176 10 196 4 214 10 M168 34 C166 14 156 6 142 6', dark(p.main, 0.08), 12),
 });
 
+Object.assign(MONSTERS, require('./first-monsters')({ INK, dark, light, path, line, oval, pill, both, lit, smile, star }));
+
 // Bosses are the floor's own monster with a crown and a bad mood, like the Goblin King is a goblin
 const HEAD = { flamelet: 120, bat: 130, sporeling: 40, prickle: 50, ghost: 40, golem: 74, cub: 92, snowling: 38, woolly: 110, petal: 10 };
 const BROW = { flamelet: [268, 270, 105], bat: [268, 230, 74], sporeling: [256, 316, 52], prickle: [268, 222, 78], ghost: [256, 176, 66], golem: [296, 284, 74], frog: [256, 112, 88], crab: [256, 124, 56], cub: [256, 206, 80], snowling: [256, 122, 54], woolly: [256, 236, 46], petal: [256, 150, 46] };
