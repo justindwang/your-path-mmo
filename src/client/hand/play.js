@@ -3,6 +3,7 @@
 import { keyInput, mouseMapInput, menuInput, skillInput } from '../networking';
 import { getCurrentState } from '../state';
 import { pointAt } from '../smooth';
+import { toggleDrops } from '../drops';
 
 const { RENDER_SIZE, TILE_SIZE } = require('../../shared/constants');
 
@@ -107,6 +108,12 @@ export function skill() {
   const moves = player.fusedSkill && player.fusedSkill.list.some(s => s.name === 'Tunnel');
   const at = (!moves && nearest(HALF)) || (aim !== null ? tileThatWay(aim) : ahead); // aiming narrows who's nearest
   skillInput({ x: at.x, y: at.y });
+}
+
+// ---- what a monster drops: the nearest in view, or the nearest the way they're aiming ----
+export const anyMonster = () => monsters().length > 0;
+export function drops() {
+  toggleDrops(nearest(HALF));
 }
 
 // ---- potions ----

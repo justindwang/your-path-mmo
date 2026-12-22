@@ -4,9 +4,11 @@
 //   RT or A               attack (hold)   X or RB       skill
 //   LB                    HP potion       LT            MP potion
 //   Start                 menu            View          bag
+//   Y                     what the nearest monster drops, or the one aimed at (Y again or B puts it away)
 //
 // In a menu: stick or d-pad moves the highlight, A picks, B backs out, LB and RB change tabs.
-import { walk, wayOf, attack, setAim, skill, drink } from './play';
+import { walk, wayOf, attack, setAim, skill, drink, drops } from './play';
+import { hideDrops } from '../drops';
 
 const DEAD = 0.3;
 const SKILL_MS = 150;
@@ -20,9 +22,9 @@ const NINTENDO = /057e|nintendo|joy-con|pro controller/i;
 
 export function namesFor(id) {
   const xbox = /xbox|045e|xinput/i.test(id); // some of them call themselves wireless controllers too
-  if (!xbox && PLAYSTATION.test(id)) return { a: '✕', b: '○', attack: 'R2', skill: '□', healing: 'L1', mp_recovery: 'L2', menu: 'Options', tabs: 'L1 R1' };
-  if (!xbox && NINTENDO.test(id)) return { a: 'B', b: 'A', attack: 'ZR', skill: 'Y', healing: 'L', mp_recovery: 'ZL', menu: '+', tabs: 'L R' };
-  return { a: 'A', b: 'B', attack: 'RT', skill: 'X', healing: 'LB', mp_recovery: 'LT', menu: 'Menu', tabs: 'LB RB' };
+  if (!xbox && PLAYSTATION.test(id)) return { a: '✕', b: '○', attack: 'R2', skill: '□', healing: 'L1', mp_recovery: 'L2', menu: 'Options', drops: '△', tabs: 'L1 R1' };
+  if (!xbox && NINTENDO.test(id)) return { a: 'B', b: 'A', attack: 'ZR', skill: 'Y', healing: 'L', mp_recovery: 'ZL', menu: '+', drops: 'X', tabs: 'L R' };
+  return { a: 'A', b: 'B', attack: 'RT', skill: 'X', healing: 'LB', mp_recovery: 'LT', menu: 'Menu', drops: 'Y', tabs: 'LB RB' };
 }
 
 const before = new Map(); // each pad's buttons last time, so an idle one never counts as pressed
@@ -111,6 +113,8 @@ export function startPads(host) {
     }
     if (hit(4)) drink('healing');
     if (hit(6)) drink('mp_recovery');
+    if (hit(3)) drops();
+    if (hit(1)) hideDrops();
     if (hit(9)) host.open('you');
     if (hit(8)) host.open('inventory');
   };

@@ -3,10 +3,11 @@
 // Everything is laid out in hand.css, from three classes on the body: hand (either of them), touch and pad.
 import { getCurrentState } from '../state';
 import { bindStick, bindButtons, noZoom, secondFingerTaps, stillPage } from './touch';
-import { potions, showTarget, letGoOfEverything } from './play';
+import { potions, anyMonster, showTarget, letGoOfEverything } from './play';
 import { startPads, namesFor } from './pad';
 import { howtoOpen, openHowto, closeHowto, turnHowto } from '../howto';
 import * as nav from './nav';
+import { hideDrops } from '../drops';
 import './hand.css';
 
 const { truncateToFiveCharacters } = require('../../shared/util');
@@ -32,6 +33,7 @@ const hud = make('div', { id: 'h-hud' }, `
     <p><span id="h-floor"></span><span id="h-gold"></span></p>
   </div>
   <button id="h-menu" class="dark-background border-ui">Menu<kbd></kbd><em></em></button>
+  <p id="h-drops"><kbd></kbd>Drops</p>
   <div id="h-walk"><div id="h-stick"><i></i></div></div>
   <div id="h-buttons">${button('attack', 'Attack')}${button('skill', 'Skill')}${button('healing', 'HP potion')}${button('mp_recovery', 'MP potion')}</div>`);
 const sheet = make('div', { id: 'h-sheet' });
@@ -59,6 +61,7 @@ let tab = null;
 function open(name) {
   if (!playing()) return;
   letGoOfEverything();
+  if (body.classList.contains('pad')) hideDrops();
   tab = name;
   body.dataset.tab = name;
   body.classList.add('h-open');
@@ -150,7 +153,9 @@ function namePad(id) {
   const names = namesFor(id);
   hud.querySelectorAll('[data-do] kbd').forEach((k) => { k.textContent = names[k.parentElement.dataset.do]; });
   byId('h-menu').querySelector('kbd').textContent = names.menu;
+  byId('h-drops').querySelector('kbd').textContent = names.drops;
   sheet.textContent = `${names.a} Pick   ${names.b} Back   ${names.tabs} Tabs`;
+  if (howtoOpen()) turnHowto(0); // it names a button too
 }
 
 // ---- the start screen ----
@@ -195,7 +200,7 @@ const wantsHighlight = () => starting() || !!tab || dead() || gone() || howtoOpe
 
 startPads({
   waiting: () => waiting,
-  used: (id) => { become('pad'); if (padId !== id) namePad(padId = id); },
+  used: (id) => { if (padId !== id) namePad(padId = id); become('pad'); },
   menu: wantsHighlight,
   move: way => nav.move(way, highlightable()),
   press: nav.press,
@@ -283,5 +288,6 @@ function frame() {
   });
   if (tab === 'you') nameLooks(false);
   if (!tab) showTarget();
+  put('drops', anyMonster(), on => byId('h-drops').classList.toggle('h-off', !on));
 }
 requestAnimationFrame(frame);

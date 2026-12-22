@@ -4,15 +4,15 @@
 import { getCurrentState } from './state';
 
 // each page: its name, then a picture, a title and what to know. { mouse, touch, pad } is for whoever's playing with that,
-// and nothing for the ones it leaves out
+// and {Y} is what that button is called on their controller
 const PAGES = [
   ['Basics', [
     ['knight', 'Move', { mouse: 'WASD or the arrow keys. Walk into a door to open it.', touch: 'Lean the joystick. Walk into a door to open it.', pad: 'Left stick or d-pad. Walk into a door to open it.' }],
     ['../wooden_sword', 'Attack', { mouse: 'Click a monster that’s in reach of your weapon.', touch: 'Hold the weapon button, and you hit whoever’s closest.', pad: 'Hold the attack button, and you hit whoever’s closest.' }],
-    ['drops', 'Drops', { mouse: 'Right click a monster to see what it drops, and how often.', touch: 'Tap a monster to see what it drops, and how often.' }],
+    ['drops', 'Drops', { mouse: 'Right click a monster to see everything it can drop, and how often. Click anywhere to put the list away.', touch: 'Tap a monster on the map to see everything it can drop, and how often.', pad: 'Press {Y} to see everything the nearest monster can drop, and how often. Aim with the right stick to pick another.' }],
     ['../exit', 'Stairs', 'They take you up a floor. None are locked, so go as high as you dare.'],
     ['tombstone', 'Dying', 'You keep everything, but you wake up on floor 1.'],
-    ['../discord', 'Saving', 'Without a login you’re only saved in this browser. Log in with Discord to play anywhere.'],
+    ['../discord', 'Saving', 'A guest’s character is saved for this browser only. Log in with Discord to keep it anywhere.'],
   ]],
   ['Fights', [
     ['weapon', 'Close up', 'You take 30% less damage with a weapon of range 1.'],
@@ -66,8 +66,9 @@ let page = 0;
 function draw() {
   const { classList } = document.body;
   const using = classList.contains('pad') ? 'pad' : classList.contains('touch') ? 'touch' : 'mouse';
+  const dropsKey = (document.querySelector('#h-drops kbd') || {}).textContent;
   part('tabs').innerHTML = PAGES.map(([name], i) => `<button id="howto-tab-${i}" data-page="${i}"${i === page ? ' class="on"' : ''}>${name}</button>`).join('');
-  part('rows').innerHTML = PAGES[page][1].map(([picture, title, says]) => [picture, title, typeof says === 'string' ? says : says[using]]).filter(([, , says]) => says)
+  part('rows').innerHTML = PAGES[page][1].map(([picture, title, says]) => [picture, title, (says[using] || says).replace('{Y}', dropsKey)])
     .map(([picture, title, says]) => `<div><i><img src="assets/icons/${picture}.png" alt=""/></i><p><b>${title}</b>${says}</p></div>`).join('');
   part('back').disabled = page === 0;
   part('next').textContent = page === PAGES.length - 1 ? 'Play' : 'Next';

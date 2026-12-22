@@ -1,5 +1,5 @@
 // What a monster can drop, in a corner of the map. A right click on it shows it until the next click, or another right click
-// on the same kind. A tap shows it for a few seconds
+// on the same kind. A tap shows it for a few seconds. A controller has a button for it (hand/pad.js)
 import { getCurrentState } from './state';
 import { getHoveredCoords, updateHoveredTile } from './renderer';
 import { rankToColorHtml } from '../shared/util';
@@ -16,9 +16,8 @@ let byMouse = true;
 let shown = null; // { name, left, low, until }
 let drawn = '';
 
-function pointedAt() {
+function monsterAt({ x, y }) {
   const { sprites, drops } = getCurrentState();
-  const { x, y } = getHoveredCoords();
   const thing = drops && sprites && x !== null && sprites[x] && sprites[x][y];
   // players can be called anything, and they're the ones with an id
   return thing && !thing.socketId && drops[thing.name] ? { name: thing.name, left: x < sprites.length / 2, low: y >= sprites.length / 2 } : null;
@@ -26,8 +25,7 @@ function pointedAt() {
 
 const percent = chance => (chance >= 0.0995 ? Math.round(chance * 100) : Math.round(chance * 1000) / 10) + '%';
 
-// Said after the first kill since the page opened, until they've opened a list once in this browser. Not with a controller,
-// which can't open one
+// Said after the first kill since the page opened, until they've opened a list once in this browser
 const SEEN = 'yourpath-drops-seen';
 let seen = false;
 try { seen = localStorage.getItem(SEEN) === '1'; } catch (error) { /* said again next time, then */ }
@@ -39,10 +37,11 @@ function hint() {
   const exp = player.level * 1e12 + player.exp; // it only ever goes up, and only a kill does that
   const killed = last && last.id === player.socketId && exp > last.exp;
   last = { id: player.socketId, exp };
-  if (!killed || document.body.classList.contains('pad')) return;
+  if (!killed) return;
   said = true;
-  const how = document.body.classList.contains('touch') ? 'Tap' : 'Right click';
-  setTimeout(() => seen || log({ type: 'map', time: 7000, message: `- ${how} a monster to see its drops -` }), 600);
+  const { classList } = document.body;
+  const how = classList.contains('pad') ? `Press ${document.querySelector('#h-drops kbd').textContent} to see what a monster drops` : `${classList.contains('touch') ? 'Tap' : 'Right click'} a monster to see its drops`;
+  setTimeout(() => seen || log({ type: 'map', time: 7000, message: `- ${how} -` }), 600);
 }
 function open(on, until) {
   shown = on && { ...on, until };
@@ -69,12 +68,20 @@ function draw() {
 }
 draw();
 
+// at: a tile in view. The same kind again puts it away, and so does no monster there
+export function toggleDrops(at) {
+  const on = at && monsterAt(at);
+  open(shown && on && shown.name === on.name ? null : on, Infinity);
+}
+export function hideDrops() {
+  shown = null;
+}
+
 canvas.addEventListener('contextmenu', (event) => {
   event.preventDefault();
   if (!byMouse) return; // a long press
   updateHoveredTile(event);
-  const on = pointedAt();
-  open(shown && on && shown.name === on.name ? null : on, Infinity);
+  toggleDrops(getHoveredCoords());
 });
 document.addEventListener('pointerdown', (event) => {
   byMouse = event.pointerType === 'mouse';
@@ -83,5 +90,5 @@ document.addEventListener('pointerdown', (event) => {
 canvas.addEventListener('pointerdown', (event) => {
   if (byMouse) return;
   updateHoveredTile(event);
-  open(pointedAt(), performance.now() + SHOW_MS);
+  open(monsterAt(getHoveredCoords()), performance.now() + SHOW_MS);
 });
