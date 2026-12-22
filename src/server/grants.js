@@ -22,9 +22,17 @@ const LISTS = { skill: ['skills', Constants.SKILL_TYPES], job: ['jobs', Constant
 const readLog = () => (fs.existsSync(LOG) ? fs.readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
 const note = (entry) => fs.appendFileSync(LOG, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`, { mode: 0o600 });
 
+// an item's name, or null when there's no such thing. A floor's own weapons and what the blacksmith made aren't in ITEM_TYPES
+const itemName = (id) => {
+  if (has(ITEM_TYPES, id)) return ITEM_TYPES[id].name;
+  if (typeof id !== 'string' || !/^[a-z_\d]{1,40}(~\d{1,6}~\d{1,6})?$/.test(id) || id.endsWith('~0~0')) return null;
+  const it = new Item(null, id);
+  return it.group === 'weapon' && it.name || null;
+};
 const named = (types) => Object.entries(types).map(([id, t]) => ({ id, name: t.name, rank: t.rank })).sort((a, b) => String(a.name).localeCompare(b.name));
-const catalog = () => ({
-  item: named(ITEM_TYPES).filter((t) => t.id !== 'fists'),
+// with whatever else this player has, so it can be taken
+const catalog = (held) => ({
+  item: [...named(ITEM_TYPES).filter((t) => t.id !== 'fists'), ...held.filter((t) => !has(ITEM_TYPES, t.id))],
   skill: named(Constants.SKILL_TYPES),
   job: named(Constants.JOB_TYPES),
   outfit: named(Constants.OUTFIT_TYPES),
@@ -38,7 +46,7 @@ function check(list) {
     if (has(MOST, c.kind)) {
       if (!Number.isInteger(c.n) || !c.n || Math.abs(c.n) > MOST[c.kind]) return `A whole number, up to ${MOST[c.kind]}`;
       if (c.kind === 'level' && c.n < 0) return "Levels can only be given. Undo takes back ones you gave";
-      if (c.kind === 'item' && (!has(ITEM_TYPES, c.id) || c.id === 'fists')) return `No item called ${c.id}`;
+      if (c.kind === 'item' && (!itemName(c.id) || c.id === 'fists')) return `No item called ${c.id}`;
     } else if (!has(LISTS, c.kind) || !has(LISTS[c.kind][1], c.id)) return `No ${c.kind} called ${c.id}`;
     else if (c.n !== 1 && c.n !== -1) return 'Give it or take it';
   }
@@ -89,7 +97,7 @@ function takeThing(p, kind, id) {
 function apply(game, p, list) {
   const did = { items: {}, gold: 0, numbers: {}, skill: [], job: [], outfit: [], lost: { skill: [], job: [], outfit: [] } };
   const already = [];
-  const label = (kind, id) => (kind === 'item' ? ITEM_TYPES[id].name : LISTS[kind][1][id].name);
+  const label = (kind, id) => (kind === 'item' ? itemName(id) : LISTS[kind][1][id].name);
   const put = (kind, id) => (putThing(game, p, kind, id) ? did[kind].push(id) : 0);
   for (const c of list) {
     if (c.kind === 'item') {
@@ -124,7 +132,7 @@ function revert(game, p, did) {
     if (n < 0) putItem(game, p, id, -n);
     else {
       const took = takeItem(game, p, id, n);
-      if (took < n) short.push(`${n - took} of ${n} ${ITEM_TYPES[id].name} were gone`);
+      if (took < n) short.push(`${n - took} of ${n} ${itemName(id)} were gone`);
     }
   }
   if (did.gold > p.gold) short.push(`${did.gold - p.gold} of the gold was spent`);
@@ -145,6 +153,7 @@ function revert(game, p, did) {
 }
 
 const view = (p) => ({
+  held: [p.weapon, ...p.inventory.map(([it]) => it)].map((it) => ({ id: it.type, name: it.name, rank: it.rank })),
   name: p.name, level: p.level, job: p.job.type, gold: p.gold, points: p.statPoints, weapon: p.weapon.name,
   stats: ['strength', 'vitality', 'agility', 'intelligence', 'luck'].map((k) => [k, p[k]]),
   items: p.inventory.map(([it, n]) => ({ id: it.type, name: it.name, n })),
@@ -178,7 +187,7 @@ function makeGrants({ game, saved, oneAtATime }) {
       if (out.error) return out;
       const log = readLog();
       const undone = new Set(log.filter((e) => e.did === 'undo').map((e) => e.id));
-      return { ...out.look, on: out.on, catalog: catalog(), grants: log.filter((e) => e.did === 'grant' && who.key && e.key === who.key).slice(-15).reverse().map((e) => ({ id: e.id, at: e.at, list: e.list, undone: undone.has(e.id) })) };
+      return { ...out.look, on: out.on, catalog: catalog(out.look.held), grants: log.filter((e) => e.did === 'grant' && who.key && e.key === who.key).slice(-15).reverse().map((e) => ({ id: e.id, at: e.at, list: e.list, undone: undone.has(e.id) })) };
     },
     async grant({ list, ...who }) {
       const wrong = check(list);
