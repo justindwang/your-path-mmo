@@ -15,7 +15,7 @@ const seconds = skill => skill.maxCd / TICK_RATE;
 function might(player) {
   const weapon = player.fromWeapon('strength');
   const best = Math.max(player.own('strength'), player.own(player.job.stat || 'strength'));
-  return best + weapon + weapon * best / 200;
+  return best + weapon + weapon * best / 100;
 }
 
 // How many times their hitting strength a skill does to each monster, with every swipe counted by itself. In SKILL_TYPES, `targets` is how many

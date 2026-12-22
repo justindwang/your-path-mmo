@@ -8,6 +8,7 @@ const Skill = require('./skill');
 const FusedSkill = require('./fused-skill');
 const { Stat, STAT_TYPES } = require('./stat');
 const { goldAt, LAST_MADE } = require('./depths');
+const { stepTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky } = require('../shared/stats');
 
 class Player{
   constructor(game, socketId, name, job, x, y, discordId) {
@@ -39,7 +40,7 @@ class Player{
     this.y = y;
 
     this.hp = Constants.PLAYER_MAX_HP;
-    this.hpMax = Constants.PLAYER_MAX_HP;
+    this.hpMax = this.hpOwn = Constants.PLAYER_MAX_HP;
     this.mp = Constants.PLAYER_MAX_MP;
     this.mpMax = Constants.PLAYER_MAX_MP;
 
@@ -79,7 +80,7 @@ class Player{
     this.hurryCd = 0; // ticks of Haste left
     this.cashIn = 0; // and of Cash Flow
     this.damageReduction = 0;
-    this.enoughMp();
+    this.enoughOfBoth();
 
   }
   getClass(){
@@ -99,7 +100,7 @@ class Player{
     if(this.currMoveCd <= 0){
       action = this.nextMove || action;
       this.nextMove = null;
-      this.currMoveCd = this.maxMoveCd;
+      this.currMoveCd += this.maxMoveCd;
       return this.move(action);
     }
   }
@@ -111,7 +112,7 @@ class Player{
   }
   queueAttack(target){
     if(this.currActionCd <= 0){
-      this.currActionCd = this.maxActionCd;
+      this.currActionCd += this.maxActionCd;
       return this.attack(target);
     }
   }
@@ -119,7 +120,7 @@ class Player{
   queueSkill(coords){
     if(this.fusedSkill.currCd <= 0 && this.mp >= this.fusedSkill.mpCost){
       this.mp -= this.fusedSkill.mpCost;
-      this.fusedSkill.currCd = this.fusedSkill.maxCd;
+      this.fusedSkill.currCd = skillTicks(this.fusedSkill.maxCd, this.intelligence);
       if(this.fusedSkill.list.length > 0)
         this.countStat('skills_used');
       return this.fusedSkill.cast(coords);
@@ -128,7 +129,7 @@ class Player{
 
   queueOpen(target){
     if(this.currActionCd <= 0){
-      this.currActionCd = this.maxActionCd;
+      this.currActionCd += this.maxActionCd;
       return this.open(target);
     }
   }
@@ -166,45 +167,55 @@ class Player{
   killGold(){
     return this.floor <= LAST_MADE ? 6 : Math.round(goldAt(this.floor));
   }
-  gainExp(expGain){
-    this.exp += expGain;
+  // one monster is never worth more than a twentieth of a level, or a boss a quarter, so a deep floor can't skip somebody ahead
+  gainExp(expGain, boss){
+    this.exp += Math.min(expGain, Math.max(5, Math.floor(this.expForNext / (boss ? 4 : 20))));
     // level up, as many times as it's enough for. What's left counts towards the next one
     while(this.exp >= this.expForNext){
         this.exp -= this.expForNext;
         this.levelUp();
     }
   }
-  // Nobody has less max MP than 20 and their level, or than their job's own skill costs. It's a least, not an extra, so
-  // points in Intelligence still count from where they were
-  enoughMp(){
+  // Nobody has less max health or MP than their level and their own points come to (shared/stats.js), and nobody has less MP
+  // than their job's own skill costs. Somebody from before that who has more keeps what's over, and still gains with every level
+  enoughOfBoth(){
     var own = Constants.SKILL_TYPES[this.job.skill];
-    var short = Math.max(20 + this.level, own && own.mpCost || 0) - this.mpMax;
-    if(short > 0){
-      this.mpMax += short;
-      this.mp += short;
-    }
+    this.grow(Math.max(0, healthFor(this.level, this.own('vitality')) - this.hpOwn),
+      Math.max(0, Math.max(mpFor(this.level, this.own('intelligence')), own && own.mpCost || 0) - this.mpMax));
+  }
+  // what they have goes up with the most they can have
+  grow(hp, mp){
+    this.hpOwn += hp;
+    this.mpMax += mp;
+    this.hp += hp;
+    this.mp += mp;
+    this.wearHealth();
+  }
+  // Vitality on a weapon is health for as long as it's in hand, so it's never saved with their own
+  wearHealth(){
+    this.hpMax = this.hpOwn + Math.floor(healthAt(this.level) * this.fromWeapon('vitality') / 50);
+    this.hp = Math.min(this.hp, this.hpMax);
+    this.mp = Math.min(this.mp, this.mpMax);
+  }
+  // run a change to their level or their own points, and give them the health and MP that comes with it
+  growing(change){
+    var had = [healthFor(this.level, this.own('vitality')), mpFor(this.level, this.own('intelligence'))];
+    change();
+    this.grow(healthFor(this.level, this.own('vitality')) - had[0], mpFor(this.level, this.own('intelligence')) - had[1]);
+    this.enoughOfBoth();
+    this.applyAgility();
   }
   levelUp(){
-    this.level++;
+    this.growing(() => {
+      this.level++;
+      this.strength += this.job.strengthGrowth;
+      this.intelligence += this.job.intelligenceGrowth;
+      this.vitality += this.job.vitalityGrowth;
+      this.agility += this.job.agilityGrowth;
+      this.luck += this.job.luckGrowth;
+    });
     this.expForNext = this.exptoNextLevel(this.level);
-    var hpGain = this.hpGainFromVit();
-    var mpGain = this.mpGainFromInt();
-    this.hp += hpGain;
-    this.mp += mpGain;
-    this.hpMax += hpGain;
-    this.mpMax += mpGain;
-    this.enoughMp();
-    if(this.hp > this.hpMax)
-        this.hp = this.hpMax;
-    if(this.mp > this.mpMax)
-        this.mp = this.mpMax;
-    this.strength += this.job.strengthGrowth;
-    this.intelligence += this.job.intelligenceGrowth;
-    this.vitality += this.job.vitalityGrowth;
-    this.agility += this.job.agilityGrowth;
-    this.luck += this.job.luckGrowth;
     this.statPoints++;
-    this.applyAgility();
   }
   heal(amount){
     this.countStat('hp_healed', Math.max(0, Math.min(amount, this.hpMax - this.hp)));
@@ -234,45 +245,26 @@ class Player{
       return name && mapAbbrToStat(name) == stat ? sum + this.weapon['stat' + i + 'Modifier'] : sum;
     }, 0);
   }
-  // How hard they hit. Each point of their own Strength makes the weapon's count half a percent more, so it still matters
+  // How hard they hit. Each point of their own Strength makes the weapon's count one percent more, so it still matters
   // when a weapon gives thousands
   hitStrength(){
-    return this.strength + this.fromWeapon('strength') * this.own('strength') / 200;
-  }
-  hpGainFromVit(){
-    // their own Vitality: what a weapon gives would stay after it's taken off
-    return Math.floor(1234 * Math.tanh(0.001 * this.own('vitality')));
-  }
-
-  mpGainFromInt(){
-     return Math.floor(1234 * Math.tanh(0.0005 * this.intelligence));
+    return this.strength + this.fromWeapon('strength') * this.own('strength') / 100;
   }
   // Haste: quicker for this many ticks. It's not part of their agility, so it can't end up in a save
   hurry(ticks){
     this.hurryCd = ticks;
-    this.maxMoveCd = this.maxActionCd = this.quickness();
+    this.applyPace();
   }
   applyAgility(){
-    var cd = this.quickness();
-    this.maxMoveCd = cd;
-    this.currMoveCd = cd;
-    this.maxActionCd = cd;
-    this.currActionCd = cd;
+    this.applyPace();
+    this.currMoveCd = this.maxMoveCd;
+    this.currActionCd = this.maxActionCd;
   }
-  // ticks between steps, and between attacks
-  quickness(){
-    var cd = 10;
-    if(this.agility >= 100)
-      cd = 5;
-    else if (this.agility >= 75)
-      cd = 6;
-    else if (this.agility >= 50)
-      cd = 7;
-    else if(this.agility >= 25)
-      cd = 8;
-    else if(this.agility >= 10)
-      cd = 9;
-    return this.hurryCd > 0 ? Math.max(4, cd - 3) : cd;
+  // ticks between steps, and between attacks. Not whole ones, so what's over counts towards the next (queueMove, queueAttack)
+  applyPace(){
+    var quick = cd => this.hurryCd > 0 ? Math.max(Math.min(4, cd), cd - 3) : cd;
+    this.maxMoveCd = quick(stepTicks(this.agility));
+    this.maxActionCd = quick(attackTicks(this.agility));
   }
   update() {
     // movecd 
@@ -282,7 +274,7 @@ class Player{
     if(this.currActionCd > 0)
       this.currActionCd--;
     if(this.hurryCd > 0 && --this.hurryCd == 0)
-      this.maxMoveCd = this.maxActionCd = this.quickness();
+      this.applyPace();
     if(this.cashIn > 0)
       this.cashIn--;
     // skillcd
@@ -325,7 +317,7 @@ class Player{
   attack(target){
     if(target.dead)
       return false;
-    var finalDamage = Math.floor(this.hitStrength() * (1 - target.damageReduction));
+    var finalDamage = Math.floor(this.hitStrength() * (1 - target.damageReduction)) * (Math.random() < lucky(this.luck) ? 2 : 1);
     // if(this.game.player.attemptCrit())
     //     finalDamage = Math.floor(2.5 * source.strength);
     // else
@@ -363,12 +355,14 @@ class Player{
     if(target.dead){
       if(class_ == 'entity'){
         var loot = getRandomFromRate(target.loot);
+        if(loot == 'nothing' && Math.random() < lucky(this.luck))
+          loot = getRandomFromRate(target.loot);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);
             this.game.floors[this.floor].itemManager.add(target.floor, target.x, target.y, loot);
         }
         this.game.floors[this.floor].entityManager.remove(target);
-        this.gainExp(target.exp);
+        this.gainExp(target.exp, target.boss);
         this.cashFlow();
         if(target.boss)
           this.game.floors[this.floor].bossBeaten();
@@ -395,7 +389,7 @@ class Player{
   skillAttack(target, damage){
     if(target.dead)
       return false;
-    var finalDamage = Math.floor(damage * (1 - target.damageReduction));
+    var finalDamage = Math.floor(damage * (1 - target.damageReduction)) * (Math.random() < lucky(this.luck) ? 2 : 1);
     // if(this.game.player.attemptCrit())
     //     finalDamage = Math.floor(2.5 * source.strength);
     // else
@@ -433,12 +427,14 @@ class Player{
     if(target.dead){
       if(class_ == 'entity'){
         var loot = getRandomFromRate(target.loot);
+        if(loot == 'nothing' && Math.random() < lucky(this.luck))
+          loot = getRandomFromRate(target.loot);
         if (loot != 'nothing' && !this.game.floors[this.floor].itemManager.getFirst(target.x, target.y)){
             loot = new Item(this.game, loot);
             this.game.floors[this.floor].itemManager.add(target.floor, target.x, target.y, loot);
         }
         this.game.floors[this.floor].entityManager.remove(target);
-        this.gainExp(target.exp);
+        this.gainExp(target.exp, target.boss);
         this.cashFlow();
         if(target.boss)
           this.game.floors[this.floor].bossBeaten();
@@ -616,7 +612,7 @@ class Player{
     this.title = playerData.title;
     this.gold = playerData.gold;
     this.hp = playerData.hp;
-    this.hpMax = playerData.hpMax;
+    this.hpOwn = playerData.hpMax;
     this.mp = playerData.mp;
     this.mpMax = playerData.mpMax;
     this.strength = playerData.strength;
@@ -637,7 +633,7 @@ class Player{
     this.fusedSkill.load(playerData.fusedSkill);
     this.statPoints = playerData.statPoints || 0;
     this.uid = playerData.uid || this.uid;
-    this.enoughMp();
+    this.enoughOfBoth();
     // as quick as their agility makes them, from the start and not only from the next level up
     this.applyAgility();
     // left while dead: they come back the way Respawn would have brought them
@@ -658,7 +654,7 @@ class Player{
       title: this.title,
       gold: this.gold,
       hp: this.hp,
-      hpMax: this.hpMax,
+      hpMax: this.hpOwn, // without what the weapon in hand adds
       mp: this.mp,
       mpMax: this.mpMax,
       strength: this.strength,
