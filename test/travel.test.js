@@ -28,10 +28,10 @@ beforeEach(() => {
 
 test('lists floor 1 and every fifth floor they have reached, and deeper ones cost more', () => {
   const floors = list();
-  expect(floors.map(f => f.floor)).toEqual([20, 15, 10, 5, 1]);
-  floors.slice(1).forEach((f, i) => expect(f.cost).toBeLessThan(floors[i].cost));
+  expect(floors.map(f => f.floor)).toEqual([1, 5, 10, 15, 20]);
+  floors.slice(1).forEach((f, i) => expect(f.cost).toBeGreaterThan(floors[i].cost));
   game.playerChangeFloor(player, 10);
-  expect(list().map(f => f.floor)).toEqual([20, 15, 5, 1]);
+  expect(list().map(f => f.floor)).toEqual([1, 5, 15, 20]);
 });
 
 test('takes them there after standing still, away from the boss, and only then takes the gold', () => {
@@ -84,4 +84,6 @@ test('every fifth floor costs more than the one before, however deep', () => {
   expect(priceOf(1)).toBe(50);
   expect(priceOf(5)).toBeGreaterThan(priceOf(1));
   for (let n = 10; n <= 5000; n += 5) expect(priceOf(n)).toBeGreaterThan(priceOf(n - 5));
+  // but by less and less: the first fifty floors past 20 add more than the next fifty
+  expect(priceOf(70) - priceOf(20)).toBeGreaterThan(priceOf(120) - priceOf(70));
 });

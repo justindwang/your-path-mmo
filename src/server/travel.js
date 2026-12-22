@@ -6,20 +6,20 @@ const { TICK_RATE } = require('../shared/tick');
 
 const EVERY = 5; // floors
 const CAST_TICKS = 3 * TICK_RATE;
-const priceKills = floor => 20 + 2 * floor; // a trip costs what this many kills on that floor are worth
+const priceKills = floor => (floor <= 20 ? 20 + 2 * floor : 60 * Math.sqrt(floor / 20)); // a trip costs what this many kills on that floor are worth. It climbs by less and less past floor 20
 const LEAST_PRICE = 50;
 const SAFE = 8; // tiles from a boss when they arrive. It notices people at 7
 
-// in steps of 1,000 at most, so that far down a deeper floor still costs more than the one before
-const tidy = (n) => { const step = Math.min(1000, 10 ** Math.max(1, Math.floor(Math.log10(n)) - 1)); return Math.round(n / step) * step; };
+// in steps of 50 at most, so that far down a deeper floor still costs more than the one before
+const tidy = (n) => { const step = Math.min(50, 10 ** Math.max(1, Math.floor(Math.log10(n)) - 1)); return Math.round(n / step) * step; };
 const priceOf = floor => Math.max(LEAST_PRICE, tidy(priceKills(floor) * goldAt(floor)));
 const deepest = player => Math.max(player.floor, (player.stats.find(s => s.key === 'highest_floor') || {}).count || 1);
 
-// floor 1 and every fifth one they've reached, but not the one they're on. The deepest first
+// floor 1 and every fifth one they've reached, but not the one they're on, running upward
 function stops(player) {
   const out = player.floor === 1 ? [] : [1];
   for (let n = EVERY; n <= deepest(player); n += EVERY) if (n !== player.floor) out.push(n);
-  return out.reverse();
+  return out;
 }
 const look = player => stops(player).map(floor => ({ floor, name: floorData(floor).name, cost: priceOf(floor), boss: isBossFloor(floor) }));
 

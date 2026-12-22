@@ -54,6 +54,7 @@ export function closeTravel() {
 export function travelAnswer(list) {
   floors = list;
   draw();
+  body.scrollTop = body.scrollHeight; // they run upward, and the deepest is the one most trips are to
 }
 
 // what's pressed in the list. `leave` goes back to the shop
