@@ -10,6 +10,7 @@ const { makeGrants } = require('./grants');
 // Links are written down in the same log as scripts/bind-guest.js, so either one can undo the other's.
 const LOG = 'bind-log.jsonl';
 const KEY = /^(\d{17,20}|pl_[\w:-]{1,64})$/;
+const GUEST = /^g_[0-9a-f]{32}$/;
 const ANYONE = /^(\d{17,20}|pl_[\w:-]{1,64}|g_[0-9a-f]{32})$/;
 
 // the last errors, as they were printed
@@ -76,6 +77,29 @@ function makeAdmin({ game, secret, oneAtATime }) {
     async who({ key }) {
       if (!KEY.test(key)) return { error: 'not an account' };
       return { key, on: on(key), has: brief(await saved(key)) };
+    },
+    // a guest who isn't playing, by the key they're saved under. The account gets a copy, and theirs stays in their browser,
+    // as it does when one who's playing is linked, so an undo has nothing to put back there. Locked in the order a login
+    // locks them: the account, then the guest
+    linkSaved({ from, name, key, replace }) {
+      if (!KEY.test(key)) return { error: "That isn't an account" };
+      if (!GUEST.test(from)) return { error: "That isn't a guest" };
+      return oneAtATime(key, () => oneAtATime(from, async () => {
+        const row = await saved(from);
+        const before = await saved(key);
+        if (!row || row.name !== name) return { error: "That guest isn't saved there any more. Refresh and look again" };
+        if (on(from)) return { error: "They're in the game now. Refresh, and link them from the On now list" };
+        if (on(key)) return { error: "That account is in the game now, and would save over this. Have them leave first" };
+        if (before && replace !== true) return { error: 'That account already has a character', has: brief(before) };
+        note({ did: 'bind', discordId: key, guest: { ...brief(row), key: undefined }, from, before });
+        try {
+          await game.addOrUpdatePlayer({ ...row, discordId: key });
+        } catch (error) {
+          note({ did: 'failed', discordId: key });
+          throw error;
+        }
+        return { ok: true, now: brief(await saved(key)) };
+      }));
     },
     link({ code, name, key, replace }) {
       if (!KEY.test(key)) return { error: "That isn't an account" };
