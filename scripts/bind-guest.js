@@ -72,7 +72,7 @@ async function attach(pid) {
   try {
     if (await value('process.pid') !== pid) stop('That inspector belongs to another program, so stopped');
     const cwd = await value('process.cwd()');
-    const proto = await send('Runtime.evaluate', { expression: "process.mainModule.require(process.cwd() + '/src/server/game.js').prototype" });
+    const proto = await send('Runtime.evaluate', { expression: "process.mainModule.require('./game.js').prototype" });
     const found = await send('Runtime.queryObjects', { prototypeObjectId: proto.result.objectId });
     // calls fn(games, ...args) inside the game
     const inGame = async (fn, ...rest) => (await send('Runtime.callFunctionOn', {
