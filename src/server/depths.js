@@ -158,7 +158,7 @@ function drops(n, base, scrolls) {
 function monster(n, [shape, color], king) {
   const base = MONSTERS[shape];
   const at = curve(n);
-  const hp = Math.round(at.hp * base.hp * (king ? 15 : 1));
+  const hp = Math.round(at.hp * base.hp * (king ? 30 : 1));
   const type = `deep_${n}_${king ? 'king_' : ''}${shape}`;
   Constants.ENTITY_TYPES[type] = {
     name: king ? base.name + ' King' : base.name,
