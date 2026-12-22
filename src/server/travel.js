@@ -6,11 +6,12 @@ const { TICK_RATE } = require('../shared/tick');
 
 const EVERY = 5; // floors
 const CAST_TICKS = 3 * TICK_RATE;
-const priceKills = floor => Math.min(60, 20 + 2 * floor); // a trip costs what this many kills on that floor are worth
+const priceKills = floor => 20 + 2 * floor; // a trip costs what this many kills on that floor are worth
 const LEAST_PRICE = 50;
 const SAFE = 8; // tiles from a boss when they arrive. It notices people at 7
 
-const tidy = (n) => { const step = 10 ** Math.max(1, Math.floor(Math.log10(n)) - 1); return Math.round(n / step) * step; };
+// in steps of 1,000 at most, so that far down a deeper floor still costs more than the one before
+const tidy = (n) => { const step = Math.min(1000, 10 ** Math.max(1, Math.floor(Math.log10(n)) - 1)); return Math.round(n / step) * step; };
 const priceOf = floor => Math.max(LEAST_PRICE, tidy(priceKills(floor) * goldAt(floor)));
 const deepest = player => Math.max(player.floor, (player.stats.find(s => s.key === 'highest_floor') || {}).count || 1);
 

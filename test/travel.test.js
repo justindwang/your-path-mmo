@@ -79,3 +79,9 @@ test('nowhere they have not been, nothing they cannot pay for, and not when dead
   go(20);
   expect(player.travel).toBe(null);
 });
+
+test('every fifth floor costs more than the one before, however deep', () => {
+  expect(priceOf(1)).toBe(50);
+  expect(priceOf(5)).toBeGreaterThan(priceOf(1));
+  for (let n = 10; n <= 5000; n += 5) expect(priceOf(n)).toBeGreaterThan(priceOf(n - 5));
+});
