@@ -2,8 +2,6 @@
 // 'gen/bat-frost.svg' is the bat in frost colors. They follow the slime's look: flat colors, no outlines, the left side
 // in shade, pill eyes and a small smile. Weapons follow the other weapons instead: thick black lines and sparkles.
 const { drawSkill } = require('./skill-art');
-const { drawHero } = require('./hero-art');
-const { drawItem } = require('./item-art');
 
 // main: the body, extra: ears, wings, shells, glow: eyes and the light parts
 const PALETTES = {
@@ -137,8 +135,6 @@ Object.assign(MONSTERS, {
     + pill(142, 112, 21, 44, INK) + pill(212, 112, 21, 44, INK) + oval(146, 100, 6, 8, '#ffffff') + oval(216, 100, 6, 8, '#ffffff') + oval(226, 152, 20, 12, '#ff7fa8', 'opacity=".7"') + line('M168 34 C176 10 196 4 214 10 M168 34 C166 14 156 6 142 6', dark(p.main, 0.08), 12),
 });
 
-Object.assign(MONSTERS, require('./first-monsters')({ INK, dark, light, path, line, oval, pill, both, lit, smile }));
-
 // Bosses are the floor's own monster with a crown and a bad mood, like the Goblin King is a goblin
 const HEAD = { flamelet: 120, bat: 130, sporeling: 40, prickle: 50, ghost: 40, golem: 74, cub: 92, snowling: 38, woolly: 110, petal: 10 };
 const BROW = { flamelet: [268, 270, 105], bat: [268, 230, 74], sporeling: [256, 316, 52], prickle: [268, 222, 78], ghost: [256, 176, 66], golem: [296, 284, 74], frog: [256, 112, 88], crab: [256, 124, 56], cub: [256, 206, 80], snowling: [256, 122, 54], woolly: [256, 236, 46], petal: [256, 150, 46] };
@@ -213,9 +209,7 @@ function draw(name) {
   const found = /^gen\/(king-)?([a-z]+)-([a-z]+)\.svg$/.exec(name);
   if (!found) return null;
   const [, king, shape, color] = found;
-  if (!king && shape === 'skill') return drawSkill(color);
-  if (!king && shape === 'hero') return drawHero(color);
-  if (!king && ['item', 'place', 'sign'].includes(shape)) return drawItem(shape, color);
+  if (shape === 'skill' && !king) return drawSkill(color);
   const p = Object.prototype.hasOwnProperty.call(PALETTES, color) && PALETTES[color];
   const has = set => Object.prototype.hasOwnProperty.call(set, shape);
   if (!p || (king && !has(MONSTERS))) return null;

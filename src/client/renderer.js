@@ -92,7 +92,7 @@ let animationFrameRequestId;
 function render() {
   fillBg();
   if (smoothOn())
-    drawSmooth(bufferCtx, drawTileToCanvas, getAsset('gen/place-corners.svg'));
+    drawSmooth(bufferCtx, drawTileToCanvas, getAsset('cursor.png'));
   else
     drawTiles();
 
@@ -115,8 +115,8 @@ function drawTiles() {
     }
   }
   // draw cursor
-  if(hoverX && getAsset('gen/place-corners.svg')){
-    bufferCtx.drawImage(getAsset('gen/place-corners.svg'), hoverX * TILE_SIZE, hoverY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+  if(hoverX && getAsset('cursor.png')){
+    bufferCtx.drawImage(getAsset('cursor.png'), hoverX * TILE_SIZE, hoverY * TILE_SIZE, TILE_SIZE, TILE_SIZE);
   }
 }
 
@@ -153,8 +153,8 @@ function drawTileToCanvas(x, y, tileData, ctx) {
       ctx.globalAlpha = 0.5;
       ctx.drawImage(asset, imgX - offsetW, imgY - offsetW, offsetSize, offsetSize);
       ctx.globalAlpha = 1.0;
-      if(getAsset('gen/place-dizzy.svg'))
-        ctx.drawImage(getAsset('gen/place-dizzy.svg'), imgX - offsetW + 20, imgY - offsetW - 10, 20, 20);
+      if(getAsset('stunned.png'))
+        ctx.drawImage(getAsset('stunned.png'), imgX - offsetW + 20, imgY - offsetW - 10, 20, 20);
     }
     else
       ctx.drawImage(asset, imgX - offsetW, imgY - offsetW, offsetSize, offsetSize);

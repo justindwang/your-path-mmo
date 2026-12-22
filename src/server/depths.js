@@ -126,7 +126,7 @@ function deepItem(type) {
   if (!found || Number(found[1]) <= LAST_MADE || !isFloor(Number(found[1]))) return null;
   const n = Number(found[1]);
   const theme = themeOf(n);
-  if (found[2] === '_shard') return { group: 'material', name: theme.adj + ' Shard', sprite: 'gen/item-shard.svg', rank: 'E', cost: curve(n).shard, getStats: () => 'Material from floor ' + n };
+  if (found[2] === '_shard') return { group: 'material', name: theme.adj + ' Shard', sprite: 'monster_shard.png', rank: 'E', cost: curve(n).shard, getStats: () => 'Material from floor ' + n };
   const kind = WEAPONS[theme.weapon];
   const king = !!found[2];
   const power = Math.round(curve(n).weapon * kind.power * (king ? 1.5 : 1));

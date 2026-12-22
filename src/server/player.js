@@ -137,7 +137,7 @@ class Player{
     if(this.hp <= 0) {
         this.color = COLORS.hp_red;
         this.dead = true;
-        this.sprite = 'gen/place-grave.svg';
+        this.sprite = 'tombstone.png';
     }
   }
   // the counters in stat.js, saved with the character
@@ -461,7 +461,7 @@ class Player{
     if(target.type == 'door'){
       target.passable = true;
       target.blocksLos = false;
-      target.sprite = 'gen/place-dooropen.svg';
+      target.sprite = 'door_open.png';
       return true;
   }
   else if(target.type == 'crate'){
@@ -609,9 +609,9 @@ class Player{
   }
 
   loadSavedData(playerData){
+    this.sprite = this.outfit.sprite; // not the saved one, which can be a picture that's gone
     this.job = new Job(playerData.job);
     this.outfit = new Outfit(playerData.outfit);
-    this.sprite = this.outfit.sprite; // not the saved one, which can be a picture that's gone
     this.level = playerData.level;
     this.title = playerData.title;
     this.gold = playerData.gold;

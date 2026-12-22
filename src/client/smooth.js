@@ -82,7 +82,7 @@ function takeIn(state) {
       if (moves) {
         arrived.push({ x, y, data: thing, id: thing.socketId });
         // the server only sends what's on top, so keep showing what they're standing on. Players pick items up
-        if (before && before.under && (!thing.socketId || before.under.sprite.startsWith('gen/place-door'))) under = before.under;
+        if (before && before.under && (!thing.socketId || before.under.sprite.startsWith('door'))) under = before.under;
       }
       tiles.set(key, { x, y, tile, under });
     }

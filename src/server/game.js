@@ -668,7 +668,7 @@ class Game {
     var player = new Player(this, socket.id, name, job, pos[0], pos[1], discordId);
     this.players[socket.id] = player;
     this.floors[1].entityManager.add(1, pos[0], pos[1], player);
-    player.sprite = player.outfit.sprite;
+    player.sprite = job + '.png';
     
     // give starting skill
     // var skill = null;

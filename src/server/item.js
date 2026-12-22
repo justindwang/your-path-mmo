@@ -164,7 +164,7 @@ const SCROLL_COST = { F: 50, E: 200, D: 600, C: 2000, S: 20000 };
 const SCROLLS = ['haste', 'quick_heal', 'tunnel', 'rock_armor', 'salt_spray', 'feral_claw', 'triple_shot', 'golden_touch', 'intuition', 'vampiric', 'burst_blade'];
 const scrolls = (types) => Object.fromEntries(types.map((type) => {
     const { name, rank } = Constants.SKILL_TYPES[type];
-    return [type + '_skill_scroll', makeSkillScroll({ name: 'Skill Scroll', skillName: name, skillType: type, sprite: 'gen/item-scroll' + rank.toLowerCase() + '.svg', rank: rank, cost: SCROLL_COST[rank] })];
+    return [type + '_skill_scroll', makeSkillScroll({ name: 'Skill Scroll', skillName: name, skillType: type, sprite: 'skill_scroll' + rank + '.png', rank: rank, cost: SCROLL_COST[rank] })];
 }));
 
 var ITEM_TYPES = {
@@ -172,7 +172,7 @@ var ITEM_TYPES = {
     soulstone: {
         group: 'revive',
         name: 'Soulstone',
-        sprite: 'gen/item-soulstone.svg',
+        sprite: 'soulstone.png',
         rank: 'B',
         healAmount: 1,
         cost: 5000,
@@ -183,28 +183,28 @@ var ITEM_TYPES = {
     // healing items
     tiny_hp_potion: makeHealingItem({
         name: 'Tiny HP Potion',
-        sprite: 'gen/item-hpone.svg',
+        sprite: 'hp_potion.png',
         rank: 'F',
         healAmount: 10,
         cost: 10,
     }),
     tiny_mp_potion: makeMpRecoveryItem({
         name: 'Tiny MP Potion',
-        sprite: 'gen/item-mpone.svg',
+        sprite: 'mp_potion.png',
         rank: 'F',
         healAmount: 5,
         cost: 10,
     }),
     mushroom: makeHealingItem({
         name: 'Mushroom',
-        sprite: 'gen/item-mushroom.svg',
+        sprite: 'mushroom.png',
         rank: 'F',
         healAmount: 3,
         cost: 5,
     }),
     hp_potion: makeHealingItem({
         name: 'HP Potion',
-        sprite: 'gen/item-hptwo.svg',
+        sprite: 'hp_potion.png',
         rank: 'E',
         healAmount: 100,
         healShare: 0.15,
@@ -212,7 +212,7 @@ var ITEM_TYPES = {
     }),
     big_hp_potion: makeHealingItem({
         name: 'Big HP Potion',
-        sprite: 'gen/item-hpthree.svg',
+        sprite: 'hp_potion.png',
         rank: 'C',
         healAmount: 500,
         healShare: 0.35,
@@ -220,7 +220,7 @@ var ITEM_TYPES = {
     }),
     great_hp_potion: makeHealingItem({
         name: 'Great HP Potion',
-        sprite: 'gen/item-hpfour.svg',
+        sprite: 'hp_potion.png',
         rank: 'A',
         healAmount: 2000,
         healShare: 0.6,
@@ -228,14 +228,14 @@ var ITEM_TYPES = {
     }),
     mp_potion: makeMpRecoveryItem({
         name: 'MP Potion',
-        sprite: 'gen/item-mptwo.svg',
+        sprite: 'mp_potion.png',
         rank: 'E',
         healAmount: 30,
         cost: 75,
     }),
     big_mp_potion: makeMpRecoveryItem({
         name: 'Big MP Potion',
-        sprite: 'gen/item-mpthree.svg',
+        sprite: 'mp_potion.png',
         rank: 'C',
         healAmount: 120,
         cost: 300,
@@ -253,7 +253,7 @@ var ITEM_TYPES = {
     // }),
     wolf_fang: makeWeapon({
         name: 'Wolf Fang',
-        sprite: 'gen/item-wolffang.svg',
+        sprite: 'wolf_fang.png',
         rank: 'E',
         stat1: 'Str',
         stat2: 'Agi',
@@ -264,7 +264,7 @@ var ITEM_TYPES = {
     }),
     rusty_dagger: makeWeapon({
         name: 'Rusty Dagger',
-        sprite: 'gen/item-rustydagger.svg',
+        sprite: 'rusty_dagger.png',
         rank: 'F',
         stat1: 'Agi',
         stat1Modifier: 1,
@@ -273,7 +273,7 @@ var ITEM_TYPES = {
     }),
     kings_resent: makeWeapon({
         name: 'King\'s Resent',
-        sprite: 'gen/item-kingsresent.svg',
+        sprite: 'kings_resent.png',
         rank: 'C',
         stat1: 'Str',
         stat2: 'Vit',
@@ -286,7 +286,7 @@ var ITEM_TYPES = {
     // melee weapons
     fists: makeWeapon({
         name: 'Fists',
-        sprite: 'gen/item-fists.svg',
+        sprite: 'fists.png',
         rank: 'F',
         // stat1: 'Str',
         // stat1Modifier: 0,
@@ -295,7 +295,7 @@ var ITEM_TYPES = {
     }),
     wooden_sword: makeWeapon({
         name: 'Wooden Sword',
-        sprite: 'gen/item-woodsword.svg',
+        sprite: 'wooden_sword.png',
         rank: 'F',
         stat1: 'Str',
         stat1Modifier: 2,
@@ -304,7 +304,7 @@ var ITEM_TYPES = {
     }),
     wooden_shield: makeWeapon({
         name: 'Wooden Shield',
-        sprite: 'gen/item-woodshield.svg',
+        sprite: 'wooden_shield.png',
         rank: 'F',
         stat1: 'Vit',
         stat1Modifier: 2,
@@ -314,7 +314,7 @@ var ITEM_TYPES = {
 
     copper_dagger: makeWeapon({
         name: 'Copper Dagger',
-        sprite: 'gen/item-copperdagger.svg',
+        sprite: 'copper_dagger.png',
         rank: 'F',
         stat1: 'Str',
         stat1Modifier: 1,
@@ -327,7 +327,7 @@ var ITEM_TYPES = {
     // ranged weapons
     sharp_rock: makeWeapon({
         name: 'Sharp Rock',
-        sprite: 'gen/item-rock.svg',
+        sprite: 'sharp_rock.png',
         rank: 'F',
         stat1: 'Str',
         stat2: 'Luck',
@@ -339,7 +339,7 @@ var ITEM_TYPES = {
 
     javelin: makeWeapon({
         name: 'Javelin',
-        sprite: 'gen/item-javelin.svg',
+        sprite: 'javelin.png',
         rank: 'F',
         stat1: 'Luck',
         stat1Modifier: 2,
@@ -349,7 +349,7 @@ var ITEM_TYPES = {
 
     nails: makeWeapon({
         name: 'Nails',
-        sprite: 'gen/item-nails.svg',
+        sprite: 'nails.png',
         rank: 'F',
         stat1: 'Agi',
         stat1Modifier: 1,
@@ -359,7 +359,7 @@ var ITEM_TYPES = {
 
     twig: makeWeapon({
         name: 'Twig',
-        sprite: 'gen/item-twig.svg',
+        sprite: 'twig.png',
         rank: 'F',
         stat1: 'Int',
         stat1Modifier: 2,
@@ -370,28 +370,28 @@ var ITEM_TYPES = {
     // material
     monster_shard: makeMaterial({
         name: 'Monster Shard',
-        sprite: 'gen/item-shard.svg',
+        sprite: 'monster_shard.png',
         rank: 'F',
         cost: 20,
     }),
 
     slime_goo: makeMaterial({
         name: 'Slime Goo',
-        sprite: 'gen/item-goo.svg',
+        sprite: 'slime_goo.png',
         rank: 'F',
         cost: 10,
     }),
 
     wolf_fur: makeMaterial({
         name: 'Wolf Fur',
-        sprite: 'gen/item-fur.svg',
+        sprite: 'wolf_fur.png',
         rank: 'F',
         cost: 50,
     }),
 
     coin_stash: makeMaterial({
         name: 'Coin Stash',
-        sprite: 'gen/item-coins.svg',
+        sprite: 'coin_stash.png',
         rank: 'E',
         cost: 200,
     }),
@@ -401,7 +401,7 @@ var ITEM_TYPES = {
         name: 'Skill Scroll',
         skillName: 'Bouncy',
         skillType: 'bouncy',
-        sprite: 'gen/item-scrollf.svg',
+        sprite: 'skill_scrollF.png',
         rank: 'F',
         cost: 50,
     }),
@@ -409,7 +409,7 @@ var ITEM_TYPES = {
         name: 'Skill Scroll',
         skillName: 'Chomp',
         skillType: 'chomp',
-        sprite: 'gen/item-scrolle.svg',
+        sprite: 'skill_scrollE.png',
         rank: 'E',
         cost: 200,
     }),
@@ -417,7 +417,7 @@ var ITEM_TYPES = {
     // misc items
     job_change_ticket: makeMiscItem({
         name: 'Job Change Ticket',
-        sprite: 'gen/item-ticket.svg',
+        sprite: 'job_change_ticket.png',
         rank: 'S',
         cost: 1000,
         getStats: function(){
@@ -447,7 +447,7 @@ var ITEM_TYPES = {
     // special items
     ascension_crystal: makeSpecialItem({
         name: 'Ascension Crystal',
-        sprite: 'gen/item-crystalup.svg',
+        sprite: 'ascension_crystal.png',
         rank: 'A',
         cost: 0,
         getStats: function(){
@@ -460,7 +460,7 @@ var ITEM_TYPES = {
 
     descension_crystal: makeSpecialItem({
         name: 'Descension Crystal',
-        sprite: 'gen/item-crystaldown.svg',
+        sprite: 'descension_crystal.png',
         rank: 'A',
         cost: 0,
         getStats: function(){
@@ -474,7 +474,7 @@ var ITEM_TYPES = {
     // fillin rank items
     stinger: makeWeapon({
         name: 'Stinger',
-        sprite: 'gen/item-stinger.svg',
+        sprite: 'stinger.png',
         rank: 'D',
         stat1: 'Str',
         stat1Modifier: 5,
@@ -490,7 +490,7 @@ var ITEM_TYPES = {
     }),
     desolation: makeWeapon({
         name: 'Desolation',
-        sprite: 'gen/item-desolation.svg',
+        sprite: 'desolation.png',
         rank: 'B',
         stat1: 'Vit',
         stat1Modifier: 75,
@@ -501,7 +501,7 @@ var ITEM_TYPES = {
     }),
     whip_of_fortune: makeWeapon({
         name: 'Whip of Fortune',
-        sprite: 'gen/item-whip.svg',
+        sprite: 'whip_of_fortune.png',
         rank: 'A',
         stat1: 'Str',
         stat1Modifier: 100,
@@ -512,7 +512,7 @@ var ITEM_TYPES = {
     }),
     barans_blades: makeWeapon({
         name: 'Baran\'s Blades',
-        sprite: 'gen/item-baransblades.svg',
+        sprite: 'barans_blades.png',
         rank: 'S',
         stat1: 'Str',
         stat1Modifier: 220,
@@ -524,7 +524,7 @@ var ITEM_TYPES = {
     }),
     excalibur: makeWeapon({
         name: 'Excalibur',
-        sprite: 'gen/item-excalibur.svg',
+        sprite: 'excalibur.png',
         rank: 'S',
         stat1: 'Str',
         stat1Modifier: 400,
@@ -534,7 +534,7 @@ var ITEM_TYPES = {
     }),
     heavens_arrow: makeWeapon({
         name: 'Heaven\'s Arrow',
-        sprite: 'gen/item-heavensarrow.svg',
+        sprite: 'heavens_arrow.png',
         rank: 'S',
         stat1: 'Str',
         stat1Modifier: 50,
