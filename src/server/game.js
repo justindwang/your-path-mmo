@@ -1006,6 +1006,7 @@ class Game {
       if(slots && !(Number.isInteger(input.index) && slots[input.index]))
         return;
       switch(input.type){
+        case 'looking-at': if(['none', 'inventory', 'shop', 'stats', 'skills', 'jobs', 'outfits'].includes(input.menu)) player.lookingAt = input.menu; return; // (watch.js)
         case 'sort-inventory-type': player.inventory = this.sortInventoryByKey(player.inventory, 'group');return;
         case 'sort-inventory-name': player.inventory = this.sortInventoryByKey(player.inventory, 'name'); return;
         case 'sort-inventory-rarity': player.inventory = this.sortInventoryByKey(player.inventory, 'rank'); return;

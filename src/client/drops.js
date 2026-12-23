@@ -1,5 +1,6 @@
 // What a monster can drop, in a corner of the map. A right click on it shows it until the next click, or another right click
 // on the same kind. A tap shows it for a few seconds. A controller has a button for it (hand/pad.js)
+import { WATCHING } from './watching';
 import { getCurrentState } from './state';
 import { getHoveredCoords, updateHoveredTile } from './renderer';
 import { rankToColorHtml } from '../shared/util';
@@ -33,7 +34,7 @@ let last = null; // { id, exp }
 let said = false;
 function hint() {
   const { player } = getCurrentState();
-  if (seen || said || !player) return;
+  if (WATCHING || seen || said || !player) return;
   const exp = player.level * 1e12 + player.exp; // it only ever goes up, and only a kill does that
   const killed = last && last.id === player.socketId && exp > last.exp;
   last = { id: player.socketId, exp };

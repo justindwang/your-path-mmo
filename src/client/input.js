@@ -4,6 +4,7 @@ import { START, explain, healthAt, healthFor } from '../shared/stats';
 import { keyInput, mouseMapInput, menuInput, skillInput } from './networking';
 import { mouseToPixelCoords, updateHoveredTile, clearHoveredTile, getHoveredCoords } from './renderer';
 import { getCurrentState } from './state';
+import { WATCHING } from './watching';
 import { wrap, itemName } from './console';
 import { renderSmith, closeSmith } from './smith';
 import { travelRow, renderTravel, closeTravel, travelClicks, renderTravelBar } from './travel';
@@ -515,7 +516,32 @@ function renderRespawn(){
   }
 }
 
+// For somebody looking on (watch.js), the menus are drawn as they are for whoever's playing, and open when theirs are
+const MENUS = { inventory: displayInventoryMenu, shop: displayShopMenu, stats: displayStatsMenu, skills: displaySkillsMenu, jobs: displayJobsMenu, outfits: displayOutfitsMenu };
+export function openMenu(name){
+  if(currDisplay != name && MENUS[name])
+    MENUS[name]();
+}
+export function turnSkillWindow(side){
+  if(weaponOrSkill == side)
+    return;
+  weaponOrSkill = side;
+  if(side == 'weapon')
+    renderWeapon(true);
+  else
+    renderSkill(true);
+}
+// and the server's told which one's open, when that changes
+let toldMenu = 'none';
+function tellMenu(){
+  if(WATCHING || toldMenu == currDisplay)
+    return;
+  toldMenu = currDisplay;
+  menuInput({type: 'looking-at', menu: currDisplay});
+}
+
 export function renderMenu(){
+  tellMenu();
   if(weaponOrSkill == 'weapon')
     renderWeapon();
   else

@@ -125,8 +125,10 @@ if (framed) window.addEventListener('message', (event) => {
   if (waiting) letGoOfEverything();
   if (data.pad && !body.classList.contains('hand')) { become('pad'); namePad(''); }
 });
+// looking on (watch.js), nobody touches anything: a small picture's laid out as on a phone, so it can be read
+const watchedAs = () => (window.innerHeight < 480 ? 'touch' : null);
 function become(mode) {
-  if (WATCHING) return; // laid out its own way (watch.css)
+  if (WATCHING && mode !== watchedAs()) return; // whatever the size it's shown at is best for
   const was = body.classList.contains('hand');
   if (mode ? body.classList.contains(mode) : !was) return; // a mouse presses this every time, and putting things back mid-press loses the click
   letGoOfEverything();
@@ -150,6 +152,7 @@ function size() {
   document.documentElement.style.setProperty('--s', Math.max(1, Math.min(2.4, least / 560)).toFixed(3));
 }
 window.addEventListener('resize', size);
+if (WATCHING) window.addEventListener('resize', () => become(watchedAs()));
 
 function namePad(id) {
   const names = namesFor(id);
@@ -219,7 +222,8 @@ startPads({
 let padId = null;
 
 // back to what was used last
-if (isTouch) become('touch');
+if (WATCHING) become(watchedAs());
+else if (isTouch) become('touch');
 else tellFrame();
 document.addEventListener('pointerdown', (event) => {
   if (event.pointerType === 'touch') become('touch');

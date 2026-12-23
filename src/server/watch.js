@@ -3,8 +3,8 @@ const Constants = require('../shared/constants');
 const { sign, good } = require('./link');
 
 // Looking on while somebody plays, from a stream in PokeLabyrinth's Low-Key Cafe. A watcher's page sends a pass, and gets what
-// that one player sees: the map round them, with their name, level, health, what they fight with, and their bag and gold (Justin,
-// 12-23). Never their stats, or anything of anybody else's but what's drawn of them. Only somebody in the game can be watched, so there's nothing of a start screen or a login to see.
+// that one player sees: their own screen, with the map, their status, skills and menus (Justin, 12-23). Never whose account it
+// is, or anything of anybody else's but what's drawn of them. Only somebody in the game can be watched, so there's nothing of a start screen or a login to see.
 //
 // PokeLabyrinth's server makes a pass once the player has let that watcher in, and a new one every so often while it lasts
 // (its server/src/yourpathLink.js): <who>.<who else>.<good until>.<random>.<signature>
@@ -48,18 +48,20 @@ const seen = (thing) => {
   return out;
 };
 
-// all a watcher gets, out of what the player's own page gets (game.js, createUpdate)
-function forWatchers({ t, floor, map, sprites, smash, damage, player: p }) {
-  return {
-    t, floor, map, sprites: sprites.map(row => Array.from(row, seen)), smash, damage,
-    player: {
-      socketId: p.socketId, name: p.name, sprite: p.sprite, dead: p.dead, level: p.level, job: p.job, floor: p.floor, x: p.x, y: p.y, agility: p.agility,
-      hp: p.hp, hpMax: p.hpMax, mp: p.mp, mpMax: p.mpMax, exp: p.exp, expForNext: p.expForNext,
-      gold: p.gold, inventory: (p.inventory || []).map(({ name, sprite, rank, amount }) => ({ name, sprite, rank, amount })),
-      weapon: p.weapon && { name: p.weapon.name, sprite: p.weapon.sprite },
-      skills: ((p.fusedSkill && p.fusedSkill.list) || []).map(s => ({ name: s.name, sprite: s.sprite })),
-    },
-  };
+// What the screen of whoever's playing shows of them (client/renderer.js and input.js), and nothing they have besides
+const THEIRS = ['socketId', 'name', 'sprite', 'dead', 'travel', 'level', 'exp', 'expForNext', 'job', 'jobStat', 'gear', 'title', 'gold', 'floor', 'x', 'y',
+  'hp', 'hpMax', 'mp', 'mpMax', 'strength', 'vitality', 'agility', 'intelligence', 'luck', 'statPoints', 'weapon', 'inventory', 'skills', 'outfits', 'jobs', 'fusedSkill'];
+// the lists that are the same for everybody, only while that menu's open
+const FOR_MENU = { shop: 'shop', playerList: 'stats' };
+
+// all a watcher gets, out of what the player's own page gets (game.js, createUpdate): their screen, and which menu's open on it
+function forWatchers(update, menu = 'none') {
+  const { t, floor, map, sprites, smash, damage } = update;
+  const player = { menu };
+  THEIRS.forEach((key) => { if (update.player[key] !== undefined) player[key] = update.player[key]; });
+  const out = { t, floor, map, sprites: sprites.map(row => Array.from(row, seen)), smash, damage, player };
+  Object.keys(FOR_MENU).forEach((key) => { if (menu === FOR_MENU[key]) out[key] = update[key]; });
+  return out;
 }
 
 class Watching {
@@ -158,7 +160,7 @@ class Watching {
   pass(player, update) {
     this.groups.forEach((group) => {
       if (group.on !== player) return;
-      this.game.sendChanges({ sent: group.sent, emit: (type, message) => this.tell(group, type, message) }, forWatchers(update));
+      this.game.sendChanges({ sent: group.sent, emit: (type, message) => this.tell(group, type, message) }, forWatchers(update, player.lookingAt));
     });
   }
 }

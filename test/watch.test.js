@@ -66,17 +66,18 @@ test('a watcher is never playing, and somebody playing never watches', () => {
   expect(inLane(b, WATCH)).toBe(false);
 });
 
-test('what goes out is the game and their bag, and nothing else of theirs', () => {
+test('what goes out is what is on their screen, and nothing else of theirs or anybody else\'s', () => {
   const a = page();
   expect(watching.open(a, pass())).toBe(true);
-  round();
+  round(update({ discordId: KEY, brought: 99, key: 'hidden', canReset: 5 }));
   const [first] = a.got(GAME_UPDATE);
-  expect(first.player).toMatchObject({ name: 'Hero', hp: 5, weapon: { name: 'Twig', sprite: 'twig.png' } });
+  expect(first.player).toMatchObject({ name: 'Hero', hp: 5, gold: 4321, strength: 9, menu: 'none', weapon: { name: 'Twig' }, inventory: [{ name: 'Potion' }], fusedSkill: { list: [] } });
   expect(first.sprites[5][5]).toEqual({ sprite: 'me.png', name: 'Hero', hp: 5, hpMax: 9, socketId: 'x' });
-  expect(first.player).toMatchObject({ gold: 4321, inventory: [{ name: 'Potion', sprite: 'potion.png', rank: 'F', amount: 5 }] });
-  expect(JSON.stringify(first.sprites)).not.toMatch(/gold|inventory/); // (other people's, or theirs a second time)
   const words = JSON.stringify(a.heard);
-  ['777', 'cost', 'stats', 'statPoints', 'strength', 'shop', 'playerList', 'drops', KEY].forEach(word => expect(words).not.toContain(word));
+  ['brought', 'hidden', 'canReset', 'discord', 'shop', 'playerList', 'drops', '"stats"', KEY].forEach(word => expect(words).not.toContain(word));
+  hero.lookingAt = 'shop';
+  round();
+  expect(a.got(GAME_UPDATE).pop()).toMatchObject({ shop: ['shop'], player: { menu: 'shop' } });
 });
 
 test('whoever sits down later gets all of it, and after that only what changes', () => {
