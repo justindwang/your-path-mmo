@@ -45,9 +45,7 @@ function carryOn(game, player) {
   if (--travel.left > 0) return null;
   if (player.gold < travel.cost) return stop("Sorry, but you're broke");
   player.travel = null;
-  player.gold -= travel.cost;
-  // gold from PokeLabyrinth is spent first, as in the shop (exchange.js), and the dashboard counts it as spent (earned.js)
-  if (player.swappable > player.gold) player.swappable = player.gold;
+  player.spendGold(travel.cost);
   if (game.earned) game.earned.add(player, 'spent', travel.cost);
   game.playerChangeFloor(player, travel.floor, SAFE);
   return null;

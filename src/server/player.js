@@ -37,6 +37,7 @@ class Player{
 
     this.level = 1;
     this.gold = 0;
+    this.brought = 0; // how much of it came from PokeLabyrinth, so it can't go back there (exchange.js)
 
     this.floor = 1;
     this.x = x;
@@ -174,6 +175,11 @@ class Player{
   earnGold(amount){
     this.gold += amount;
     this.countStat('gold_earned', amount);
+  }
+  // gold brought from PokeLabyrinth goes first (exchange.js)
+  spendGold(amount){
+    this.gold -= amount;
+    this.brought = Math.max(0, this.brought - amount);
   }
   // Cash Flow pays on the next monster they beat, if it's soon enough
   cashFlow(){
@@ -650,6 +656,7 @@ class Player{
     this.level = playerData.level;
     this.title = playerData.title;
     this.gold = playerData.gold;
+    this.brought = playerData.brought || 0;
     this.hp = playerData.hp;
     this.hpOwn = playerData.hpMax;
     this.mp = playerData.mp;
@@ -695,6 +702,7 @@ class Player{
       outfit: this.outfit.type,
       title: this.title,
       gold: this.gold,
+      brought: this.brought,
       hp: this.hp,
       hpMax: this.hpOwn, // without what the weapon in hand adds
       mp: this.mp,

@@ -111,9 +111,7 @@ function makeSmith(Item) {
     if (!offer || offer.cost !== cost || offer.usesType !== uses) return { no: 'That has changed, so have another look' };
     if (player.gold < offer.cost) return { no: "Sorry, but you're broke" };
 
-    player.gold -= offer.cost;
-    // gold from PokeLabyrinth is spent first, as in the shop (exchange.js), and the dashboard counts it as spent (earned.js)
-    if (player.swappable > player.gold) player.swappable = player.gold;
+    player.spendGold(offer.cost);
     if (game.earned) game.earned.add(player, 'spent', offer.cost);
 
     const better = new Item(game, offer.type);

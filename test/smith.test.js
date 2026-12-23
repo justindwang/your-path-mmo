@@ -97,9 +97,9 @@ test('the price goes by the deepest floor they have been to', () => {
 
 test('gold from PokeLabyrinth is spent first', () => {
   bag('excalibur');
-  p.swappable = 1e9;
+  p.brought = 100;
   press(found('excalibur'), 'sharpen');
-  expect(p.swappable).toBe(p.gold);
+  expect(p.brought).toBe(0); // gold from PokeLabyrinth is spent first
 });
 
 test('the menu asks for the list and does the work', () => {

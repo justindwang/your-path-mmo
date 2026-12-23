@@ -458,7 +458,7 @@ class Game {
       return;
     }
     if(player.gold >= item.cost){
-        player.gold -= item.cost;
+        player.spendGold(item.cost);
         this.earned.add(player, 'spent', item.cost);
         this.addItemToInventory(item, player);
         socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- Purchased 1x ' + item.name + ' -'});

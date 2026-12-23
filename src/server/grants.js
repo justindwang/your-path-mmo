@@ -137,6 +137,7 @@ function revert(game, p, did) {
   }
   if (did.gold > p.gold) short.push(`${did.gold - p.gold} of the gold was spent`);
   p.gold = Math.max(0, p.gold - did.gold);
+  p.brought = Math.min(p.brought || 0, p.gold);
   for (const [k, n] of Object.entries(did.numbers)) {
     if (k === 'statPoints' && n > p.statPoints) short.push(`${n - p.statPoints} of the stat points were used`);
     p[kept(k)] = Math.max(k === 'level' || k === 'hpMax' ? 1 : 0, p[kept(k)] - n);

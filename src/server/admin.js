@@ -4,6 +4,7 @@ const sqlite3 = require('sqlite3');
 const { isGuest, sign, good } = require('./link');
 const { makeGrants } = require('./grants');
 const { summarise } = require('./earned');
+const { makeExchange } = require('./exchange');
 
 // What the YourPath tab in PokeLabyrinth's admin dashboard asks for: who's on, a player's save, linking a guest to an account,
 // taking a link back, and the latest errors. Only PokeLabyrinth's server can ask, signed with the secret the two share, and it
@@ -54,7 +55,11 @@ function makeAdmin({ game, secret, oneAtATime }) {
   const whom = ({ key, code, name }) => (ANYONE.test(key || '') ? { key, name } : !key && typeof code === 'string' && code ? { code, name } : null);
   const about = (act) => async (ask) => { const who = whom(ask); return who ? grants[act]({ ...who, list: ask.list }) : { error: 'nobody named' }; };
 
+  const exchange = makeExchange({ game, saved, oneAtATime });
   const acts = {
+    // gold to and from PokeLabyrinth, at its cafe's computers (exchange.js)
+    purse: exchange.purse,
+    swap: exchange.swap,
     // things given and taken away (grants.js)
     person: about('person'),
     grant: about('grant'),

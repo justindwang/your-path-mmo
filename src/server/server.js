@@ -150,18 +150,19 @@ function createTable() {
       statPoints INTEGER,
       uid TEXT,
       statReset INTEGER,
-      spot TEXT
+      spot TEXT,
+      brought INTEGER
     )`;  
     db.run(query, [], function(err) {
       if (err) {
         db.close();
         return reject(err);
       }
-      // saves from before stat points, a character's own id, stat resets and where they were got kept
+      // saves from before stat points, a character's own id, stat resets, where they were and gold from PokeLabyrinth were kept
       db.all('PRAGMA table_info(players)', [], (error, columns) => {
         const finish = (e) => { db.close(); if (e) reject(e); else resolve(); };
         if (error) return finish(error);
-        const missing = [['statPoints', 'INTEGER'], ['uid', 'TEXT'], ['statReset', 'INTEGER'], ['spot', 'TEXT']].filter(([name]) => !columns.some((c) => c.name === name));
+        const missing = [['statPoints', 'INTEGER'], ['uid', 'TEXT'], ['statReset', 'INTEGER'], ['spot', 'TEXT'], ['brought', 'INTEGER']].filter(([name]) => !columns.some((c) => c.name === name));
         const next = (e) => {
           if (e) return finish(e);
           const column = missing.shift();
