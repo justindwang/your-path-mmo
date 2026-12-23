@@ -2,7 +2,7 @@
 body.watch { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; cursor: default; }
 body.watch > :not(#game), body.watch #game > :not(#map-container):not(#w-hud), body.watch #map-container > :not(#map) { display: none !important; }
 body.watch { --map: min(calc(100vh - 16px), calc(100vw - 222px)); --hud: 190px; }
-body.watch #game { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto !important; height: auto !important; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden !important; background-position: center; pointer-events: none; }
+body.watch #game { opacity: 1; transition: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto !important; height: auto !important; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden !important; background-position: center; pointer-events: none; }
 body.watch:not(.w-on) #game { visibility: hidden; }
 body.watch #map-container { order: 2; flex: none; width: var(--map); height: var(--map); padding: 0; float: none; }
 body.watch #map { display: block; width: 100% !important; height: 100% !important; box-sizing: border-box !important; }

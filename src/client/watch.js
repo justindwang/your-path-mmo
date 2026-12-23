@@ -14,11 +14,12 @@ const el = {};
 let on = false;
 
 let asked = 0;
+let given = 0; // when it last had a pass
 const tell = state => window.parent.postMessage({ type: 'yourpath-watching', state }, '*');
 
 // not again right away: the page it's in may have no pass to give
 function ask() {
-  if (Date.now() - asked < 3000) return;
+  if (document.hidden || Date.now() - asked < 3000) return; // (put away: it stops by itself, till they're back)
   asked = Date.now();
   tell('ask');
 }
@@ -86,10 +87,14 @@ export function watch() {
   layOut();
   window.addEventListener('message', (event) => {
     const data = event.data || {};
-    if (event.source === window.parent && data.type === 'yourpath-watch' && typeof data.pass === 'string') look(data.pass);
+    if (event.source === window.parent && data.type === 'yourpath-watch' && typeof data.pass === 'string') {
+      given = Date.now();
+      look(data.pass);
+    }
   });
   connect(() => watchAnswer({ on: false })).then(() => {
     ask();
-    setInterval(ask, ASK_MS);
+    setInterval(() => Date.now() - given > ASK_MS && ask(), 4000);
+    document.addEventListener('visibilitychange', ask);
   });
 }
