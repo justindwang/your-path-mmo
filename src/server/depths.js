@@ -120,13 +120,14 @@ function livesOn(n) {
 }
 const darker = (hex, by) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - by)).toString(16).padStart(2, '0')).join('');
 
+// A floor's shard and weapon are the color of the monsters that live there, so they look like what dropped them.
 // A deep weapon is all in its name, 'deep_12' or 'deep_15_king', so a save only has to keep that
 function deepItem(type) {
   const found = /^deep_(\d{1,6})(_king|_shard)?$/.exec(type);
   if (!found || Number(found[1]) <= LAST_MADE || !isFloor(Number(found[1]))) return null;
   const n = Number(found[1]);
   const theme = themeOf(n);
-  if (found[2] === '_shard') return { group: 'material', name: theme.adj + ' Shard', sprite: 'monster_shard.png', rank: 'E', cost: curve(n).shard, getStats: () => 'Material from floor ' + n };
+  if (found[2] === '_shard') return { group: 'material', name: theme.adj + ' Shard', sprite: `shards/${theme.common[1]}.png`, rank: 'E', cost: curve(n).shard, getStats: () => 'Material from floor ' + n };
   const kind = WEAPONS[theme.weapon];
   const king = !!found[2];
   const power = Math.round(curve(n).weapon * kind.power * (king ? 1.5 : 1));

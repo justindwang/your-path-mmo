@@ -4,7 +4,8 @@ const { Item } = require('../src/server/item');
 const { floorData, deepItem, curve, goldAt, isBossFloor } = require('../src/server/depths');
 const Entity = require('../src/server/entity');
 const { useSpecial, SPECIALS, WARN_TICKS, CLEAR_TICKS } = require('../src/server/boss');
-const { draw } = require('../src/shared/art');
+const { draw, PALETTES } = require('../src/shared/art');
+const fs = require('fs');
 const Constants = require('../src/shared/constants');
 const { truncateToFiveCharacters } = require('../src/shared/util');
 
@@ -349,4 +350,12 @@ test('monsters on floors 3, 4, 6 and 7 hit softer, and everywhere else as hard a
     return 1000 - p.hp;
   };
   expect([2, 3, 4, 5, 6, 7, 8, 20].map(hit)).toEqual([100, 80, 80, 100, 80, 65, 100, 100]);
+});
+
+test('a floor\'s shard is the color of the monsters there, and every color has its picture', () => {
+  for (let n = 5; n <= 60; n++) {
+    const color = Constants.ENTITY_TYPES[Object.keys(floorData(n).entitySpawner)[0]].sprite.match(/-([a-z]+)\.svg$/)[1];
+    expect(deepItem(`deep_${n}_shard`).sprite).toBe(`shards/${color}.png`);
+  }
+  Object.keys(PALETTES).forEach(color => expect(fs.existsSync(`${__dirname}/../public/assets/shards/${color}.png`)).toBe(true));
 });
