@@ -14,6 +14,7 @@ const { sign, good } = require('./link');
 //   There can be two, for a character still on the key from before they had a Discord. 0 for none
 const LONGEST = 60 * 1000; // a pass is used within this
 const CLOCKS = 30 * 1000; // how far apart the two servers' clocks can be
+const GOOD_FOR = 30 * 1000; // how long PokeLabyrinth makes them good for
 const LASTS = 45 * 1000;
 const MOST = 200; // watchers at once, over everybody
 const EVERY = Math.max(1, Math.round(Constants.TICK_RATE / 10)); // ticks between updates: ten a second
@@ -67,6 +68,7 @@ class Watching {
     this.check = makeWatchChecker(secret);
     this.seats = new Map(); // socket -> { group, until }
     this.groups = new Map(); // who -> { keys, sockets, sent, on }: everybody watching the same player gets the same update
+    this.ended = new Map(); // who -> no pass from before this is any good
     this.names = new WeakMap(); // player -> { key, who }
     this.ticks = 0;
   }
@@ -75,6 +77,7 @@ class Watching {
   open(socket, pass) {
     const keys = this.check(pass);
     const seat = this.seats.get(socket);
+    if (keys && keys.some(who => Number(pass.split('.')[2]) <= this.ended.get(who))) return false;
     if (!keys || !socket.connected || (!seat && this.seats.size >= MOST)) return false;
     const until = Date.now() + LASTS;
     if (seat && seat.group.keys[0] === keys[0]) {
@@ -98,6 +101,23 @@ class Watching {
     this.seats.delete(socket);
     seat.group.sockets.delete(socket);
     if (!seat.group.sockets.size) this.groups.delete(seat.group.keys[0]);
+  }
+
+  // PokeLabyrinth says a player isn't to be watched any more (admin.js, unwatch): it's over now for whoever's watching, and
+  // the passes made until then are no good, used or not. at: when, by the clock that makes the passes
+  end(keys, at) {
+    const now = Date.now();
+    this.ended.forEach((until, who) => { if (until + CLOCKS < now) this.ended.delete(who); });
+    keys.map(key => whoIs(this.secret, key)).forEach((who) => {
+      this.ended.set(who, at + GOOD_FOR);
+      this.groups.forEach((group) => {
+        if (!group.keys.includes(who)) return;
+        [...group.sockets].forEach((socket) => {
+          this.close(socket);
+          socket.emit(Constants.MSG_TYPES.WATCH, { over: true });
+        });
+      });
+    });
   }
 
   whoIs(player) {

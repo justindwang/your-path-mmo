@@ -128,3 +128,19 @@ test('guests who are saved nowhere, and other people, are never what is sent', (
   round();
   expect(a.got(WATCH).pop()).toEqual({ on: false });
 });
+
+test('when their stream ends it is over at once, and older passes are no good', () => {
+  const a = page(), b = page(), c = page(), other = page(), kept = pass();
+  watching.open(a, pass());
+  watching.open(other, pass('pl_other'));
+  round();
+  watching.end([KEY, 'pl_me'], Date.now());
+  expect(a.got(WATCH).pop()).toEqual({ over: true });
+  const had = a.got(GAME_UPDATE).length;
+  round(update({ hp: 1 }));
+  expect(a.got(GAME_UPDATE)).toHaveLength(had);
+  expect(watching.open(b, kept)).toBe(false);
+  expect(watching.seats.has(other)).toBe(true);
+  jest.advanceTimersByTime(1000); // they stream again
+  expect(watching.open(c, pass())).toBe(true);
+});

@@ -57,6 +57,12 @@ function makeAdmin({ game, secret, oneAtATime }) {
 
   const exchange = makeExchange({ game, saved, oneAtATime });
   const acts = {
+    // a player's stream has ended, so nobody watches them from it any more (watch.js)
+    unwatch({ keys, at }) {
+      if (!Array.isArray(keys) || !keys.length || keys.length > 2 || !keys.every(k => KEY.test(k)) || !Number.isFinite(at) || Math.abs(Date.now() - at) > 60000) return { error: 'nobody named' };
+      game.watching.end(keys, at);
+      return { ok: true };
+    },
     // gold to and from PokeLabyrinth, at its cafe's computers (exchange.js)
     purse: exchange.purse,
     swap: exchange.swap,
