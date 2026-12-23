@@ -442,3 +442,42 @@ test('Bouncy cuts the cooldown of what it is fused with, in a real cast', () => 
   };
   expect([wait('final_cut'), wait('final_cut', 'bouncy'), wait('bouncy', 'final_cut'), wait('bouncy'), wait('bouncy', 'bouncy'), wait('bouncy', 'vampiric')]).toEqual([300, 155, 155, 10, 10, 10]);
 });
+
+test('floors 50 and 100 each open another slot, and it is kept', () => {
+  const said = [], sock = { id: 'deep', emit: (type, m) => m && m.message && said.push(m.message) };
+  game.addPlayer(sock, 'Deep', 'mage');
+  const d = game.players.deep;
+  game.playerChangeFloor(d, 49);
+  expect(d.skillSlots).toBe(2);
+  game.playerChangeFloor(d, 50);
+  expect(d.skillSlots).toBe(3);
+  expect(said.pop()).toMatch('You can fuse 3 skills now');
+  game.playerChangeFloor(d, 1);
+  game.playerChangeFloor(d, 50);
+  expect(said.pop()).not.toMatch('fuse');
+  ['fireball', 'slash', 'smash'].forEach(t => d.fusedSkill.add(new Skill(game, t)));
+  expect([d.fusedSkill.list.length, d.fusedSkill.mpCost]).toEqual([3, 6]);
+  // an old save from somebody who'd already been past it
+  const old = { ...d.exportSavedData(), skillSlots: 2 };
+  const q = new Player(game, null, 'Again', 'mage', 0, 0, null);
+  q.loadSavedData(old);
+  expect([q.skillSlots, q.fusedSkill.list.length]).toEqual([3, 3]);
+  game.playerChangeFloor(d, 100);
+  expect(d.skillSlots).toBe(4);
+  game.removePlayer && game.removePlayer(sock);
+});
+
+test('a boss cannot be stunned again until 8 seconds after, and anything else can', () => {
+  const Entity = require('../src/server/entity');
+  const boss = new Entity(game, game.floors[10] ? game.floors[10].boss : floorData(10).boss), wolf = new Entity(game, 'wolf');
+  [boss, wolf].forEach((e) => { e.special = null; e.moveTo = () => {}; e.getChaseTile = e.getRandomAdjacentTile = () => null; e.game = { getAdjacentPlayers: () => [] }; });
+  const pass = (e, n) => { for (let i = 0; i < n; i++) e.update(); };
+  expect([boss.stun(60), wolf.stun(60)]).toEqual([true, true]);
+  pass(boss, 30);
+  expect(boss.stun(60)).toBe(true); // two in one cast is one stun, not a longer one
+  expect(boss.stunCd).toBe(30);
+  pass(boss, 31); pass(wolf, 61);
+  expect([boss.stunCd, boss.stun(60), wolf.stun(60)]).toEqual([0, false, true]);
+  pass(boss, 160);
+  expect(boss.stun(60)).toBe(true);
+});

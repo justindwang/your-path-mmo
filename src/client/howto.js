@@ -26,6 +26,7 @@ const PAGES = [
     ['../fireball', 'Use it', { mouse: 'Point where you want it and press E.', touch: 'Tap the skill button, or drag from it to aim.', pad: 'Press the skill button. The right stick aims.' }],
     ['mage', 'Two at once', 'Fuse two and they go off together, for the MP of both.'],
     ['sorceress', 'Double up', 'Fuse the same one again, and it goes off twice for twice the MP.'],
+    ['up', 'More at once', 'Floor 50 lets you fuse three, and floor 100 four.'],
     ['job', 'Get more', 'They come from skill scrolls and new jobs.'],
   ]],
   ['Stats', [

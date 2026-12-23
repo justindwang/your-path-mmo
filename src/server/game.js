@@ -582,10 +582,10 @@ class Game {
           pos = other;
       }
       this.floors[floor].entityManager.add(floor, pos[0], pos[1], player);
-      player.reachFloor(floor);
+      const opened = player.reachFloor(floor);
       var onto = this.sockets[player.socketId];
       if(onto)
-        onto.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: '- Floor ' + floor + ': ' + this.floors[floor].name + ' -'});
+        onto.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: '- Floor ' + floor + ': ' + this.floors[floor].name + ' -' + (opened ? '<br>- You can fuse ' + player.skillSlots + ' skills now -' : '')});
     }
     else{
       var socket = this.sockets[player.socketId];
@@ -658,7 +658,10 @@ class Game {
       return;
     if(entity.type == 'player')
       return;
-    entity.stunCd = duration;
+    if(!entity.stun(duration)){
+      this.floors[player.floor].damageLayer.set(entity.x, entity.y, { cd: Constants.DEFAULT_CD, val: 'RESIST', offsetX: 0, offsetY: 0, color: randomColor('purple') });
+      return;
+    }
     var smash = {
       cd: Constants.DEFAULT_CD/2,
       source: player,

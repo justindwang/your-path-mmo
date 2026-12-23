@@ -3,6 +3,10 @@ const { skillTicks } = require('../shared/stats');
 const { serializeArray, sortedArrayOfObjectsCopy, mapRankToColor } = require('../shared/util');
 const Skill = require('./skill');
 
+// the floors that open another slot, after the two everybody has
+const SLOT_FLOORS = [50, 100];
+const slotsAt = floor => 2 + SLOT_FLOORS.filter(n => floor >= n).length;
+
 class FusedSkill {
     constructor(player){
         this.player = player;
@@ -122,3 +126,4 @@ class FusedSkill {
     }
 }
 module.exports = FusedSkill;
+module.exports.slotsAt = slotsAt;

@@ -6,6 +6,7 @@ const Outfit = require('./outfit');
 const Job = require('./job');
 const Skill = require('./skill');
 const FusedSkill = require('./fused-skill');
+const { slotsAt } = FusedSkill;
 const { Stat, STAT_TYPES } = require('./stat');
 const { goldAt, LAST_MADE } = require('./depths');
 const { rollLoot } = require('./loot');
@@ -71,7 +72,7 @@ class Player{
 
     this.weapon = new Item(this.game, 'fists');
     this.fusedSkill = new FusedSkill(this);
-    this.skillSlots = 2;
+    this.skillSlots = slotsAt(1);
     this.applyWeaponStats(this.weapon);
 
     // battle mechanics
@@ -161,6 +162,14 @@ class Player{
     var stat = this.stats.find(s => s.key == 'highest_floor');
     if(stat && floor > stat.count)
       stat.count = floor;
+    return this.openSlots(floor);
+  }
+  // how many skills can be fused together goes by the deepest floor they've been to. True if that's just gone up
+  openSlots(floor){
+    const slots = slotsAt(floor), more = slots > this.skillSlots;
+    if(more)
+      this.skillSlots = slots;
+    return more;
   }
   earnGold(amount){
     this.gold += amount;
@@ -659,6 +668,7 @@ class Player{
     this.exp = playerData.exp;
     this.expForNext = playerData.expForNext;
     this.skillSlots = playerData.skillSlots;
+    this.openSlots((this.stats.find(s => s.key == 'highest_floor') || {}).count || 1); // for somebody who'd been there before it gave one
     this.skills = this.loadArrFromSave(Skill, playerData.skills, true);
     this.fusedSkill.load(playerData.fusedSkill);
     this.statPoints = playerData.statPoints || 0;

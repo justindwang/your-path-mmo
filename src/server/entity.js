@@ -4,6 +4,8 @@ const { useSpecial } = require('./boss');
 const { hitShare } = require('./depths');
 // const Game = require('./game');
 
+const STEADY_TICKS = 8 * Constants.TICK_RATE; // with the stun, a second less than Embrace takes by itself
+
 class Entity {
   constructor(game, type) {
     this.game = game;
@@ -23,6 +25,7 @@ class Entity {
 
     // battle mechanics
     this.stunCd = 0;
+    this.steadyCd = 0; // how long a boss can't be stunned for, once a stun is over
     this.damageReduction = 0;
 
     var typeData = Constants.ENTITY_TYPES[type];
@@ -189,7 +192,20 @@ class Entity {
     return true;
   }
 
+  // False if it's a boss that has only just got over one. Without that, a short enough cooldown holds it forever
+  stun(duration) {
+    if(this.boss && this.stunCd <= 0 && this.steadyCd > 0)
+      return false;
+    if(!this.boss || this.stunCd <= 0)
+      this.stunCd = duration;
+    if(this.boss)
+      this.steadyCd = STEADY_TICKS;
+    return true;
+  }
+
   update() {
+    if(this.steadyCd > 0 && this.stunCd <= 0)
+      this.steadyCd--;
     if(this.special && useSpecial(this))
       return true;
     var result = this._update();
