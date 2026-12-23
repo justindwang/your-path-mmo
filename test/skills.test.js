@@ -238,7 +238,9 @@ test('Cash Flow only pays for a monster beaten in time, once', () => {
 
 test('fusing takes the longest cooldown and both costs, and the same skill twice is both of them', () => {
   ready('final_cut', 'bouncy');
-  expect([p.fusedSkill.maxCd, p.fusedSkill.mpCost]).toEqual([300, 55]);
+  expect([p.fusedSkill.maxCd, p.fusedSkill.mpCost]).toEqual([155, 55]); // Bouncy: half of 15 seconds, and its own quarter
+  ready('final_cut', 'slash');
+  expect(p.fusedSkill.maxCd).toBe(300);
   ready('slash', 'slash');
   expect([p.fusedSkill.list.length, p.fusedSkill.mpCost, p.fusedSkill.maxCd]).toEqual([2, 4, 40]);
   // it takes the place of the other one, whichever went in first
@@ -429,4 +431,14 @@ test('a Job Change Ticket only gives a job they do not have, and stays with some
   game.playerBuyItem(p, game.shop.findIndex(i => i.type === 'job_change_ticket'), socket);
   expect([p.gold, p.inventory[0][1]]).toEqual([1e6, 3]);
   delete game.players.jobs;
+});
+
+test('Bouncy cuts the cooldown of what it is fused with, in a real cast', () => {
+  const wait = (...skills) => {
+    ready(...skills);
+    p.mp = p.mpMax = 100; p.intelligence = 0;
+    p.queueSkill({ x: 0, y: 0 });
+    return p.fusedSkill.currCd;
+  };
+  expect([wait('final_cut'), wait('final_cut', 'bouncy'), wait('bouncy', 'final_cut'), wait('bouncy'), wait('bouncy', 'bouncy'), wait('bouncy', 'vampiric')]).toEqual([300, 155, 155, 10, 10, 10]);
 });
