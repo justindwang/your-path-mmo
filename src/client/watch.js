@@ -6,6 +6,7 @@
 import { connect, look } from './networking';
 import { startWatching, stopRendering } from './renderer';
 import { initState, getCurrentState } from './state';
+import { rankToColorHtml } from '../shared/util';
 import './css/watch.css';
 
 const ASK_MS = 20 * 1000; // a pass is good for 45 seconds of watching
@@ -34,7 +35,15 @@ function layOut() {
     <div class="w-bar w-exp"><i></i><span data-w="exp"></span></div>
     <p><span data-w="floor"></span></p>
     <div class="w-has"><span data-w="weapon"></span><span data-w="skills"></span></div>`;
-  document.getElementById('game').append(hud);
+  const bag = document.createElement('div');
+  bag.id = 'w-bag';
+  bag.className = 'dark-background border-ui';
+  bag.innerHTML = '<p><span>Items</span><span data-w="gold"></span></p><div class="w-items"></div>';
+  document.getElementById('game').append(hud, bag);
+  el.gold = bag.querySelector('[data-w="gold"]');
+  el.bag = bag;
+  el.items = bag.querySelector('.w-items');
+  window.addEventListener('resize', fitBag);
   PARTS.forEach((part) => { el[part] = hud.querySelector(`[data-w="${part}"]`); });
 }
 
@@ -55,6 +64,41 @@ function pictures(part, list) {
   shown[part] = now;
   el[part].replaceChildren(...list.map(({ name, sprite }) => Object.assign(document.createElement('img'), { src: `assets/${sprite}`, alt: name })));
 }
+// Their bag, next to the map where there's room for it. A watcher can't scroll it, so it goes from rows with names to
+// pictures alone once there's too much for that, and says how many more there are after that
+const tall = () => el.items.scrollHeight > el.items.clientHeight + 1;
+function fitBag() {
+  const items = [...el.items.querySelectorAll('.w-item')];
+  const more = el.items.querySelector('.w-more');
+  if (!more || !el.items.clientHeight) return;
+  el.bag.classList.remove('w-many');
+  items.forEach((item) => { item.hidden = false; });
+  more.hidden = true;
+  if (!tall()) return;
+  el.bag.classList.add('w-many');
+  if (!tall()) return;
+  more.hidden = false;
+  let left = items.length;
+  while (left > 0 && tall()) {
+    items[--left].hidden = true;
+    more.textContent = `+${items.length - left}`;
+  }
+}
+function drawBag(list) {
+  const now = JSON.stringify(list);
+  if (shown.bag === now) return;
+  shown.bag = now;
+  el.items.replaceChildren(...list.map(({ name, sprite, rank, amount }) => {
+    const item = document.createElement('div');
+    item.className = 'w-item';
+    item.innerHTML = `${rankToColorHtml(rank)}<img alt=""/><b></b><i></i></span>`;
+    item.querySelector('img').src = `assets/${sprite}`;
+    item.querySelector('b').textContent = name;
+    item.querySelector('i').textContent = `x${short(amount)}`;
+    return item;
+  }), Object.assign(document.createElement('span'), { className: 'w-more', hidden: true }));
+  fitBag();
+}
 function drawHud() {
   const { player: p } = getCurrentState();
   if (!p) return;
@@ -64,6 +108,8 @@ function drawHud() {
   bar('hp', p.hp, p.hpMax, `HP ${short(p.hp)} / ${short(p.hpMax)}`);
   bar('mp', p.mp, p.mpMax, `MP ${short(p.mp)} / ${short(p.mpMax)}`);
   bar('exp', p.exp, p.expForNext, `EXP ${short(p.exp)} / ${short(p.expForNext)}`);
+  put('gold', `Gold ${short(p.gold)}`);
+  drawBag(p.inventory || []);
   pictures('weapon', p.weapon ? [p.weapon] : []);
   pictures('skills', p.skills || []);
   document.body.classList.toggle('w-dead', !!p.dead);

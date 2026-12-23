@@ -1,14 +1,15 @@
 /* Looking on while somebody else plays (watch.js): the map as big as it fits, and how they're doing next to it or over it */
 body.watch { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; cursor: default; }
-body.watch > :not(#game), body.watch #game > :not(#map-container):not(#w-hud), body.watch #map-container > :not(#map) { display: none !important; }
+body.watch > :not(#game), body.watch #game > :not(#map-container):not(#w-hud):not(#w-bag), body.watch #map-container > :not(#map) { display: none !important; }
 body.watch { --map: min(calc(100vh - 16px), calc(100vw - 222px)); --hud: 190px; }
 body.watch #game { opacity: 1; transition: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: auto !important; height: auto !important; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden !important; background-position: center; pointer-events: none; }
 body.watch:not(.w-on) #game { visibility: hidden; }
 body.watch #map-container { order: 2; flex: none; width: var(--map); height: var(--map); padding: 0; float: none; }
 body.watch #map { display: block; width: 100% !important; height: 100% !important; box-sizing: border-box !important; }
 body.watch.w-dead #map { filter: brightness(.5); }
+#w-bag { display: none; order: 3; flex: none; flex-direction: column; width: var(--bag); height: var(--map); box-sizing: border-box; padding: 8px 10px; border-width: 2px; border-radius: 12px; font-size: 18px; }
 #w-hud { order: 1; flex: none; width: var(--hud); box-sizing: border-box; align-self: flex-start; margin-top: 8px; padding: 8px 10px; border-width: 2px; border-radius: 12px; font-size: 18px; }
-#w-hud p { display: flex; justify-content: space-between; gap: 8px; margin: 0; line-height: 1.2; white-space: nowrap; }
+#w-hud p, #w-bag p { display: flex; justify-content: space-between; gap: 8px; margin: 0; line-height: 1.2; white-space: nowrap; }
 #w-hud [data-w="name"] { overflow: hidden; text-overflow: ellipsis; }
 .w-bar { position: relative; height: 18px; margin: 4px 0; border-radius: 4px; background: #1d120b; overflow: hidden; }
 .w-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
@@ -24,4 +25,18 @@ body.watch.w-dead #map { filter: brightness(.5); }
 @media (max-height: 420px) and (min-aspect-ratio: 1/1) {
   body.watch { --map: min(calc(100vh - 8px), calc(100vw - 166px)); --hud: 144px; }
   #w-hud { padding: 5px 8px; font-size: 15px; } .w-bar { height: 15px; margin: 3px 0; } .w-bar span { font-size: 12px; line-height: 15px; } .w-has img { width: 28px; height: 28px; }
+}
+.w-items { flex: 1; min-height: 0; margin-top: 4px; overflow: hidden; display: flex; flex-direction: column; gap: 3px; }
+.w-item[hidden], .w-more[hidden] { display: none; }
+.w-item > span { display: flex; align-items: center; gap: 6px; line-height: 1.1; }
+.w-item img { flex: none; width: 28px; height: 28px; box-sizing: border-box; padding: 2px; border: 2px solid currentColor; border-radius: 6px; background: rgba(87, 83, 83, .25); object-fit: contain; }
+.w-item b { flex: 1; min-width: 0; font-weight: inherit; font-size: 16px; overflow-wrap: anywhere; } .w-item i { flex: none; font-style: normal; font-size: 16px; color: #e5e5e5; }
+.w-many .w-items { flex-flow: row wrap; align-content: flex-start; gap: 4px; }
+.w-many .w-item > span { position: relative; } .w-many .w-item img { width: 32px; height: 32px; } .w-many .w-item b { display: none; }
+.w-many .w-item i { position: absolute; right: 2px; bottom: 0; font-size: 13px; line-height: 1; text-shadow: 1px 1px 0 #1d120b, -1px 1px 0 #1d120b, 1px -1px 0 #1d120b, -1px -1px 0 #1d120b; }
+.w-more { align-self: center; font-size: 15px; }
+/* the bag only where the map stays as big with it there */
+@media (min-aspect-ratio: 9/5) and (min-width: 520px) {
+  body.watch { --bag: min(230px, calc(100vw - var(--map) - var(--hud) - 32px)); }
+  body.watch #w-bag { display: flex; }
 }

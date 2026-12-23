@@ -19,7 +19,7 @@ const loginPass = () => {
 const page = () => ({ connected: true, data: {}, heard: [], emit(type, m) { this.heard.push([type, m]); }, got(type) { return this.heard.filter(([t]) => t === type).map(([, m]) => m); } });
 
 const empty = () => [...Array(10)].map(() => Array(10));
-const everything = () => ({ gold: 4321, inventory: [{ name: 'Secret' }], stats: [1], statPoints: 3, strength: 9 });
+const everything = () => ({ gold: 4321, inventory: [{ name: 'Potion', sprite: 'potion.png', rank: 'F', amount: 5, cost: 777 }], stats: [1], statPoints: 3, strength: 9 });
 const update = (more = {}) => {
   const sprites = empty();
   sprites[5][5] = { sprite: 'me.png', name: 'Hero', hp: 5, hpMax: 9, socketId: 'x', ...everything() };
@@ -66,15 +66,17 @@ test('a watcher is never playing, and somebody playing never watches', () => {
   expect(inLane(b, WATCH)).toBe(false);
 });
 
-test('what goes out is the game, and nothing they own', () => {
+test('what goes out is the game and their bag, and nothing else of theirs', () => {
   const a = page();
   expect(watching.open(a, pass())).toBe(true);
   round();
   const [first] = a.got(GAME_UPDATE);
   expect(first.player).toMatchObject({ name: 'Hero', hp: 5, weapon: { name: 'Twig', sprite: 'twig.png' } });
   expect(first.sprites[5][5]).toEqual({ sprite: 'me.png', name: 'Hero', hp: 5, hpMax: 9, socketId: 'x' });
+  expect(first.player).toMatchObject({ gold: 4321, inventory: [{ name: 'Potion', sprite: 'potion.png', rank: 'F', amount: 5 }] });
+  expect(JSON.stringify(first.sprites)).not.toMatch(/gold|inventory/); // (other people's, or theirs a second time)
   const words = JSON.stringify(a.heard);
-  ['4321', 'Secret', 'gold', 'inventory', 'stats', 'statPoints', 'strength', 'shop', 'playerList', 'drops', KEY].forEach(word => expect(words).not.toContain(word));
+  ['777', 'cost', 'stats', 'statPoints', 'strength', 'shop', 'playerList', 'drops', KEY].forEach(word => expect(words).not.toContain(word));
 });
 
 test('whoever sits down later gets all of it, and after that only what changes', () => {

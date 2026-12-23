@@ -3,8 +3,8 @@ const Constants = require('../shared/constants');
 const { sign, good } = require('./link');
 
 // Looking on while somebody plays, from a stream in PokeLabyrinth's Low-Key Cafe. A watcher's page sends a pass, and gets what
-// that one player sees: the map round them, with their name, level, health and what they fight with. Never their bag, gold or
-// stats. Only somebody in the game can be watched, so there's nothing of a start screen or a login to see.
+// that one player sees: the map round them, with their name, level, health, what they fight with, and their bag and gold (Justin,
+// 12-23). Never their stats, or anything of anybody else's but what's drawn of them. Only somebody in the game can be watched, so there's nothing of a start screen or a login to see.
 //
 // PokeLabyrinth's server makes a pass once the player has let that watcher in, and a new one every so often while it lasts
 // (its server/src/yourpathLink.js): <who>.<who else>.<good until>.<random>.<signature>
@@ -55,6 +55,7 @@ function forWatchers({ t, floor, map, sprites, smash, damage, player: p }) {
     player: {
       socketId: p.socketId, name: p.name, sprite: p.sprite, dead: p.dead, level: p.level, job: p.job, floor: p.floor, x: p.x, y: p.y, agility: p.agility,
       hp: p.hp, hpMax: p.hpMax, mp: p.mp, mpMax: p.mpMax, exp: p.exp, expForNext: p.expForNext,
+      gold: p.gold, inventory: (p.inventory || []).map(({ name, sprite, rank, amount }) => ({ name, sprite, rank, amount })),
       weapon: p.weapon && { name: p.weapon.name, sprite: p.weapon.sprite },
       skills: ((p.fusedSkill && p.fusedSkill.list) || []).map(s => ({ name: s.name, sprite: s.sprite })),
     },
