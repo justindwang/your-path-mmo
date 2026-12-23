@@ -9,7 +9,11 @@ body.watch .scrollable { overflow: hidden; }
 body.watch:not(.hand) #game { display: flex; justify-content: center; align-items: center; padding: 0; }
 body.watch:not(.hand) #game > * { flex: none; }
 body.watch:not(.hand) :is(.map-container, .stats-container, #page-right) { padding-top: 0; height: 600px; }
+/* whichever menu's open, level with the map. Not the buttons that open them: nobody here can press one */
 body.watch:not(.hand) #page-right { width: 300px; }
+body.watch:not(.hand) #page-right > div { position: static; width: 0; height: 0; background: none; }
+body.watch:not(.hand) #page-right > div > :not(.border-ui) { display: none; }
+body.watch:not(.hand) #page-right > div > .border-ui { left: 0; top: 0; margin: 0; }
 body.watch:not(.hand) #game-over-overlay { top: 0; }
 /* on a phone, its own screen for one: no stick, or a menu to open */
 body.watch.hand #h-walk { display: none; }
