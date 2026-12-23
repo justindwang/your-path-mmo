@@ -343,6 +343,22 @@ export function startRendering() {
   animationFrameRequestId = requestAnimationFrame(render);
 }
 
+// Looking on (watch.js): the map and nothing else. The menus are whoever's playing's
+export function startWatching(also) {
+  const draw = () => {
+    fillBg();
+    if (smoothOn())
+      drawSmooth(bufferCtx, drawTileToCanvas, null);
+    else
+      drawTiles();
+    drawBufferToCanvas();
+    also();
+    animationFrameRequestId = requestAnimationFrame(draw);
+  };
+  cancelAnimationFrame(animationFrameRequestId);
+  animationFrameRequestId = requestAnimationFrame(draw);
+}
+
 // Replaces game rendering with main menu rendering.
 export function stopRendering() {
   cancelAnimationFrame(animationFrameRequestId);

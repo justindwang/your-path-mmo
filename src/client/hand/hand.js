@@ -8,6 +8,7 @@ import { startPads, namesFor } from './pad';
 import { howtoOpen, openHowto, closeHowto, turnHowto } from '../howto';
 import * as nav from './nav';
 import { hideDrops } from '../drops';
+import { WATCHING } from '../watching';
 import './hand.css';
 
 const { truncateToFiveCharacters } = require('../../shared/util');
@@ -125,6 +126,7 @@ if (framed) window.addEventListener('message', (event) => {
   if (data.pad && !body.classList.contains('hand')) { become('pad'); namePad(''); }
 });
 function become(mode) {
+  if (WATCHING) return; // laid out its own way (watch.css)
   const was = body.classList.contains('hand');
   if (mode ? body.classList.contains(mode) : !was) return; // a mouse presses this every time, and putting things back mid-press loses the click
   letGoOfEverything();
@@ -199,7 +201,7 @@ function highlightable() {
 const wantsHighlight = () => starting() || !!tab || dead() || gone() || howtoOpen();
 
 startPads({
-  waiting: () => waiting,
+  waiting: () => waiting || WATCHING,
   used: (id) => { if (padId !== id) namePad(padId = id); become('pad'); },
   menu: wantsHighlight,
   move: way => nav.move(way, highlightable()),

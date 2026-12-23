@@ -1098,10 +1098,15 @@ class Game {
     // the shop and the list of players are the same for everybody, so they're only put together once
     const shop = this.serializeShop(), playerList = this.serializePlayerList();
     this.sameForAll = { shop, playerList, texts: { shop: JSON.stringify(shop), playerList: JSON.stringify(playerList) } };
+    const watched = this.watching && this.watching.due(); // (watch.js)
     Object.keys(this.sockets).forEach(playerID => {
       const player = this.players[playerID];
-      if(player)
-        this.sendChanges(this.sockets[playerID], this.createUpdate(player));
+      if(!player)
+        return;
+      const update = this.createUpdate(player);
+      this.sendChanges(this.sockets[playerID], update);
+      if(watched)
+        this.watching.pass(player, update);
     });
     this.sameForAll = null;
   }

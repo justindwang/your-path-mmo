@@ -1,5 +1,7 @@
 // Learn more about this file at:
 // https://victorzhou.com/blog/build-an-io-game-part-1/#3-client-entrypoints
+import { WATCHING } from './watching'; // first, so everything after it knows
+import { watch, watchAnswer } from './watch';
 import { connect, newPlayer, authenticate, link, playAsGuest } from './networking';
 import { startRendering, stopRendering } from './renderer';
 import { startCapturingInput, stopCapturingInput } from './input';
@@ -57,6 +59,7 @@ function wasComingBack() {
   }
 }
 export function lostGame(reason) {
+  if (WATCHING) return watchAnswer({ on: false });
   stopGame();
   if (!playing && !settingUp) return;
   // the server only ever ends a connection itself when the same character is opened somewhere else. Coming back by itself
@@ -65,6 +68,7 @@ export function lostGame(reason) {
   else tell('Lost the connection. Trying to reconnect...');
 }
 export function foundAgain() {
+  if (WATCHING) return watchAnswer({ over: true });
   if (!playing && !settingUp) return;
   if (signedIn === 'guest' || signedIn === 'link') comeBack();
   else tell(signedIn === 'discord' ? 'The game restarted. Tap to log back in' : 'The game restarted. Tap to start again', comeBack);
@@ -155,7 +159,8 @@ function announcePlaying() {
   if (framed) window.parent.postMessage({ type: 'yourpath-playing' }, '*');
 }
 
-connect(stopGame).then(() => {
+if (WATCHING) watch(); // looking on from PokeLabyrinth: nobody signs in, and nothing's played
+else connect(stopGame).then(() => {
 
   const fragment = new URLSearchParams(window.location.search);
   const code = fragment.get('code');

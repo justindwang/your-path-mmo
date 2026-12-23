@@ -13,6 +13,7 @@ const { draw } = require('../shared/art');
 const { makeChecker, guestKey, isGuest } = require('./link');
 const { makeReporter } = require('./report');
 const { makeAdmin } = require('./admin');
+const { Watching, inLane } = require('./watch');
 const webpackConfig = require('../../webpack.dev.js');
 
 // The Discord app's client secret is never in the code. It comes from the environment, or from a file called .env
@@ -87,8 +88,9 @@ if (process.env.NODE_ENV === 'development') {
 
 // Every message a page sends has something in it. One that doesn't is dropped here
 io.use((socket, next) => {
-  socket.use(([, data], pass) => {
-    if (data !== undefined && data !== null) pass();
+  // And what a watcher sends never gets to the game (watch.js)
+  socket.use(([type, data], pass) => {
+    if (data !== undefined && data !== null && inLane(socket, type)) pass();
   });
   next();
 });
@@ -105,6 +107,7 @@ io.on('connection', socket => {
   socket.on(Constants.MSG_TYPES.SKILL_INPUT, handleSkillInput);
   socket.on(Constants.MSG_TYPES.MOUSE_MAP_INPUT, handleMouseMapInput);
   socket.on(Constants.MSG_TYPES.MENU_INPUT, handleMenuInput);
+  socket.on(Constants.MSG_TYPES.WATCH, watch);
   socket.on('disconnect', onDisconnect);
 
   // maybe to fix disconnected sockets
@@ -237,6 +240,7 @@ createTable()
 
 // Setup the Game
 const game = new Game();
+game.watching = new Watching(game, LINK_SECRET);
 setInterval(function(){
   game.game_update();
 }, 1000 / Constants.TICK_RATE);
@@ -433,7 +437,13 @@ function handleMenuInput(input) {
   game.handleMenuInput(this, input);
 }
 
+// Looking on from PokeLabyrinth (watch.js)
+function watch(pass) {
+  if (!game.watching.open(this, pass)) this.emit(Constants.MSG_TYPES.WATCH, { over: true });
+}
+
 function onDisconnect() {
+  game.watching.close(this);
   game.checkForCharacterUpdateOrRemoval(this);
 }
 

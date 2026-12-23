@@ -35,6 +35,7 @@ module.exports = Object.freeze({
     RESPAWN: 'respawn',
     SMITH: 'smith',
     TRAVEL: 'travel',
+    WATCH: 'watch', // somebody looking on (server/watch.js)
   },
   MAP_CHAR_TO_TYPE: {
     '#': 'wall',
