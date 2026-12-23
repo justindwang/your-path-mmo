@@ -1259,7 +1259,7 @@ module.exports = Object.freeze({
       noun: 'Bounce',
       sprite: 'gen/skill-bouncy.svg',
       rank: 'F',
-      description: 'Cuts the cooldown when fused',
+      description: 'Does nothing',
       quickens: true,
       maxCd: TICK_RATE * 0.5,
       range: 1,
