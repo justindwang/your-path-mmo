@@ -1,6 +1,7 @@
 // Every floor past the ones made by hand (FLOOR_DATA in constants.js). What lives on a floor depends only on its number, so
 // floor 23 is the same place for everyone and after every restart. Its layout is new each time it's opened, like the others.
 const Constants = require('../shared/constants');
+const { slotsAt } = require('./fused-skill');
 
 const SIZE = Constants.MAP_SIZE;
 const LAST_MADE = Math.max(...Object.keys(Constants.FLOOR_DATA).map(Number));
@@ -92,8 +93,10 @@ const grow = (n, early, late) => early ** (Math.min(n, STEEP) - LAST_MADE) * (Ma
 // About what one kill on a floor is worth, in gold: 19 on floor 5, 43 on floor 10, 94 on floor 30, and never quite 120.
 // Whatever sells is priced from this. Selling pays half of what something costs
 const goldAt = n => 120 * n ** 1.7 / (n ** 1.7 + 90);
+// Another fuse slot opens on floors 50 and 100 (SLOT_FLOORS in fused-skill.js), and monsters have this much more health to go with it
+const forSlots = n => [1, 1.15, 1.25][slotsAt(n) - 2];
 const curve = n => ({
-  hp: Math.round(60 * grow(n, 1.308, 4.1)),
+  hp: Math.round(60 * grow(n, 1.308, 4.1) * forSlots(n)),
   strength: Math.round((10 + 4 * Math.min(depth(n), STEEP - LAST_MADE)) * (Math.max(n, STEEP) / STEEP) ** 0.45),
   exp: Math.round(40 * grow(n, 1.22, 3)),
   weapon: 8 + 8 * grow(n, 1.3, 4),
