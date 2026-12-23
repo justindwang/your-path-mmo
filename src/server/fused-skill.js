@@ -75,7 +75,10 @@ class FusedSkill {
         var actives = this.getActiveSkills();
         if(actives.length == 0)
             return 0;
-        return Math.max(...actives.map((skill) => skill.maxCd));
+        // Bouncy's own short one is averaged in, so with one other skill it's about half. Everything else waits for the longest
+        const rest = actives.filter((skill) => !skill.quickens), quick = actives.filter((skill) => skill.quickens);
+        const longest = Math.max(0, ...rest.map((skill) => skill.maxCd));
+        return Math.round((longest * rest.length + quick.reduce((sum, skill) => sum + skill.maxCd, 0)) / actives.length);
     }
     cast(coords) {
         for(var i = 0; i < this.list.length; i++){
