@@ -481,3 +481,23 @@ test('a boss cannot be stunned again until 8 seconds after, and anything else ca
   pass(boss, 160);
   expect(boss.stun(60)).toBe(true);
 });
+
+test('Photosynthesis heals nothing in the dark, and what is fused with it still goes off', () => {
+  const lighting = game.floors[p.floor].lighting;
+  const light = jest.spyOn(lighting, 'get');
+  const healed = (seen, ...skills) => {
+    ready(...skills);
+    light.mockReturnValue(seen);
+    p.mp = p.mpMax = 100; p.hpMax = 1000; p.hp = 1;
+    p.queueSkill({ x: p.x, y: p.y });
+    return p.hp - 1;
+  };
+  expect(healed(undefined, 'photosynthesis')).toBe(0);
+  const quick = healed(undefined, 'quick_heal');
+  expect(quick).toBeGreaterThan(0);
+  expect(healed(undefined, 'photosynthesis', 'quick_heal')).toBe(quick);
+  const lit = healed([100, 100, 100], 'photosynthesis');
+  expect(lit).toBeGreaterThan(0);
+  expect(healed([50, 50, 50], 'photosynthesis')).toBeCloseTo(lit / 2, -1);
+  light.mockRestore();
+});

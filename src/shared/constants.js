@@ -985,7 +985,9 @@ module.exports = Object.freeze({
         mpCost: 25,
         // mpCost: 1,
         cast: function(player, coords) {
-          player.heal(healing(this, player, Math.min(1, this.game.floors[player.floor].lighting.get(player.x, player.y)[0]/100)));
+          // a tile no light reaches has nothing written down for it
+          const [light] = this.game.floors[player.floor].lighting.get(player.x, player.y) || [0];
+          player.heal(healing(this, player, Math.min(1, light / 100)));
         },
     },
     evade: {
