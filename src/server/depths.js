@@ -93,6 +93,10 @@ const grow = (n, early, late) => early ** (Math.min(n, STEEP) - LAST_MADE) * (Ma
 // About what one kill on a floor is worth, in gold: 19 on floor 5, 43 on floor 10, 94 on floor 30, and never quite 120.
 // Whatever sells is priced from this. Selling pays half of what something costs
 const goldAt = n => 120 * n ** 1.7 / (n ** 1.7 + 90);
+// Shards go on gaining past floor 50, by the square root of how much deeper it is, so 200 pays about twice what 50 does (Justin,
+// 12-24). Only shards: a crate has a floor's weapon in it half the time, and nobody has to beat anything for one
+const DEEP_PAY = 50;
+const shardAt = n => goldAt(n) * Math.sqrt(Math.max(1, n / DEEP_PAY));
 // Another fuse slot opens on floors 50 and 100 (SLOT_FLOORS in fused-skill.js), and monsters have this much more health to go with it
 const forSlots = n => [1, 1.15, 1.25][slotsAt(n) - 2];
 const curve = n => ({
@@ -100,7 +104,7 @@ const curve = n => ({
   strength: Math.round((10 + 4 * Math.min(depth(n), STEEP - LAST_MADE)) * (Math.max(n, STEEP) / STEEP) ** 0.45),
   exp: Math.round(40 * grow(n, 1.22, 3)),
   weapon: 8 + 8 * grow(n, 1.3, 4),
-  shard: Math.round(2.4 * goldAt(n)),
+  shard: Math.round(2.4 * shardAt(n)),
   weaponCost: Math.round(12 * goldAt(n)),
 });
 const rankAt = n => (n < 10 ? 'D' : n < 15 ? 'C' : n < 20 ? 'B' : n < 30 ? 'A' : 'S');

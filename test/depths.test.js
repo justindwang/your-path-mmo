@@ -359,3 +359,11 @@ test('a floor\'s shard is the color of the monsters there, and every color has i
   }
   Object.keys(PALETTES).forEach(color => expect(fs.existsSync(`${__dirname}/../public/assets/shards/${color}.png`)).toBe(true));
 });
+
+test('shards are worth more and more past floor 50, and what nobody has to fight for is not', () => {
+  const sells = type => new Item(null, type).sellPrice();
+  expect([30, 50, 100, 200, 400, 1000].map(n => sells(`deep_${n}_shard`))).toEqual([112, 129, 196, 285, 406, 643]);
+  for (let n = 51; n < 1000; n++) expect(sells(`deep_${n}_shard`)).toBeGreaterThanOrEqual(sells(`deep_${n - 1}_shard`));
+  expect(sells('deep_1000')).toBeLessThanOrEqual(720);
+  expect(goldAt(1000)).toBeLessThan(120); // the blacksmith, travel, Cash Flow and Golden Touch go by this
+});
