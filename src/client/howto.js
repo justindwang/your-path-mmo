@@ -8,7 +8,7 @@ import { getCurrentState } from './state';
 const PAGES = [
   ['Basics', [
     ['knight', 'Move', { mouse: 'WASD or the arrow keys. Walk into a door to open it.', touch: 'Lean the joystick. Walk into a door to open it.', pad: 'Left stick or d-pad. Walk into a door to open it.' }],
-    ['../wooden_sword', 'Attack', { mouse: 'Click a monster that’s in reach of your weapon.', touch: 'Hold the weapon button, and you hit whoever’s closest.', pad: 'Hold the attack button, and you hit whoever’s closest.' }],
+    ['../wooden_sword', 'Attack', { mouse: 'Click a monster that’s in reach of your weapon, or hold the button to keep attacking.', touch: 'Hold the weapon button, and you hit whoever’s closest.', pad: 'Hold the attack button, and you hit whoever’s closest.' }],
     ['drops', 'Drops', { mouse: 'Right click a monster to see everything it can drop, and how often. Click anywhere to put the list away.', touch: 'Tap a monster on the map to see everything it can drop, and how often.', pad: 'Press {Y} to see everything the nearest monster can drop, and how often. Aim with the right stick to pick another.' }],
     ['../exit', 'Stairs', 'They take you up a floor. On every fifth one, they only open once you’ve beaten the boss.'],
     ['tombstone', 'Dying', 'You keep everything, but you wake up on floor 1.'],

@@ -58,8 +58,8 @@ function monsters() {
 
 const turn = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
-function nearest(range) {
-  const near = monsters().filter(m => m.far > 0 && m.far <= range && (aim === null || turn(m.angle, aim) < 0.9));
+function nearest(range, toward = aim) {
+  const near = monsters().filter(m => m.far > 0 && m.far <= range && (toward === null || turn(m.angle, toward) < 0.9));
   const [dx, dy] = OFFSETS[facing];
   const ahead = Math.atan2(dy, dx);
   // the closest, and of two as close, the one more in front
@@ -67,6 +67,8 @@ function nearest(range) {
 }
 
 const tileThatWay = angle => ({ x: HALF + Math.round(Math.cos(angle) * 4), y: HALF + Math.round(Math.sin(angle) * 4) });
+
+const hit = at => mouseMapInput({ x: (at.x + 0.5) * TILE_SIZE, y: (at.y + 0.5) * TILE_SIZE });
 
 function swing() {
   const { player, sprites } = getCurrentState();
@@ -78,7 +80,22 @@ function swing() {
     const thing = sprites[HALF + dx][HALF + dy];
     if (thing && thing.hp) at = { x: HALF + dx, y: HALF + dy };
   }
-  if (at) mouseMapInput({ x: (at.x + 0.5) * TILE_SIZE, y: (at.y + 0.5) * TILE_SIZE });
+  if (at) hit(at);
+}
+
+// The mouse held down on a tile in view (mouse.js): the monster there, or if it's stepped away or is out of reach, the nearest
+// that way. With no monster to hit, whatever's on the tile, like a crate or a bush
+export function swingToward({ x, y }) {
+  const { player, sprites } = getCurrentState();
+  if (!player || !player.weapon || !sprites || !sprites[x]) return;
+  const range = player.weapon.range || 1;
+  const dx = x - HALF;
+  const dy = y - HALF;
+  const thing = sprites[x][y];
+  const at = monsters().find(m => m.x === x && m.y === y && m.far > 0 && m.far <= range)
+    || nearest(range, dx || dy ? Math.atan2(dy, dx) : null)
+    || (thing && thing.hp && thing.socketId === undefined ? { x, y } : null);
+  if (at) hit(at);
 }
 
 export function attack(on) {

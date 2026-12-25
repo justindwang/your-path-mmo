@@ -1,10 +1,11 @@
 // Learn more about this file at:
 // https://victorzhou.com/blog/build-an-io-game-part-1/#6-client-input-%EF%B8%8F
 import { START, explain, healthAt, healthFor } from '../shared/stats';
-import { keyInput, mouseMapInput, menuInput, skillInput } from './networking';
-import { mouseToPixelCoords, updateHoveredTile, clearHoveredTile, getHoveredCoords } from './renderer';
+import { keyInput, menuInput, skillInput } from './networking';
+import { updateHoveredTile, clearHoveredTile, getHoveredCoords } from './renderer';
 import { getCurrentState } from './state';
 import { WATCHING } from './watching';
+import { startMouse, stopMouse } from './mouse';
 import { wrap, itemName } from './console';
 import { renderSmith, closeSmith } from './smith';
 import { travelRow, renderTravel, closeTravel, travelClicks, renderTravelBar } from './travel';
@@ -855,11 +856,6 @@ function onKeyboardInput(event) {
   return false;
 }
 
-function onMouseMapInput(event) {
-  var coords = mouseToPixelCoords(event.clientX, event.clientY);
-  mouseMapInput(coords);
-}
-
 function startMenuListeners(){
   inventoryButton.addEventListener('click', displayInventoryMenu);
   shopButton.addEventListener('click', displayShopMenu);
@@ -931,7 +927,7 @@ export function startCapturingInput() {
   document.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', letGoOfAll);
   var mapEl = document.getElementById('map');
-  mapEl.addEventListener('click', onMouseMapInput);
+  startMouse();
   mapEl.addEventListener('mousemove', updateHoveredTile);
   mapEl.addEventListener('mouseenter', updateHoveredTile);
   mapEl.addEventListener('mouseleave', clearHoveredTile);
@@ -944,7 +940,7 @@ export function stopCapturingInput() {
   window.removeEventListener('blur', letGoOfAll);
   letGoOfAll();
   var mapEl = document.getElementById('map');
-  mapEl.removeEventListener('click', onMouseMapInput);
+  stopMouse();
   mapEl.removeEventListener('mousemove', updateHoveredTile);
   mapEl.removeEventListener('mouseenter', updateHoveredTile);
   mapEl.removeEventListener('mouseleave', clearHoveredTile);
