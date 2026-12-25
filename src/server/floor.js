@@ -8,6 +8,8 @@ const Furniture = require('./furniture');
 const { Item, ITEM_TYPES } = require('./item');
 // const Skill = require('./skill');
 const { floorData, layOut } = require('./depths');
+const gate = require('./gate');
+const { SAFE } = require('./travel');
 const LightingROT = require('./lighting-rot');
 const { random, apply2D, getRandomFromRate, prettyprint, merge } = require('../shared/util');
 
@@ -213,15 +215,25 @@ class Floor {
     // a boss floor's own monster, and again a while after it's beaten
     spawnBoss(){
         var tile = this.findOpenTile();
+        // not right next to anybody, if there's anywhere else
+        var tooClose = at => at && this.entityManager.objects.some(o => o.type == 'player' && Math.max(Math.abs(o.x - at.x), Math.abs(o.y - at.y)) < SAFE);
+        for(let tries = 0; tries < 50 && tooClose(tile); tries++)
+            tile = this.findOpenTile();
         if(tile)
             this.entityManager.add(this.number, tile.x, tile.y, new Entity(this.game, this.boss));
     }
-    bossBeaten(){
+    bossBeaten(boss){
         this.warned = this.landed = null;
-        setTimeout(() => {
-            if(this.game.floors[this.number] === this)
-                this.spawnBoss();
-        }, Constants.BOSS_RETURN_MS);
+        this.bossGone = Date.now();
+        gate.beaten(this.game, this, boss).forEach(player => this.game.tell(player, 'The stairs to floor ' + (this.number + 1) + ' are open'));
+    }
+    // it's back after a while, and sooner if somebody here, or just about to be, can't go on without beating it
+    returnBoss(coming){
+        if(!this.boss || gate.bossOn(this))
+            return;
+        var gone = Date.now() - (this.bossGone || 0);
+        if(gone >= Constants.BOSS_RETURN_MS || gone >= Constants.BOSS_NEEDED_MS && [coming, ...this.entityManager.objects].some(o => o && o.type == 'player' && gate.shutFor(o, this.number)))
+            this.spawnBoss();
     }
     countCrates(){
         return this.furnitureManager.objects.filter(o => o.type == 'crate').length;

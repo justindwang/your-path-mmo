@@ -12,6 +12,7 @@ const { Earned } = require('./earned');
 // const LightingROT = require('./lighting-rot');
 const { dropsOn } = require('./loot');
 const travel = require('./travel');
+const gate = require('./gate');
 const { random, apply2D, getRandomFromRate, getTileDistance, selectRandomElement, sortArrayOfObjects, COLORS, truncateToFiveCharacters, rankComparator, randomColor, exportArr, arrFind } = require('../shared/util');
 
 const STAT_NAMES = ['strength', 'vitality', 'agility', 'intelligence', 'luck'];
@@ -45,7 +46,7 @@ class Game {
       this.floors[floorNumber].lastUsed = Date.now();
     });
     setInterval(() => this.closeEmptyFloors(), 60 * 1000);
-    setInterval(() => this.busyFloors().forEach(floor => floor.refillMonsters()), Constants.MONSTER_REFILL_MS);
+    setInterval(() => this.busyFloors().forEach(floor => { floor.refillMonsters(); floor.returnBoss(); }), Constants.MONSTER_REFILL_MS);
     setInterval(() => this.busyFloors().forEach(floor => floor.refillCrates()), Constants.CRATE_REFILL_MS);
   }
 
@@ -169,7 +170,7 @@ class Game {
     // floor traversal TODO change to on entity enter 
     var tile = this.floors[floorNumber].map.get(x, y)
     if(tile.type == 'exit' && entity.getClass() == 'player'){
-      this.playerChangeFloor(entity, entity.floor + 1);
+      this.playerClimb(entity);
     }
   }
   getAdjacentPlayers(floorNumber, x, y){
@@ -567,10 +568,24 @@ class Game {
       socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'shop', message: '- ' + no + ' -'});
   }
 
+  tell(player, message){
+    const socket = this.sockets[player.socketId];
+    if(socket)
+      socket.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: '- ' + message + ' -'});
+  }
+  // up the stairs, unless there's a boss to beat first. They come out clear of the next one
+  playerClimb(player){
+    if(gate.shutFor(player))
+      this.tell(player, gate.why(this.floors[player.floor]));
+    else
+      this.playerChangeFloor(player, player.floor + 1, travel.SAFE);
+  }
+
   // away: at least this many tiles from the floor's boss, or as far as it finds
   playerChangeFloor(player, floor, away){
     if(isFloor(floor)){
       this.openFloor(floor);
+      this.floors[floor].returnBoss(player);
       player.nextMove = null;
       this.floors[player.floor].entityManager.remove(player);
       let pos = this.generatePlayerStartPosition(floor);
@@ -585,7 +600,7 @@ class Game {
       const opened = player.reachFloor(floor);
       var onto = this.sockets[player.socketId];
       if(onto)
-        onto.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: '- Floor ' + floor + ': ' + this.floors[floor].name + ' -' + (opened ? '<br>- You can fuse ' + player.skillSlots + ' skills now -' : '')});
+        onto.emit(Constants.MSG_TYPES.LOG_MESSAGE, {type:'map', message: '- Floor ' + floor + ': ' + this.floors[floor].name + ' -' + (opened ? '<br>- You can fuse ' + player.skillSlots + ' skills now -' : '') + (gate.shutFor(player) ? '<br>- ' + gate.why(this.floors[floor]) + ' -' : '')});
     }
     else{
       var socket = this.sockets[player.socketId];

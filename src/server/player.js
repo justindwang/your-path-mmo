@@ -11,6 +11,7 @@ const { Stat, STAT_TYPES } = require('./stat');
 const { goldAt, LAST_MADE } = require('./depths');
 const { rollLoot } = require('./loot');
 const { CAST_TICKS } = require('./travel');
+const gate = require('./gate');
 const { START, walkTicks, attackTicks, healthAt, healthFor, mpFor, skillTicks, lucky } = require('../shared/stats');
 
 class Player{
@@ -37,6 +38,7 @@ class Player{
 
     this.level = 1;
     this.gold = 0;
+    this.bossBeaten = 0; // the deepest floor whose boss they've beaten, which opens its stairs (gate.js)
     this.brought = 0; // how much of it came from PokeLabyrinth, so it can't go back there (exchange.js)
 
     this.floor = 1;
@@ -392,6 +394,7 @@ class Player{
     this.game.floors[this.floor].smashLayer.set(this.x, this.y, smash);
     this.game.floors[this.floor].damageLayer.set(target.x, target.y, damage);
 
+    gate.hit(target, this);
     target.takeDamage(finalDamage);
     var class_ = target.getClass();
     if(class_ == 'entity')
@@ -408,7 +411,7 @@ class Player{
         this.gainExp(target.exp, target.boss);
         this.cashFlow();
         if(target.boss)
-          this.game.floors[this.floor].bossBeaten();
+          this.game.floors[this.floor].bossBeaten(target);
         else
           this.game.floors[this.floor].spawnEnemy();
         this.countStat('enemies_killed');
@@ -464,6 +467,7 @@ class Player{
     this.game.floors[this.floor].smashLayer.set(this.x, this.y, smash);
     this.game.floors[this.floor].damageLayer.set(target.x, target.y, damage);
 
+    gate.hit(target, this);
     target.takeDamage(finalDamage);
     var class_ = target.getClass();
     if(class_ == 'entity')
@@ -480,7 +484,7 @@ class Player{
         this.gainExp(target.exp, target.boss);
         this.cashFlow();
         if(target.boss)
-          this.game.floors[this.floor].bossBeaten();
+          this.game.floors[this.floor].bossBeaten(target);
         else
           this.game.floors[this.floor].spawnEnemy();
         this.countStat('enemies_killed');
@@ -657,6 +661,7 @@ class Player{
     this.title = playerData.title;
     this.gold = playerData.gold;
     this.brought = playerData.brought || 0;
+    this.bossBeaten = playerData.bossBeaten || 0;
     this.hp = playerData.hp;
     this.hpOwn = playerData.hpMax;
     this.mp = playerData.mp;
@@ -703,6 +708,7 @@ class Player{
       title: this.title,
       gold: this.gold,
       brought: this.brought,
+      bossBeaten: this.bossBeaten,
       hp: this.hp,
       hpMax: this.hpOwn, // without what the weapon in hand adds
       mp: this.mp,

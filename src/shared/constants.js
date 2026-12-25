@@ -16,6 +16,7 @@ module.exports = Object.freeze({
   CRATE_REFILL_MS: 2 * 60 * 1000, // a floor with fewer than that gets one more crate this often
   ART_VERSION: 4, // goes up when a drawing in shared/art.js changes, so nobody keeps seeing the old one
   BOSS_RETURN_MS: 3 * 60 * 1000, // a beaten boss is back after this
+  BOSS_NEEDED_MS: 20 * 1000, // or after this, when somebody there still has to beat it to go on (server/gate.js)
   EMPTY_FLOOR_MS: 5 * 60 * 1000, // a generated floor nobody's on is let go after this, and comes back with a new layout
   MELEE_GUARD: 0.3, // how much less it hurts with a weapon of range 1 in hand
   MONSTER_REFILL_MS: 2000, // a floor below its monsterTarget gets one more monster this often

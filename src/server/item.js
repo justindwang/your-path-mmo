@@ -457,7 +457,11 @@ var ITEM_TYPES = {
             return 'For traversing floors';
         },
         performUse: function(player, socket){
-            this.game.playerChangeFloor(player, player.floor + 1);
+            // trying floors on your own machine goes past the bosses (readyToTry in game.js)
+            if(process.env.YOURPATH_TRY)
+                this.game.playerChangeFloor(player, player.floor + 1);
+            else
+                this.game.playerClimb(player);
         },
     }),
 

@@ -154,7 +154,8 @@ function createTable() {
       uid TEXT,
       statReset INTEGER,
       spot TEXT,
-      brought INTEGER
+      brought INTEGER,
+      bossBeaten INTEGER
     )`;  
     db.run(query, [], function(err) {
       if (err) {
@@ -165,7 +166,7 @@ function createTable() {
       db.all('PRAGMA table_info(players)', [], (error, columns) => {
         const finish = (e) => { db.close(); if (e) reject(e); else resolve(); };
         if (error) return finish(error);
-        const missing = [['statPoints', 'INTEGER'], ['uid', 'TEXT'], ['statReset', 'INTEGER'], ['spot', 'TEXT'], ['brought', 'INTEGER']].filter(([name]) => !columns.some((c) => c.name === name));
+        const missing = [['statPoints', 'INTEGER'], ['uid', 'TEXT'], ['statReset', 'INTEGER'], ['spot', 'TEXT'], ['brought', 'INTEGER'], ['bossBeaten', 'INTEGER']].filter(([name]) => !columns.some((c) => c.name === name));
         const next = (e) => {
           if (e) return finish(e);
           const column = missing.shift();
